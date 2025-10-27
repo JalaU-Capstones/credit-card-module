@@ -18,6 +18,8 @@ import java.io.IOException;
 
 public final class MainViewController extends BaseController {
 
+    private static final int MOCK_CREDIT_LIMIT = 5000;
+
     private CreditCardService creditCardService;
     private CreditCardApplication currentApplication;
 
@@ -27,11 +29,11 @@ public final class MainViewController extends BaseController {
         creditCardService = new CreditCardServiceImpl(null, null);
         currentApplication = new CreditCardApplication();
 
-        // Mock data for testing: Simulate an incomplete application
+        // Mock data to pass validations for testing the submission flow
         currentApplication.setStarted(true);
         currentApplication.setFormComplete(true);
-        currentApplication.setDocumentsAttached(false); // This will fail the validation
-        currentApplication.setCreditLimit(0); // This will also fail
+        currentApplication.setDocumentsAttached(true);
+        currentApplication.setCreditLimit(MOCK_CREDIT_LIMIT);
     }
 
     @FXML
@@ -69,7 +71,7 @@ public final class MainViewController extends BaseController {
     private void showSuccess(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Éxito");
-        alert.setHeaderText("Operación exitosa");
+        alert.setHeaderText("Solicitud Enviada");
         alert.setContentText(message);
         alert.showAndWait();
     }
