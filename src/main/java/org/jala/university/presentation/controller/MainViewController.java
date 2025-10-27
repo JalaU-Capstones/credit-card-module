@@ -7,15 +7,14 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.stage.Stage; // Importación añadida
-import org.jala.university.application.dto.ValidationError;
+import javafx.stage.Stage;
+import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.CreditCardServiceImpl;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.commons.presentation.BaseController;
 
 import java.io.IOException;
-import java.util.List;
 
 public final class MainViewController extends BaseController {
 
@@ -27,6 +26,12 @@ public final class MainViewController extends BaseController {
         // For now, we instantiate it directly. In a real application, we would use dependency injection.
         creditCardService = new CreditCardServiceImpl(null, null);
         currentApplication = new CreditCardApplication();
+
+        // Mock data for testing: Simulate an incomplete application
+        currentApplication.setStarted(true);
+        currentApplication.setFormComplete(true);
+        currentApplication.setDocumentsAttached(false); // This will fail the validation
+        currentApplication.setCreditLimit(0); // This will also fail
     }
 
     @FXML
@@ -43,25 +48,20 @@ public final class MainViewController extends BaseController {
 
     @FXML
     private void onSendRequest(ActionEvent event) {
-        List<ValidationError> errors = creditCardService.collectValidationErrors(currentApplication);
+        // The validation logic is now centralized in the service layer.
+        UpdateResultDTO result = creditCardService.submitRequest(currentApplication);
 
-        if (!errors.isEmpty()) {
-            StringBuilder errorMessage = new StringBuilder("No se puede enviar la solicitud:\n\n");
-            for (ValidationError error : errors) {
-                errorMessage.append("- ").append(error.getMessage()).append("\n");
-            }
-            showError(errorMessage.toString());
-            return;
+        if (result.isSuccess()) {
+            showSuccess(result.getMessage());
+        } else {
+            showError(result.getMessage());
         }
-
-        creditCardService.submitRequest(currentApplication);
-        showSuccess("Su solicitud ha sido enviada correctamente.");
     }
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error en la solicitud");
-        alert.setHeaderText("Validación de secciones incompletas");
+        alert.setHeaderText("Validación fallida");
         alert.setContentText(message);
         alert.showAndWait();
     }
@@ -69,7 +69,7 @@ public final class MainViewController extends BaseController {
     private void showSuccess(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Éxito");
-        alert.setHeaderText(null);
+        alert.setHeaderText("Operación exitosa");
         alert.setContentText(message);
         alert.showAndWait();
     }
