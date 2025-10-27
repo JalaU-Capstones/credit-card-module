@@ -7,5 +7,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AttachedDocumentRepository extends Repository<AttachedDocument, UUID> {
-    List<AttachedDocument> findBySolicitudId (UUID solicitudId);
+    List<AttachedDocument> findBySolicitudId(UUID solicitudId);
 }
