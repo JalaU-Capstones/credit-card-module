@@ -133,6 +133,29 @@ public final class CreditCardServiceImpl implements CreditCardService {
         return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
     }
 
+    @Override
+    public UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
+        // Future work: Replace this with a real database lookup.
+        if (!applicationDatabase.containsKey(requestId)) {
+            return new UpdateResultDTO(false, "Solicitud no encontrada.");
+        }
+
+        CreditCardApplication existingApplication = applicationDatabase.get(requestId);
+
+        // Security check: Prevent editing of submitted applications.
+        if ("EN_REVISION".equals(existingApplication.getStatus())) {
+            System.out.println("Rejected attempt to modify a submitted application. Request ID: " + requestId);
+            String errorMessage = "La solicitud no puede modificarse porque ya fue enviada y está en revisión.";
+            return new UpdateResultDTO(false, errorMessage);
+        }
+
+        // If the application is editable, proceed with the update.
+        // Future work: Implement a real update mechanism (e.g., using a mapper).
+        applicationDatabase.put(requestId, updatedApplication);
+
+        return new UpdateResultDTO(true, "Solicitud actualizada correctamente.");
+    }
+
     private String generateRequestNumber(LocalDateTime submissionDate) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
         String datePart = submissionDate.format(formatter);
