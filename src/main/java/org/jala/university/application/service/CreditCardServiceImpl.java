@@ -10,6 +10,8 @@ import org.jala.university.domain.entity.SampleEntity;
 import org.jala.university.domain.entity.SectionType;
 import org.jala.university.domain.repository.SampleEntityRepository;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -19,6 +21,9 @@ public final class CreditCardServiceImpl implements CreditCardService {
 
     private final SampleEntityRepository sampleEntityRepository;
     private final SampleEntityMapper sampleEntityMapper;
+
+    // Constant for the length of the unique part of the request number
+    private static final int UNIQUE_PART_LENGTH = 6;
 
     public CreditCardServiceImpl(SampleEntityRepository sampleEntityRepository, SampleEntityMapper sampleEntityMapper) {
         this.sampleEntityRepository = sampleEntityRepository;
@@ -53,8 +58,10 @@ public final class CreditCardServiceImpl implements CreditCardService {
             return new UpdateResultDTO(false, errorMessage);
         }
 
-        // 2. Assign a unique ID
+        // 2. Generate unique request number and submission date
         application.setRequestId(UUID.randomUUID());
+        application.setSubmissionDate(LocalDateTime.now());
+        application.setRequestNumber(generateRequestNumber(application.getSubmissionDate()));
 
         // 3. Update status
         application.setStatus("EN_REVISION");
@@ -64,7 +71,11 @@ public final class CreditCardServiceImpl implements CreditCardService {
         applicationDatabase.put(application.getRequestId(), application);
 
         // 5. Return a success result
-        return new UpdateResultDTO(true, "Solicitud enviada y en revisión.");
+        String successMessage = String.format(
+                "Solicitud enviada y en revisión. Su número de solicitud es: %s",
+                application.getRequestNumber()
+        );
+        return new UpdateResultDTO(true, successMessage);
     }
 
     @Override
@@ -102,5 +113,12 @@ public final class CreditCardServiceImpl implements CreditCardService {
         applicationDatabase.put(requestId, application);
 
         return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
+    }
+
+    private String generateRequestNumber(LocalDateTime submissionDate) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+        String datePart = submissionDate.format(formatter);
+        String uniquePart = UUID.randomUUID().toString().substring(0, UNIQUE_PART_LENGTH).toUpperCase();
+        return String.format("SOL-%s-%s", datePart, uniquePart);
     }
 }
