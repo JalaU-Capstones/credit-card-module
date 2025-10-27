@@ -1,6 +1,10 @@
 package org.jala.university.domain.entity;
 
+import java.util.UUID;
+
 public final class CreditCardApplication {
+    private UUID requestId;
+    private String status;
     private boolean started;
     private boolean formComplete;
     private boolean documentsAttached;
@@ -9,6 +13,23 @@ public final class CreditCardApplication {
     public CreditCardApplication() {
         // By default, the application is not started
         this.started = false;
+        this.status = "CREATED"; // Initial status
+    }
+
+    public UUID getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(UUID requestId) {
+        this.requestId = requestId;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public boolean isStarted() {
