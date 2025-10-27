@@ -15,6 +15,7 @@ import java.util.List;
 public final class CreditCardServiceImpl implements CreditCardService {
     private final SampleEntityRepository sampleEntityRepository;
     private final SampleEntityMapper sampleEntityMapper;
+    private static final double CREDIT_PERCENTAGE = 0.4;
 
     public CreditCardServiceImpl(SampleEntityRepository sampleEntityRepository, SampleEntityMapper sampleEntityMapper) {
         this.sampleEntityRepository = sampleEntityRepository;
