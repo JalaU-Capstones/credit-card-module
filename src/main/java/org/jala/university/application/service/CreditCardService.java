@@ -15,4 +15,5 @@ public interface CreditCardService {
     UpdateResultDTO submitRequest(CreditCardApplication application);
     List<ValidationError> collectValidationErrors(CreditCardApplication application);
     UpdateResultDTO updateRequestStatusToReview(UUID requestId);
+    UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication);
 }
