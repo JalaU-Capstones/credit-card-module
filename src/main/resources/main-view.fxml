@@ -34,7 +34,9 @@
 
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.Pane?>
-
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.TextField?>
 
 <Pane prefHeight="320.0" prefWidth="340.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.jala.university.presentation.controller.MainViewController">
    <children>
@@ -42,3 +44,24 @@
       <Label layoutX="26.0" layoutY="209.0" text="Add here all the UI components using Scene Builder..." />
    </children>
 </Pane>
+
+<!--VENTANA DE CALCULO DEL MONTO MAXIMO-->
+<!--<Pane prefHeight="320.0" prefWidth="340.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.jala.university.presentation.controller.MainViewController">-->
+<!--  <children>-->
+
+<!--    &lt;!&ndash; Title &ndash;&gt;-->
+<!--    <HBox alignment="CENTER_LEFT" spacing="10" layoutX="20" layoutY="20">-->
+<!--      <Label text="Monto máximo seleccionable" font="Arial, 18"/>-->
+<!--      <Label fx:id="maxAmountLabel" text="$150.00" font="Arial, 18" style="-fx-font-weight: bold;"/>-->
+<!--    </HBox>-->
+
+<!--    &lt;!&ndash; Textfield &ndash;&gt;-->
+<!--    <VBox spacing="15" alignment="CENTER" layoutX="20" layoutY="100">-->
+<!--      <Label text="Inserte un monto menor o igual al límite" font="Arial, 12"/>-->
+<!--      <TextField fx:id="amountInput" promptText="0.00" prefWidth="200"/>-->
+<!--    </VBox>-->
+
+<!--    &lt;!&ndash; Button &ndash;&gt;-->
+<!--    <Button text="Guardar y continuar" fx:id="saveButton" onAction="#handleSaveAction" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" layoutX="80" layoutY="230" prefWidth="180"/>-->
+<!--  </children>-->
+<!--</Pane>-->

@@ -4,4 +4,5 @@ import org.jala.university.commons.presentation.BaseController;
 
 public class MainViewController extends BaseController {
 
+
 }
