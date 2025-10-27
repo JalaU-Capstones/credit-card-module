@@ -1,11 +1,16 @@
 package org.jala.university.application.service;
 
 import org.jala.university.application.dto.SampleEntityDto;
+import org.jala.university.application.dto.ValidationError;
 import org.jala.university.application.dto.ValidationResult;
 import org.jala.university.application.mapper.SampleEntityMapper;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.SampleEntity;
+import org.jala.university.domain.entity.SectionType;
 import org.jala.university.domain.repository.SampleEntityRepository;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class CreditCardServiceImpl implements CreditCardService {
     private final SampleEntityRepository sampleEntityRepository;
@@ -49,5 +54,30 @@ public final class CreditCardServiceImpl implements CreditCardService {
     @Override
     public void submitRequest(CreditCardApplication application) {
         // Implement submission logic
+    }
+
+    @Override
+    public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
+        List<ValidationError> errors = new ArrayList<>();
+
+        // Integrate with HU2
+        boolean isFormComplete = false;
+        if (!isFormComplete) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, null));
+        }
+
+        // Integrate with HU3
+        boolean areDocumentsAttached = false;
+        if (!areDocumentsAttached) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS, null));
+        }
+
+        // Integrate with HU4
+        boolean creditLimitSelected = false;
+        if (!creditLimitSelected) {
+            errors.add(new ValidationError(SectionType.CREDIT_LIMIT, null));
+        }
+
+        return errors;
     }
 }
