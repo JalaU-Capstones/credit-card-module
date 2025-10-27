@@ -1,9 +1,16 @@
 package org.jala.university.application.service;
 
 import org.jala.university.application.dto.SampleEntityDto;
+import org.jala.university.application.dto.ValidationError;
+import org.jala.university.application.dto.ValidationResult;
 import org.jala.university.application.mapper.SampleEntityMapper;
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.SampleEntity;
+import org.jala.university.domain.entity.SectionType;
 import org.jala.university.domain.repository.SampleEntityRepository;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class CreditCardServiceImpl implements CreditCardService {
     private final SampleEntityRepository sampleEntityRepository;
@@ -21,8 +28,57 @@ public final class CreditCardServiceImpl implements CreditCardService {
         return sampleEntityMapper.mapTo(saved);
     }
 
-    public double calculateMaxLimit(double salary) {
-      return salary * CREDIT_PERCENTAGE;
+    public ValidationResult validatePreviousSteps(CreditCardApplication application) {
+        // Integrate with HU1
+        if (application == null || !application.isStarted()) {
+            return new ValidationResult(false, "Debe iniciar la solicitud antes de enviarla.");
+        }
+
+        // Integrate with HU2
+        if (!application.isFormComplete()) {
+            return new ValidationResult(false, "Complete el formulario de solicitud antes de continuar.");
+        }
+
+        // Integrate with HU3
+        if (!application.areDocumentsAttached()) {
+            return new ValidationResult(false, "Adjunte los documentos requeridos antes de enviar la solicitud.");
+        }
+
+        // Integrate with HU4
+        if (application.getCreditLimit() <= 0) {
+            return new ValidationResult(false, "Seleccione un límite de crédito antes de enviar la solicitud.");
+        }
+
+        return new ValidationResult(true, null);
     }
 
+    @Override
+    public void submitRequest(CreditCardApplication application) {
+        // Implement submission logic
+    }
+
+    @Override
+    public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
+        List<ValidationError> errors = new ArrayList<>();
+
+        // Integrate with HU2
+        boolean isFormComplete = false;
+        if (!isFormComplete) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, null));
+        }
+
+        // Integrate with HU3
+        boolean areDocumentsAttached = false;
+        if (!areDocumentsAttached) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS, null));
+        }
+
+        // Integrate with HU4
+        boolean creditLimitSelected = false;
+        if (!creditLimitSelected) {
+            errors.add(new ValidationError(SectionType.CREDIT_LIMIT, null));
+        }
+
+        return errors;
+    }
 }
