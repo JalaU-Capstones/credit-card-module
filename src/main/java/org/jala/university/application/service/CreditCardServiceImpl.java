@@ -21,15 +21,20 @@ public final class CreditCardServiceImpl implements CreditCardService {
 
     private final SampleEntityRepository sampleEntityRepository;
     private final SampleEntityMapper sampleEntityMapper;
+    private final AuditService auditService;
 
     // Constant for the length of the unique part of the request number
     private static final int UNIQUE_PART_LENGTH = 6;
     // Constant for converting nanoseconds to milliseconds
     private static final long NANOS_TO_MILLIS = 1_000_000;
 
-    public CreditCardServiceImpl(SampleEntityRepository sampleEntityRepository, SampleEntityMapper sampleEntityMapper) {
+    public CreditCardServiceImpl(
+            SampleEntityRepository sampleEntityRepository,
+            SampleEntityMapper sampleEntityMapper,
+            AuditService auditService) {
         this.sampleEntityRepository = sampleEntityRepository;
         this.sampleEntityMapper = sampleEntityMapper;
+        this.auditService = auditService;
     }
 
     @Override
@@ -53,8 +58,6 @@ public final class CreditCardServiceImpl implements CreditCardService {
         long startTime = System.nanoTime(); // Start timing
 
         // 1. Perform validation before proceeding
-        // Future work: For real-world scenarios, consider caching static validation data
-        // or optimizing complex validation rules.
         List<ValidationError> errors = collectValidationErrors(application);
         if (!errors.isEmpty()) {
             String errorMessage = "No se puede enviar la solicitud. Falta completar las siguientes secciones:\n"
@@ -76,12 +79,17 @@ public final class CreditCardServiceImpl implements CreditCardService {
         application.setStatus("EN_REVISION");
 
         // 4. Save to our mock database
-        // Future work: Integrate with a real persistence layer (e.g., JPA repository).
-        // This is a potential bottleneck for performance. Consider connection pooling, efficient queries, and indexing.
-        // For high-concurrency, consider asynchronous persistence or message queues.
         applicationDatabase.put(application.getRequestId(), application);
 
-        // 5. Return a success result
+        // 5. Register audit log (asynchronously in a real scenario)
+        // For now, we use a mock user ID.
+        auditService.registerLog(
+                "USR-1045",
+                application.getSubmissionDate(),
+                "Envió solicitud de tarjeta",
+                application.getRequestNumber());
+
+        // 6. Return a success result
         String successMessage = String.format(
                 "Solicitud enviada y en revisión. Su número de solicitud es: %s",
                 application.getRequestNumber()
@@ -118,7 +126,6 @@ public final class CreditCardServiceImpl implements CreditCardService {
     @Override
     public UpdateResultDTO updateRequestStatusToReview(UUID requestId) {
         // Future work: Replace this with a real database lookup.
-        // This is a potential bottleneck. Optimize database calls.
         if (!applicationDatabase.containsKey(requestId)) {
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
@@ -126,8 +133,6 @@ public final class CreditCardServiceImpl implements CreditCardService {
         CreditCardApplication application = applicationDatabase.get(requestId);
         application.setStatus("EN_REVISION");
 
-        // Save the updated application back to the mock database
-        // Future work: Ensure transactional integrity and optimize write operations.
         applicationDatabase.put(requestId, application);
 
         return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
@@ -135,22 +140,18 @@ public final class CreditCardServiceImpl implements CreditCardService {
 
     @Override
     public UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
-        // Future work: Replace this with a real database lookup.
         if (!applicationDatabase.containsKey(requestId)) {
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
 
         CreditCardApplication existingApplication = applicationDatabase.get(requestId);
 
-        // Security check: Prevent editing of submitted applications.
         if ("EN_REVISION".equals(existingApplication.getStatus())) {
             System.out.println("Rejected attempt to modify a submitted application. Request ID: " + requestId);
             String errorMessage = "La solicitud no puede modificarse porque ya fue enviada y está en revisión.";
             return new UpdateResultDTO(false, errorMessage);
         }
 
-        // If the application is editable, proceed with the update.
-        // Future work: Implement a real update mechanism (e.g., using a mapper).
         applicationDatabase.put(requestId, updatedApplication);
 
         return new UpdateResultDTO(true, "Solicitud actualizada correctamente.");

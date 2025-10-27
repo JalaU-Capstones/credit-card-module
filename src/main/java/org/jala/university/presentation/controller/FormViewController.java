@@ -6,6 +6,8 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import org.jala.university.application.dto.UpdateResultDTO;
+import org.jala.university.application.service.AuditService;
+import org.jala.university.application.service.AuditServiceImpl;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.CreditCardServiceImpl;
 import org.jala.university.domain.entity.CreditCardApplication;
@@ -24,6 +26,7 @@ public final class FormViewController extends BaseController {
 
     private CreditCardApplication application;
     private CreditCardService creditCardService;
+    private AuditService auditService;
 
     public void setApplication(CreditCardApplication application) {
         this.application = application;
@@ -31,8 +34,9 @@ public final class FormViewController extends BaseController {
     }
 
     private void initializeForm() {
-        // For now, we instantiate it directly. In a real application, we would use dependency injection.
-        this.creditCardService = new CreditCardServiceImpl(null, null);
+        // For now, we instantiate services directly. In a real application, we would use dependency injection.
+        this.auditService = new AuditServiceImpl();
+        this.creditCardService = new CreditCardServiceImpl(null, null, auditService);
 
         if ("EN_REVISION".equals(application.getStatus())) {
             setReadOnlyMode();
