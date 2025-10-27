@@ -4,11 +4,10 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-//import lombok.Value;
+import lombok.NoArgsConstructor;
 import org.jala.university.commons.domain.entity.BaseEntity;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-
 
 import java.util.Date;
 import java.util.UUID;
@@ -17,15 +16,15 @@ import java.util.UUID;
 @Data
 @Builder
 @AllArgsConstructor
+@NoArgsConstructor
 @Table(name = "documents")
-public class AttachedDocument implements BaseEntity<UUID>{
+public final class AttachedDocument implements BaseEntity<UUID> {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID documentId;
 
-    @ManyToOne
-    @JoinColumn(name = solicitudId)
+    @Column(name = "solicitud_id")
     private UUID solicitudId;
 
     @Enumerated(EnumType.STRING)
@@ -45,12 +44,8 @@ public class AttachedDocument implements BaseEntity<UUID>{
     @LastModifiedDate
     private Date updated;
 
-    public AttachedDocument() {
-        super();
-    }
-
     @Override
     public UUID getId() {
-        return id;
+        return documentId;
     }
 }
