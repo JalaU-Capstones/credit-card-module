@@ -1,9 +1,12 @@
 package org.jala.university.domain.entity;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public final class CreditCardApplication {
     private UUID requestId;
+    private String requestNumber;
+    private LocalDateTime submissionDate;
     private String status;
     private boolean started;
     private boolean formComplete;
@@ -11,7 +14,6 @@ public final class CreditCardApplication {
     private double creditLimit;
 
     public CreditCardApplication() {
-        // By default, the application is not started
         this.started = false;
         this.status = "CREATED"; // Initial status
     }
@@ -22,6 +24,22 @@ public final class CreditCardApplication {
 
     public void setRequestId(UUID requestId) {
         this.requestId = requestId;
+    }
+
+    public String getRequestNumber() {
+        return requestNumber;
+    }
+
+    public void setRequestNumber(String requestNumber) {
+        this.requestNumber = requestNumber;
+    }
+
+    public LocalDateTime getSubmissionDate() {
+        return submissionDate;
+    }
+
+    public void setSubmissionDate(LocalDateTime submissionDate) {
+        this.submissionDate = submissionDate;
     }
 
     public String getStatus() {
