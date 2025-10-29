@@ -31,6 +31,10 @@ public final class AttachedDocument implements BaseEntity<UUID> {
     @Column(nullable = false)
     private DocumentType documentType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DocumentFormat documentFormat;
+
     @Column(nullable = false)
     private String urlStorage;
 
