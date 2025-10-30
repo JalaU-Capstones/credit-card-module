@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.collections.FXCollections?>
+<?import java.lang.String?>
+
+<ScrollPane xmlns:fx="http://javafx.com/fxml" fx:controller="solicitudtarjeta.ui.controller.FormularioController"
+            fitToWidth="true" prefViewportWidth="820" prefViewportHeight="700">
+
+    <content>
+        <VBox spacing="14" alignment="TOP_CENTER" style="-fx-padding:18">
+            <Label text="Solicitud de Tarjeta" style="-fx-font-size:18; -fx-font-weight:bold;"/>
+            <Label fx:id="lblStatus" text="Complete los datos. Temporizador: 15:00" style="-fx-text-fill:#374151"/>
+
+            <VBox spacing="10" style="-fx-background-color:#fff; -fx-padding:16; -fx-border-radius:8; -fx-background-radius:8;">
+                <!-- DATOS PERSONALES -->
+                <Label text="Datos Personales" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
+                <GridPane hgap="12" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="34"/>
+                    </columnConstraints>
+
+                    <Label text="Tipo Documento" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cbTipoDoc" GridPane.rowIndex="1" GridPane.columnIndex="0" prefWidth="260">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Cédula de Identidad"/>
+                                <String fx:value="Pasaporte"/>
+                                <String fx:value="Carnet de Extranjería"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Número documento" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfNumDoc" promptText="Máx. 10 dígitos" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                    <Label text="Nombre completo" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfNombre" promptText="Sin números" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+
+                    <Label text="Fecha de nacimiento" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="dpFechaNac" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+
+                    <Label text="País de nacimiento" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfPaisNac" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                    <Label text="Estado civil" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <ComboBox fx:id="cbEstadoCivil" GridPane.rowIndex="3" GridPane.columnIndex="2">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Soltero(a)"/>
+                                <String fx:value="Casado(a)"/>
+                                <String fx:value="Viudo(a)"/>
+                                <String fx:value="Unión libre"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Teléfono móvil" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <TextField fx:id="tfTelefono" promptText="+59171234567" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+
+                    <Label text="Nombre referencia" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfRefNombre" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+                    <Label text="Parentesco" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfRefParentesco" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+
+                    <Label text="Teléfono referencia" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                    <TextField fx:id="tfTelefonoRef" promptText="+59171234567" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                </GridPane>
+
+                <Separator/>
+
+                <!-- DIRECCIÓN -->
+                <Label text="Dirección" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
+                <GridPane hgap="12" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="34"/>
+                    </columnConstraints>
+
+                    <Label text="País" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="tfDirPais" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+
+                    <Label text="Ciudad" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfDirCiudad" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                    <Label text="Código postal" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfDirCp" promptText="4-11 dígitos" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+
+                    <Label text="Nombre calle/avenida" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextField fx:id="tfDirCalle" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+
+                    <Label text="Número" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfDirNumero" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                    <Label text="Zona" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfDirZona" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+
+                    <Label text="Tipo de vivienda" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cbVivienda" GridPane.rowIndex="5" GridPane.columnIndex="0">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Propia"/>
+                                <String fx:value="Alquilada"/>
+                                <String fx:value="Anticrético"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+                </GridPane>
+
+                <Separator/>
+
+                <!-- DATOS LABORALES -->
+                <Label text="Datos Laborales" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
+                <GridPane hgap="12" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="34"/>
+                    </columnConstraints>
+
+                    <Label text="Situación laboral" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cbSituacion" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Empleado"/>
+                                <String fx:value="Independiente"/>
+                                <String fx:value="Estudiante"/>
+                                <String fx:value="Desempleado"/>
+                                <String fx:value="Pensionado"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Nombre empresa" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfEmpresa" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                    <Label text="Cargo actual" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfCargo" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+
+                    <Label text="Antigüedad (meses)" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <Spinner fx:id="spAntiguedad" GridPane.rowIndex="3" GridPane.columnIndex="0" prefWidth="140"/>
+
+                    <Label text="Tipo de contrato" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <ComboBox fx:id="cbContrato" GridPane.rowIndex="3" GridPane.columnIndex="1">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Fijo"/>
+                                <String fx:value="Temporal"/>
+                                <String fx:value="Prestación"/>
+                                <String fx:value="Otro"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Ingreso mensual" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfIngreso" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+
+                    <Label text="Moneda" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cbMoneda" GridPane.rowIndex="5" GridPane.columnIndex="0">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="USD"/>
+                                <String fx:value="MXN"/>
+                                <String fx:value="COP"/>
+                                <String fx:value="BOB"/>
+                                <String fx:value="EUR"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Otros ingresos" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    <TextField fx:id="tfOtrosIngresos" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+                    <Label text="Total ingresos" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+                    <TextField fx:id="tfTotalIngresos" editable="false" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+                </GridPane>
+
+                <Separator/>
+
+                <!-- DATOS FINANCIEROS -->
+                <Label text="Datos Financieros" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
+                <GridPane hgap="12" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="33"/>
+                        <ColumnConstraints percentWidth="34"/>
+                    </columnConstraints>
+
+                    <Label text="Saldo de cuenta" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="tfSaldoCuenta" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+
+                    <Label text="Moneda del balance" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <ComboBox fx:id="cbMonedaSaldo" GridPane.rowIndex="1" GridPane.columnIndex="1">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="USD"/>
+                                <String fx:value="MXN"/>
+                                <String fx:value="COP"/>
+                                <String fx:value="BOB"/>
+                                <String fx:value="EUR"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Tipo tarjeta" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                    <ComboBox fx:id="cbTipoTarjeta" GridPane.rowIndex="1" GridPane.columnIndex="2">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Crédito"/>
+                                <String fx:value="Débito"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+
+                    <Label text="Autorizaciones y consentimientos (obligatorio)" GridPane.rowIndex="2" GridPane.columnIndex="0" GridPane.columnSpan="3"/>
+                    <CheckBox fx:id="chkTerminos" text="Acepto los términos y condiciones del crédito." GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="3"/>
+                    <CheckBox fx:id="chkCentrales" text="Autorizo la consulta de centrales de riesgo y tratamiento de datos personales." GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="3"/>
+                </GridPane>
+
+                <Separator/>
+
+                <HBox spacing="12" alignment="CENTER_RIGHT">
+                    <Label fx:id="lblTimer" text="Tiempo restante: 15:00" style="-fx-font-weight:700"/>
+                    <Button fx:id="btnGuardar" text="Guardar y Continuar" onAction="#onGuardar" disable="true"/>
+                </HBox>
+
+                <Label fx:id="lblMensaje" textFill="red"/>
+            </VBox>
+        </VBox>
+    </content>
+</ScrollPane>
