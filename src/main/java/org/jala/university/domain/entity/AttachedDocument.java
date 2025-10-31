@@ -24,9 +24,11 @@ public class AttachedDocument implements BaseEntity<UUID>{
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID documentId;
 
-    @ManyToOne
-    @JoinColumn(name = solicitudId)
+    @Column(nullable = true)
     private UUID solicitudId;
+
+    @Column(nullable = false)
+    private UUID clienteId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -55,6 +57,6 @@ public class AttachedDocument implements BaseEntity<UUID>{
 
     @Override
     public UUID getId() {
-        return id;
+        return documentId;
     }
 }
