@@ -1,14 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
-<?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="CONTROLLER_NAME"
-            prefHeight="400.0" prefWidth="600.0">
+<VBox xmlns:fx="http://javafx.com/fxml"
+      xmlns="http://javafx.com/javafx/21"
+      fx:controller="org.jala.university.presentation.controller.AttachedDocumentController"
+      spacing="30" alignment="TOP_CENTER"
+      prefWidth="600" prefHeight="500"
+      style="-fx-padding: 20; -fx-background-color: #f9f9f9;">
 
-</AnchorPane>
+    <!-- Sección Identificación -->
+    <HBox fx:id="seccionIdentificacion" spacing="10" alignment="CENTER_LEFT">
+        <Label text="Documento de Identificación:"/>
+        <Button text="Seleccionar Archivo" onAction="#onSubirIdentifiacion"/>
+        <ListView fx:id="listaIdentificacion" prefWidth="250" prefHeight="80"/>
+    </HBox>
+
+    <!-- Sección Comprobante -->
+    <HBox fx:id="seccionComprobante" spacing="10" alignment="CENTER_LEFT">
+        <Label text="Comprobante de Ingresos:"/>
+        <Button text="Seleccionar Archivo" onAction="#onSubirComprobante"/>
+        <ListView fx:id="listaComprobante" prefWidth="250" prefHeight="80"/>
+    </HBox>
+
+    <!-- Sección Reporte -->
+    <HBox fx:id="seccionReporte" spacing="10" alignment="CENTER_LEFT">
+        <Label text="Reporte Central de Riesgo:"/>
+        <Button text="Seleccionar Archivo" onAction="#onSubirReporte"/>
+        <ListView fx:id="listaReporte" prefWidth="250" prefHeight="80"/>
+    </HBox>
+
+</VBox>
