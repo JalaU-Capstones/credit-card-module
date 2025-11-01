@@ -79,31 +79,35 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
     }
 
     @Override
-    public AttachedDocumentDto uploadDocument(UUID clienteId, DocumentType type, File file) throws IOException {
+    public AttachedDocumentDto uploadDocument(UUID clienteId, DocumentType type, File file) {
         validateDocument(file, type);
         DocumentFormat format = findFormatFromFileName(file.getName());
 
-        byte[] fileBytes = Files.readAllBytes(file.toPath());
+        try {
+            byte[] fileBytes = Files.readAllBytes(file.toPath());
+            Path filePath = localDocumentStorage.store(clienteId, type, format, file.getName(), fileBytes);
 
-        Path filePath = localDocumentStorage.store(clienteId, type, format, file.getName(), fileBytes);
+            AttachedDocument documentEntity = new AttachedDocument();
+            documentEntity.setClienteId(clienteId);
+            documentEntity.setDocumentType(type);
+            documentEntity.setDocumentFormat(format);
+            documentEntity.setUrlStorage(filePath.toString());
+            documentEntity.setDocumentSize(file.length());
 
-        AttachedDocument documentEntity = new AttachedDocument();
-        documentEntity.setClienteId(clienteId);
-        documentEntity.setDocumentType(type);
-        documentEntity.setDocumentFormat(format);
-        documentEntity.setUrlStorage(filePath.toString());
-        documentEntity.setDocumentSize(file.length());
-
-        AttachedDocument saved = attachedDocumentRepository.save(documentEntity);
-        return attachedDocumentMapper.mapTo(saved);
+            AttachedDocument saved = attachedDocumentRepository.save(documentEntity);
+            return attachedDocumentMapper.mapTo(saved);
+        } catch (IOException e) {
+            throw new RuntimeException("Error al leer o almacenar el archivo: " + e.getMessage(), e);
+        }
     }
+
     private DocumentFormat findFormatFromFileName(String fileName){
-        String extension = fileName.substring(fileName.lastIndexOf('.'+ 1)).toLowerCase();
+        String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
         return switch (extension){
             case "pdf" -> DocumentFormat.PDF;
-            case "jpg" -> DocumentFormat.JPG;
+            case "jpg", "jpeg" -> DocumentFormat.JPG;
             case "png" -> DocumentFormat.PNG;
-            default -> throw new IllegalArgumentException("Formato de archivo no valido, solo se permite PDF, JPG o PNG");
+            default -> throw new IllegalArgumentException("Formato de archivo no válido, solo se permite PDF, JPG o PNG");
         };
     }
 }
