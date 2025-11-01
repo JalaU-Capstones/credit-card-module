@@ -5,12 +5,12 @@ import org.jala.university.commons.application.mapper.Mapper;
 import org.jala.university.domain.entity.AttachedDocument;
 
 public class AttachedDocumentMapper implements Mapper<AttachedDocument, AttachedDocumentDto> {
-    public static AttachedDocumentMapper getInstance(){
+    public static AttachedDocumentMapper getInstance() {
         return new AttachedDocumentMapper();
     }
     @Override
-    public AttachedDocumentDto mapTo(AttachedDocument document) {
-        if(document == null){
+    public final AttachedDocumentDto mapTo(AttachedDocument document) {
+        if (document == null) {
             return null;
         }
         return AttachedDocumentDto.builder()
@@ -26,8 +26,8 @@ public class AttachedDocumentMapper implements Mapper<AttachedDocument, Attached
     }
 
     @Override
-    public AttachedDocument mapFrom(AttachedDocumentDto documentDto) {
-        if(documentDto == null){
+    public final AttachedDocument mapFrom(AttachedDocumentDto documentDto) {
+        if (documentDto == null) {
             return null;
         }
         return AttachedDocument.builder()

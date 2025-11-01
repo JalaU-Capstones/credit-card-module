@@ -18,7 +18,7 @@ import java.util.UUID;
 @Builder
 @AllArgsConstructor
 @Table(name = "documents")
-public class AttachedDocument implements BaseEntity<UUID>{
+public final class AttachedDocument implements BaseEntity<UUID> {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

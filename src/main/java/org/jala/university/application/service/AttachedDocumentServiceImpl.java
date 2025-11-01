@@ -18,13 +18,13 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @AllArgsConstructor
-public final class AttachedDocumentServiceImpl implements AttachedDocumentService{
+public final class AttachedDocumentServiceImpl implements AttachedDocumentService {
 
     private final AttachedDocumentRepository attachedDocumentRepository;
     private final AttachedDocumentMapper attachedDocumentMapper;
     private final LocalDocumentStorage localDocumentStorage;
 
-    private static final long MAX_FILE_SIZE = 5 *1024 *1024;
+    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
     @Override
     public AttachedDocumentDto save(AttachedDocumentDto documentDto) {
@@ -34,28 +34,31 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
         return attachedDocumentMapper.mapTo(saveDocumentEntity);
     }
 
-    private void validateDocumentDto(AttachedDocumentDto documentDto){
-        if(documentDto.getDocumentSize() > MAX_FILE_SIZE){
+    private void validateDocumentDto(AttachedDocumentDto documentDto) {
+        if (documentDto.getDocumentSize() > MAX_FILE_SIZE) {
             throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 5 MB");
         }
         DocumentFormat format = documentDto.getDocumentFormat();
-        if(format == null || ! (format == DocumentFormat.PDF || format == DocumentFormat.JPG || format == DocumentFormat.PNG)){
+        if (format == null
+                || !(format == DocumentFormat.PDF
+                || format == DocumentFormat.JPG
+                || format == DocumentFormat.PNG)) {
             throw new IllegalArgumentException("Formato de documento no permitido. SOlo se acepta PDF, JPG o PNG");
         }
     }
 
-    private void validateDocument(File file, DocumentType type){
-        if(file == null || !file.exists()){
+    private void validateDocument(File file, DocumentType type) {
+        if (file == null || !file.exists()) {
             throw new IllegalArgumentException("El archivo no existe o es nulo");
         }
-        if(file.length() > MAX_FILE_SIZE){
+        if (file.length() > MAX_FILE_SIZE) {
             throw new IllegalArgumentException("El archivo excede el tamaño permitiedo de 5 MB");
         }
         String nameDocument = file.getName().toLowerCase();
-        if(!(nameDocument.endsWith(".pdf")|| nameDocument.endsWith(".jpg")|| nameDocument.endsWith(".png"))){
+        if (!(nameDocument.endsWith(".pdf") || nameDocument.endsWith(".jpg") || nameDocument.endsWith(".png"))) {
             throw new IllegalArgumentException("Formato de archivo no permitido. Solo se acepta PDF, JPG o PNG");
         }
-        if(type == null){
+        if (type == null) {
             throw new IllegalArgumentException("Debe especificarse el tipo de documento a adjuntar");
         }
     }
@@ -72,7 +75,7 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
     @Override
     public AttachedDocumentDto findByDocumentId(UUID documentId) {
         AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId);
-        if(attachedDocument == null){
+        if (attachedDocument == null) {
             throw new NoSuchElementException("Document not found");
         }
         return attachedDocumentMapper.mapTo(attachedDocument);
@@ -101,13 +104,14 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
         }
     }
 
-    private DocumentFormat findFormatFromFileName(String fileName){
+    private DocumentFormat findFormatFromFileName(String fileName) {
         String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
-        return switch (extension){
+        return switch (extension) {
             case "pdf" -> DocumentFormat.PDF;
             case "jpg", "jpeg" -> DocumentFormat.JPG;
             case "png" -> DocumentFormat.PNG;
-            default -> throw new IllegalArgumentException("Formato de archivo no válido, solo se permite PDF, JPG o PNG");
+            default -> throw new IllegalArgumentException(
+                    "Formato de archivo no válido, solo se permite PDF, JPG o PNG");
         };
     }
 }

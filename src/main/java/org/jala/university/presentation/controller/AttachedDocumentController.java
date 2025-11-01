@@ -16,7 +16,7 @@ import java.net.URL;
 import java.util.ResourceBundle;
 import java.util.UUID;
 
-public class AttachedDocumentController extends BaseController implements Initializable {
+public final class AttachedDocumentController extends BaseController implements Initializable {
 
     @FXML
     private VBox seccionIdentificacion;
@@ -50,7 +50,7 @@ public class AttachedDocumentController extends BaseController implements Initia
     private String tipoSolicitud;
 
 
-    public AttachedDocumentController(){
+    public AttachedDocumentController() {
         this.attachedDocumentService = ServiceFactory.getAttachedDocumentService();
     }
 
@@ -62,7 +62,7 @@ public class AttachedDocumentController extends BaseController implements Initia
         validarBotonGuardarYContinuar();
     }
 
-    private void configurarSeccionesPorSolicitud(){
+    private void configurarSeccionesPorSolicitud() {
         boolean esCredito = "Credito".equalsIgnoreCase(tipoSolicitud);
         seccionIdentificacion.setVisible(true);
         seccionComprobante.setVisible(esCredito);
@@ -72,50 +72,52 @@ public class AttachedDocumentController extends BaseController implements Initia
 
 
     @FXML
-    private void onSubirIdentificacion(){
-        identificacionFile = seleccionarArchivo("Documento de Identificacion", lblIdentificacion, btnReplaceIdentificacion);
+    private void onSubirIdentificacion() {
+        identificacionFile = seleccionarArchivo(
+                "Documento de Identificacion",
+                lblIdentificacion, btnReplaceIdentificacion);
         validarBotonGuardarYContinuar();
     }
 
     @FXML
-    private void onReemplazarIdentificacion(){
+    private void onReemplazarIdentificacion() {
         onSubirIdentificacion();
     }
     @FXML
-    private void onSubirComprobante(){
+    private void onSubirComprobante() {
         comprobanteFile = seleccionarArchivo("Comprobante de ingresos", lblComprobante, btnReplaceComprobante);
         validarBotonGuardarYContinuar();
     }
 
     @FXML
-    private void onReemplazarComprobante(){
+    private void onReemplazarComprobante() {
         onSubirComprobante();
     }
 
     @FXML
-    private void onSubirReporte(){
+    private void onSubirReporte() {
         reporteFile = seleccionarArchivo("Reporte Central de Riesgo", lblReporte, btnReplaceReporte);
         validarBotonGuardarYContinuar();
     }
 
     @FXML
-    private void onReemplazarReporte(){
+    private void onReemplazarReporte() {
         onSubirReporte();
     }
 
-    private File seleccionarArchivo(String tipo, Label statusLabel, Button replaceButton){
+    private File seleccionarArchivo(String tipo, Label statusLabel, Button replaceButton) {
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Seleccionar "+ tipo);
+        fileChooser.setTitle("Seleccionar " + tipo);
         fileChooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("Documentos e Imagenes", "*.pdf", "*.jpg", "*.png"),
                 new FileChooser.ExtensionFilter("PDF", "*.pdf"),
                 new FileChooser.ExtensionFilter("Imagenes JPG/PNG ", "*.jpg", "*.png")
         );
         File archivo = fileChooser.showOpenDialog(null);
-        if(archivo == null){
+        if (archivo == null) {
             return null;
         }
-        if(archivo.length() > MAX_SIZE_FILE){
+        if (archivo.length() > MAX_SIZE_FILE) {
             mostrarAlerta("El archivo supera los 5 MB permitidos. ", Alert.AlertType.ERROR);
             return null;
         }
@@ -125,36 +127,36 @@ public class AttachedDocumentController extends BaseController implements Initia
         mostrarAlerta(tipo + " cargado correctamente.", Alert.AlertType.INFORMATION);
         return archivo;
     }
-    private void subirDocumento(DocumentType type, File archivo){
+    private void subirDocumento(DocumentType type, File archivo) {
         try {
             AttachedDocumentDto resultado = attachedDocumentService.uploadDocument(clienteId, type, archivo);
-            System.out.println("Docuemnto guardado: "+ resultado.getDocumentType());
+            System.out.println("Docuemnto guardado: " + resultado.getDocumentType());
         } catch (Exception e) {
             mostrarAlerta("Error al subir el documento: " + e.getMessage(), Alert.AlertType.ERROR);
         }
     }
 
-    private void validarBotonGuardarYContinuar(){
+    private void validarBotonGuardarYContinuar() {
         boolean esCredito = "CREDITO".equalsIgnoreCase(tipoSolicitud);
         boolean valido = identificacionFile != null && (!esCredito || (comprobanteFile != null && reporteFile != null));
         btnGuardarContinuar.setDisable(!valido);
     }
     @FXML
-    private void onGuardarYContinuar(){
-        if(identificacionFile != null) {
+    private void onGuardarYContinuar() {
+        if (identificacionFile != null) {
             subirDocumento(DocumentType.IDENTIFICACION, identificacionFile);
         }
         if ("CREDITO".equalsIgnoreCase(tipoSolicitud)) {
-            if(comprobanteFile != null) {
+            if (comprobanteFile != null) {
                 subirDocumento(DocumentType.COMPROBANTE_INGRESOS, comprobanteFile);
             }
-            if(reporteFile != null) {
+            if (reporteFile != null) {
                 subirDocumento(DocumentType.REPORTE_CENTRAL_RIESGO, reporteFile);
             }
         }
         mostrarAlerta("Todos los docuemtnos se han cargado correctamente.", Alert.AlertType.INFORMATION);
     }
-    private void mostrarAlerta(String mensaje, Alert.AlertType tipo){
+    private void mostrarAlerta(String mensaje, Alert.AlertType tipo) {
         Alert alert = new Alert(tipo);
         alert.setTitle("Carga de documentos");
         alert.setHeaderText(null);

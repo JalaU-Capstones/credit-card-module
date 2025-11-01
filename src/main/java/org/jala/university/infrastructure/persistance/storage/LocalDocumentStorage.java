@@ -11,9 +11,9 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Component
-public class LocalDocumentStorage implements DocumentStorageService {
-    private static String STORAGE_ROOT = "storage/documents";
-    public LocalDocumentStorage(){
+public final class LocalDocumentStorage implements DocumentStorageService {
+    private static final String STORAGE_ROOT = "storage/documents";
+    public LocalDocumentStorage() {
         try {
             Files.createDirectories(Paths.get(STORAGE_ROOT));
         } catch (IOException e) {
@@ -22,8 +22,12 @@ public class LocalDocumentStorage implements DocumentStorageService {
     }
 
     @Override
-    public Path store(UUID clienteId, DocumentType documentType, DocumentFormat documentFormat, String originalFileName, byte[] fileBytes) {
-        try{
+    public Path store(UUID clienteId,
+                      DocumentType documentType,
+                      DocumentFormat documentFormat,
+                      String originalFileName,
+                      byte[] fileBytes) {
+        try {
             String folderName = String.format("solicitud_temp_cliente-%s", clienteId); //Esto SE DEBE MODIFICAR
             Path solicitudDir = Paths.get(STORAGE_ROOT, folderName);
             Files.createDirectories(solicitudDir);
@@ -31,18 +35,18 @@ public class LocalDocumentStorage implements DocumentStorageService {
             String datePrefix = LocalDate.now().toString();
 
             String extension = getFileExtension(originalFileName);
-            if(extension == null){
+            if (extension == null) {
                 extension = documentFormat.name().toLowerCase();
             }
 
-            String newFileName = String.format("%s_%s.%s", datePrefix, documentType.name().toLowerCase(),extension);
+            String newFileName = String.format("%s_%s.%s", datePrefix, documentType.name().toLowerCase(), extension);
 
             Path filePath = solicitudDir.resolve(newFileName);
             Files.write(filePath, fileBytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
 
             return filePath;
-        }catch (IOException e){
-            throw new RuntimeException("Error guardando documento: "+ originalFileName, e);
+        } catch (IOException e) {
+            throw new RuntimeException("Error guardando documento: " + originalFileName, e);
         }
     }
 
@@ -50,8 +54,8 @@ public class LocalDocumentStorage implements DocumentStorageService {
     public byte[] read(Path filePath) {
         try {
             return Files.readAllBytes(filePath);
-        }catch (IOException e){
-            throw new RuntimeException("Error leyendo el documento: "+ filePath, e);
+        } catch (IOException e) {
+            throw new RuntimeException("Error leyendo el documento: " + filePath, e);
         }
     }
 
@@ -59,20 +63,19 @@ public class LocalDocumentStorage implements DocumentStorageService {
     public void delete(Path filePath) {
         try {
             Files.deleteIfExists(filePath);
-        }catch (IOException e){
-            throw new RuntimeException("Errro eliminando el documento: "+ filePath, e);
+        } catch (IOException e) {
+            throw new RuntimeException("Error eliminando el documento: " + filePath, e);
         }
     }
     private String getFileExtension(String fileName) {
         if (fileName == null || fileName.isBlank()) {
             return null;
         }
-
         int lastDot = fileName.lastIndexOf('.');
+
         if (lastDot == -1 || lastDot == fileName.length() - 1) {
             return null;
         }
-
         return fileName.substring(lastDot + 1).toLowerCase();
     }
 }

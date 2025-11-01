@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AttachedDocumentService {
-    AttachedDocumentDto save (AttachedDocumentDto documentDto);
+    AttachedDocumentDto save(AttachedDocumentDto documentDto);
     List<AttachedDocumentDto> findBySolicitudId(UUID solicitudId);
     AttachedDocumentDto findByDocumentId(UUID documentId);
     AttachedDocumentDto uploadDocument(UUID clienteId, DocumentType type, File file);
