@@ -6,7 +6,7 @@ import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import org.jala.university.commons.presentation.ViewSwitcher;
 
-public class TestAttachedDocumentView extends Application {
+public final class TestAttachedDocumentView extends Application {
 
     private static final String APPLICATION_TITLE = "Test - Documentos Adjuntos";
 

@@ -6,6 +6,7 @@ import org.jala.university.domain.entity.AttachedDocument;
 import java.util.List;
 import java.util.UUID;
 
-public interface AttachedDocumentRepository extends Repository<AttachedDocument, UUID> {
+public interface AttachedDocumentRepository
+        extends Repository<AttachedDocument, UUID> {
     List<AttachedDocument> findBySolicitudId(UUID solicitudId);
 }

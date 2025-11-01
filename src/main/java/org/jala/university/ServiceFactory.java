@@ -9,15 +9,17 @@ import org.jala.university.application.service.AttachedDocumentServiceImpl;
 import org.jala.university.infrastructure.persistance.AttachedDocumentRepositoryImpl;
 import org.jala.university.infrastructure.persistance.storage.LocalDocumentStorage;
 
-public class ServiceFactory {
+public final class ServiceFactory {
     private static final String PERSISTENCE_UNIT_NAME = "default";
 
     private static AttachedDocumentService attachedDocumentService;
 
-    private ServiceFactory(){}
+    private ServiceFactory() {
 
-    public static AttachedDocumentService getAttachedDocumentService(){
-        if(attachedDocumentService == null){
+    }
+
+    public static AttachedDocumentService getAttachedDocumentService() {
+        if (attachedDocumentService == null) {
             EntityManagerFactory emf = Persistence.createEntityManagerFactory(PERSISTENCE_UNIT_NAME);
             EntityManager em = emf.createEntityManager();
             AttachedDocumentRepositoryImpl repository = new AttachedDocumentRepositoryImpl(em);

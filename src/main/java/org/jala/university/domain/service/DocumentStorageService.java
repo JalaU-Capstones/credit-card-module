@@ -8,9 +8,13 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 public interface DocumentStorageService {
-    Path store(UUID clienteId, DocumentType documentType, DocumentFormat documentFormat, String originalFileName, byte[] fileBytes);
+    Path store(UUID clienteId,
+               DocumentType documentType,
+               DocumentFormat documentFormat,
+               String originalFileName,
+               byte[] fileBytes);
 
-    byte[] read (Path filePath);
+    byte[] read(Path filePath);
 
     void  delete(Path filePath);
 }
