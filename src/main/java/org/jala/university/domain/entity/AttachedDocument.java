@@ -24,7 +24,7 @@ public final class AttachedDocument implements BaseEntity<UUID> {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID documentId;
 
-    @Column(name = "solicitud_id")
+    @Column(nullable = true)
     private UUID solicitudId;
 
     @Column(nullable = false)
