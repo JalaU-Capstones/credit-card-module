@@ -11,9 +11,13 @@ import org.jala.university.application.service.AuditServiceImpl;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.CreditCardServiceImpl;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.persistance.AttachedDocumentRepositoryImpl;
-import org.jala.university.infrastructure.persistance.storage.LocalDocumentStorage;
+import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
+import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 
+/**
+ * A factory class responsible for providing singleton instances of various service and utility classes.
+ * This centralizes the creation and management of dependencies within the application.
+ */
 public final class ServiceFactory {
     private static final String PERSISTENCE_UNIT_NAME = "default";
 
@@ -24,10 +28,20 @@ public final class ServiceFactory {
     private static AuditService auditService;
     private static CreditCardService creditCardService;
 
+    /**
+     * Private constructor to prevent instantiation of this factory class.
+     */
     private ServiceFactory() {
-
+        // Private constructor for utility class
     }
 
+    /**
+     * Provides a singleton instance of {@link EntityManager}.
+     * Initializes {@link EntityManagerFactory} and {@link EntityManager}
+     * if they are not already set.
+     *
+     * @return A singleton instance of {@link EntityManager}.
+     */
     private static EntityManager getEntityManager() {
         if (emf == null) {
             emf = Persistence.createEntityManagerFactory(PERSISTENCE_UNIT_NAME);
@@ -38,11 +52,16 @@ public final class ServiceFactory {
         return entityManager;
     }
 
+    /**
+     * Provides a singleton instance of {@link AttachedDocumentService}.
+     *
+     * @return A singleton instance of {@link AttachedDocumentService}.
+     */
     public static AttachedDocumentService getAttachedDocumentService() {
         if (attachedDocumentService == null) {
             EntityManager em = getEntityManager();
             AttachedDocumentRepositoryImpl repository = new AttachedDocumentRepositoryImpl(em);
-            AttachedDocumentMapper mapper = new AttachedDocumentMapper();
+            AttachedDocumentMapper mapper = AttachedDocumentMapper.getInstance(); // Use singleton instance
             LocalDocumentStorage storage = new LocalDocumentStorage();
 
             attachedDocumentService = new AttachedDocumentServiceImpl(repository, mapper, storage);
@@ -50,6 +69,12 @@ public final class ServiceFactory {
         return attachedDocumentService;
     }
 
+    /**
+     * Provides a singleton instance of {@link CreditCardApplication}.
+     * If an instance does not exist, a new one is created.
+     *
+     * @return A singleton instance of {@link CreditCardApplication}.
+     */
     public static CreditCardApplication getCreditCardApplication() {
         if (creditCardApplication == null) {
             creditCardApplication = new CreditCardApplication();
@@ -57,6 +82,11 @@ public final class ServiceFactory {
         return creditCardApplication;
     }
 
+    /**
+     * Provides a singleton instance of {@link AuditService}.
+     *
+     * @return A singleton instance of {@link AuditService}.
+     */
     public static AuditService getAuditService() {
         if (auditService == null) {
             auditService = new AuditServiceImpl();
@@ -64,11 +94,14 @@ public final class ServiceFactory {
         return auditService;
     }
 
+    /**
+     * Provides a singleton instance of {@link CreditCardService}.
+     *
+     * @return A singleton instance of {@link CreditCardService}.
+     */
     public static CreditCardService getCreditCardService() {
         if (creditCardService == null) {
-            EntityManager em = getEntityManager();
-            // For SampleEntityRepository and SampleEntityMapper, we pass null as they are not used for CreditCardApplication persistence
-            creditCardService = new CreditCardServiceImpl(em, null, null, getAuditService());
+            creditCardService = new CreditCardServiceImpl(getEntityManager(), getAuditService());
         }
         return creditCardService;
     }

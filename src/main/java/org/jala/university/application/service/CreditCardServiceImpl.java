@@ -1,139 +1,143 @@
 package org.jala.university.application.service;
 
 import jakarta.persistence.EntityManager;
-import org.jala.university.application.dto.SampleEntityDto;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.dto.ValidationError;
 import org.jala.university.application.dto.ValidationResult;
-import org.jala.university.application.mapper.SampleEntityMapper;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.SampleEntity;
 import org.jala.university.domain.entity.SectionType;
-import org.jala.university.domain.repository.SampleEntityRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Service implementation for managing credit card applications.
+ * This class provides the business logic for various operations related to credit card applications,
+ * including validation, submission, and updates.
+ */
 public final class CreditCardServiceImpl implements CreditCardService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(CreditCardServiceImpl.class);
+
     private final EntityManager entityManager;
-    private final SampleEntityRepository sampleEntityRepository;
-    private final SampleEntityMapper sampleEntityMapper;
     private final AuditService auditService;
     private static final double CREDIT_PERCENTAGE = 0.4;
-    // Constant for the length of the unique part of the request number
     private static final int UNIQUE_PART_LENGTH = 6;
-    // Constant for converting nanoseconds to milliseconds
-    private static final long NANOS_TO_MILLIS = 1_000_000;
+    private static final long NANOS_TO_MILLIS = 1_000_000L;
 
+    /**
+     * Constructs a new {@code CreditCardServiceImpl}.
+     *
+     * @param entityManager The JPA {@link EntityManager} for database operations.
+     * @param auditService The {@link AuditService} for logging audit events.
+     */
     public CreditCardServiceImpl(
             EntityManager entityManager,
-            SampleEntityRepository sampleEntityRepository,
-            SampleEntityMapper sampleEntityMapper,
             AuditService auditService) {
         this.entityManager = entityManager;
-        this.sampleEntityRepository = sampleEntityRepository;
-        this.sampleEntityMapper = sampleEntityMapper;
         this.auditService = auditService;
     }
 
-    @Override
-    public SampleEntityDto doSomething(SampleEntityDto sampleEntityDto) {
-        SampleEntity saved = sampleEntityRepository.save(sampleEntityMapper.mapFrom(sampleEntityDto));
-        return sampleEntityMapper.mapTo(saved);
-    }
-
+    /**
+     * Validates the preliminary steps of a credit card application.
+     * This is typically used for checks before the full submission process.
+     *
+     * @param application The {@link CreditCardApplication} to validate.
+     * @return A {@link ValidationResult} indicating whether the application has been started.
+     */
     @Override
     public ValidationResult validatePreviousSteps(CreditCardApplication application) {
-        // This logic remains for preliminary checks before submission.
         if (application == null || !application.isStarted()) {
-            return new ValidationResult(false, "Debe iniciar la solicitud antes de enviarla.");
+            return ValidationResult.failure("Debe iniciar la solicitud antes de enviarla.");
         }
-        // ... other validations
-        return new ValidationResult(true, null);
+        return ValidationResult.success();
     }
 
+    /**
+     * Submits a credit card application after performing comprehensive validation.
+     * If validation passes, the application is persisted to the database and an audit log is registered.
+     *
+     * @param application The {@link CreditCardApplication} to submit.
+     * @return An {@link UpdateResultDTO} indicating the success or failure of the submission.
+     */
     @Override
     public UpdateResultDTO submitRequest(CreditCardApplication application) {
-        long startTime = System.nanoTime(); // Start timing
+        long startTime = System.nanoTime();
+        LOGGER.info("Attempting to submit credit card application for requestId: {}",
+                application.getRequestId());
 
-        // 1. Perform validation before proceeding
         List<ValidationError> errors = collectValidationErrors(application);
         if (!errors.isEmpty()) {
             String errorMessage = "No se puede enviar la solicitud. Falta completar las siguientes secciones:\n"
                     + errors.stream()
                           .map(ValidationError::getMessage)
                           .collect(Collectors.joining("\n- ", "- ", ""));
-            long endTime = System.nanoTime();
-            long duration = (endTime - startTime) / NANOS_TO_MILLIS; // milliseconds
-            System.out.println("Submit request (validation failed) took: " + duration + " ms");
+            long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
+            LOGGER.warn("Submit request validation failed for requestId: {}. Duration: {} ms. Errors: {}",
+                    application.getRequestId(), duration, errorMessage);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    "Submission Failed: Validation Errors", application.getRequestId().toString());
             return new UpdateResultDTO(false, errorMessage);
         }
 
-        // 2. Generate unique request number and submission date
-        // RequestId is already generated in the CreditCardApplication constructor
         application.setSubmissionDate(LocalDateTime.now());
         application.setRequestNumber(generateRequestNumber(application.getSubmissionDate()));
-
-        // 3. Update status
         application.setStatus("EN_REVISION");
 
-        // 4. Persist to database using EntityManager
         entityManager.getTransaction().begin();
         try {
             entityManager.persist(application);
             entityManager.getTransaction().commit();
+            LOGGER.info("Application persisted successfully for requestId: {}",
+                    application.getRequestId());
         } catch (Exception e) {
             if (entityManager.getTransaction().isActive()) {
                 entityManager.getTransaction().rollback();
             }
-            long endTime = System.nanoTime();
-            long duration = (endTime - startTime) / NANOS_TO_MILLIS; // milliseconds
-            System.out.println("Submit request (persistence failed) took: " + duration + " ms");
+            long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
+            LOGGER.error("Submit request persistence failed for requestId: {}. Duration: {} ms. Error: {}",
+                    application.getRequestId(), duration, e.getMessage(), e);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    "Submission Failed: Persistence Error",
+                    application.getRequestId().toString() + ": " + e.getMessage());
             return new UpdateResultDTO(false, "Error al guardar la solicitud: " + e.getMessage());
         }
 
-        // 5. Register audit log (asynchronously in a real scenario)
-        // For now, we use a mock user ID.
         auditService.registerLog(
-                "USR-1045",
+                "USR-1045", // Mock user ID
                 application.getSubmissionDate(),
                 "Envió solicitud de tarjeta",
                 application.getRequestNumber());
+        LOGGER.info("Audit log registered for requestId: {}", application.getRequestId());
 
-        // 6. Return a success result
         String successMessage = String.format(
                 "Solicitud enviada y en revisión. Su número de solicitud es: %s",
                 application.getRequestNumber()
         );
 
-        long endTime = System.nanoTime(); // End timing
-        long duration = (endTime - startTime) / NANOS_TO_MILLIS; // milliseconds
-        System.out.println("Submit request (success) took: " + duration + " ms");
+        long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
+        LOGGER.info("Submit request completed successfully for requestId: {}. Duration: {} ms.",
+                application.getRequestId(), duration);
 
         return new UpdateResultDTO(true, successMessage);
     }
 
+    /**
+     * Collects all validation errors for a given credit card application by checking various fields.
+     *
+     * @param application The {@link CreditCardApplication} to validate.
+     * @return A list of {@link ValidationError} objects, or an empty list if no errors are found.
+     */
     @Override
     public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
         List<ValidationError> errors = new ArrayList<>();
-
-        // Future work: Integrate with HU2 real validation
-        if (!application.isFormComplete()) {
-            errors.add(new ValidationError(SectionType.FORM_DATA, "Datos del formulario incompletos."));
-        }
-
-        // Future work: Integrate with HU3 real validation
-        if (!application.areDocumentsAttached()) {
-            errors.add(new ValidationError(SectionType.DOCUMENTS, "Documentos adjuntos incompletos."));
-        }
-
-        // Future work: Integrate with HU4 real validation
-        if (application.getCreditLimit() <= 0) {
-            errors.add(new ValidationError(SectionType.CREDIT_LIMIT, "Límite de crédito no válido."));
-        }
+        LOGGER.debug("Collecting validation errors for requestId: {}", application.getRequestId());
 
         if (application.getDocumentType() == null || application.getDocumentType().isBlank()) {
             errors.add(new ValidationError(SectionType.FORM_DATA, "Tipo de documento es requerido."));
@@ -157,51 +161,102 @@ public final class CreditCardServiceImpl implements CreditCardService {
             errors.add(new ValidationError(SectionType.FORM_DATA, "Situación laboral es requerida."));
         }
         if (application.getMonthlyIncome() == null || application.getMonthlyIncome() <= 0) {
-            errors.add(new ValidationError(SectionType.FORM_DATA, "Ingreso mensual es requerido y debe ser mayor a 0."));
+            errors.add(new ValidationError(SectionType.FORM_DATA,
+                    "Ingreso mensual es requerido y debe ser mayor a 0."));
         }
         if (!application.isTermsAccepted()) {
-            errors.add(new ValidationError(SectionType.FORM_DATA, "Debe aceptar los términos y condiciones."));
+            errors.add(new ValidationError(SectionType.FORM_DATA,
+                    "Debe aceptar los términos y condiciones."));
         }
         if (!application.isDataProcessingConsent()) {
-            errors.add(new ValidationError(SectionType.FORM_DATA, "Debe aceptar el tratamiento de datos personales."));
+            errors.add(new ValidationError(SectionType.FORM_DATA,
+                    "Debe aceptar el tratamiento de datos personales."));
+        }
+        if (application.getIdentificationDocumentId() == null) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS,
+                    "Falta adjuntar el documento de identificación."));
+        }
+        if (application.getProofOfIncomeDocumentId() == null) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS,
+                    "Falta adjuntar el comprobante de ingresos."));
+        }
+        if (application.getCreditReportDocumentId() == null) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS,
+                    "Falta adjuntar el reporte central de riesgo."));
+        }
+        if (application.getCreditLimit() <= 0) {
+            errors.add(new ValidationError(SectionType.CREDIT_LIMIT,
+                    "Debe calcular y validar el límite de crédito."));
         }
 
+        if (!errors.isEmpty()) {
+            LOGGER.debug("Validation errors found for requestId {}: {}",
+                    application.getRequestId(),
+                    errors.stream().map(ValidationError::getMessage)
+                            .collect(Collectors.joining(", ")));
+        }
         return errors;
     }
 
+    /**
+     * Updates the status of a credit card application to "EN_REVISION".
+     *
+     * @param requestId The unique identifier of the credit card application.
+     * @return An {@link UpdateResultDTO} indicating the success or failure of the status update.
+     */
     @Override
     public UpdateResultDTO updateRequestStatusToReview(UUID requestId) {
+        LOGGER.info("Attempting to update request status to review for requestId: {}", requestId);
         entityManager.getTransaction().begin();
         CreditCardApplication application = entityManager.find(CreditCardApplication.class, requestId);
         if (application == null) {
             entityManager.getTransaction().rollback();
+            LOGGER.warn("Request not found for status update: {}", requestId);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    "Status Update Failed: Request Not Found", requestId.toString());
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
 
         application.setStatus("EN_REVISION");
         entityManager.merge(application);
         entityManager.getTransaction().commit();
+        LOGGER.info("Request status updated to EN_REVISION for requestId: {}", requestId);
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                "Status Updated to EN_REVISION", requestId.toString());
 
         return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
     }
 
+    /**
+     * Updates the details of an existing credit card application.
+     * The update is rejected if the application is already in "EN_REVISION" status.
+     *
+     * @param requestId The unique identifier of the credit card application to update.
+     * @param updatedApplication The {@link CreditCardApplication} object containing the updated details.
+     * @return An {@link UpdateResultDTO} indicating the success or failure of the update operation.
+     */
     @Override
     public UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
+        LOGGER.info("Attempting to update application details for requestId: {}", requestId);
         entityManager.getTransaction().begin();
         CreditCardApplication existingApplication = entityManager.find(CreditCardApplication.class, requestId);
         if (existingApplication == null) {
             entityManager.getTransaction().rollback();
+            LOGGER.warn("Application not found for details update: {}", requestId);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    "Details Update Failed: Application Not Found", requestId.toString());
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
 
         if ("EN_REVISION".equals(existingApplication.getStatus())) {
             entityManager.getTransaction().rollback();
-            System.out.println("Rejected attempt to modify a submitted application. Request ID: " + requestId);
+            LOGGER.warn("Rejected attempt to modify a submitted application. Request ID: {}", requestId);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    "Details Update Failed: Application Already In Review", requestId.toString());
             String errorMessage = "La solicitud no puede modificarse porque ya fue enviada y está en revisión.";
             return new UpdateResultDTO(false, errorMessage);
         }
 
-        // Update fields from updatedApplication to existingApplication
         existingApplication.setDocumentType(updatedApplication.getDocumentType());
         existingApplication.setDocumentNumber(updatedApplication.getDocumentNumber());
         existingApplication.setFullName(updatedApplication.getFullName());
@@ -240,10 +295,19 @@ public final class CreditCardServiceImpl implements CreditCardService {
 
         entityManager.merge(existingApplication);
         entityManager.getTransaction().commit();
+        LOGGER.info("Application details updated for requestId: {}", requestId);
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                "Application Details Updated", requestId.toString());
 
         return new UpdateResultDTO(true, "Solicitud actualizada correctamente.");
     }
 
+    /**
+     * Generates a unique request number based on the submission date and a random UUID part.
+     *
+     * @param submissionDate The date and time of the application submission.
+     * @return A formatted string representing the unique request number.
+     */
     private String generateRequestNumber(LocalDateTime submissionDate) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
         String datePart = submissionDate.format(formatter);
@@ -251,26 +315,49 @@ public final class CreditCardServiceImpl implements CreditCardService {
         return String.format("SOL-%s-%s", datePart, uniquePart);
     }
 
+    /**
+     * Calculates the maximum credit limit based on the provided monthly salary.
+     *
+     * @param salary The monthly income of the applicant.
+     * @return The calculated maximum credit limit.
+     * @throws IllegalArgumentException if the salary is less than or equal to zero.
+     */
     public double calculateMaxLimit(double salary) {
+        LOGGER.debug("Calculating max credit limit for salary: {}", salary);
         if (salary <= 0) {
+            LOGGER.warn("Max credit limit calculation failed: Invalid salary ({}).", salary);
             throw new IllegalArgumentException("El ingreso mensual debe ser mayor o igual a cero.");
         }
-        return salary * CREDIT_PERCENTAGE;
+        double maxLimit = salary * CREDIT_PERCENTAGE;
+        LOGGER.debug("Max credit limit calculated: {} for salary: {}", maxLimit, salary);
+        return maxLimit;
     }
 
+    /**
+     * Validates if the selected credit limit is within the allowed maximum based on the applicant's salary.
+     *
+     * @param selectedLimit The credit limit selected by the applicant.
+     * @param salary The monthly income of the applicant.
+     * @throws IllegalArgumentException if the selected limit is not positive or exceeds the maximum allowed limit.
+     */
     public void validateCreditLimit(double selectedLimit, double salary) {
+        LOGGER.debug("Validating credit limit: {} against salary: {}", selectedLimit, salary);
         if (selectedLimit <= 0) {
+          LOGGER.warn("Credit limit validation failed: Selected limit ({}) is not positive.", selectedLimit);
           throw new IllegalArgumentException("El límite de crédito debe ser mayor a cero.");
         }
 
         double maxLimit = calculateMaxLimit(salary);
 
         if (selectedLimit > maxLimit) {
+          LOGGER.warn("Credit limit validation failed: Selected limit ({}) exceeds max limit ({}).",
+                  selectedLimit, maxLimit);
           throw new IllegalArgumentException("El monto seleccionado ("
               + selectedLimit
               + ") excede el máximo permitido ("
               + maxLimit
               + ").");
         }
+        LOGGER.debug("Credit limit validation successful for selected limit: {}", selectedLimit);
     }
 }

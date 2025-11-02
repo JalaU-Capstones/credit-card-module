@@ -1,73 +1,49 @@
 package org.jala.university.domain.entity;
 
-import java.util.regex.Pattern;
+import java.util.UUID;
 
-public final class Solicitud {
-    private final String nombre;
-    private final String identificacion;
-    private final String correo;
-    private final double ingresos;
-    private final String ocupacion;
-    private final String direccion;
-    private final String contacto;
-
-    public Solicitud(final String nombre, final String identificacion, final String correo,
-                     final double ingresos, final String ocupacion, final String direccion, final String contacto) {
-        this.nombre = nombre;
-        this.identificacion = identificacion;
-        this.correo = correo;
-        this.ingresos = ingresos;
-        this.ocupacion = ocupacion;
-        this.direccion = direccion;
-        this.contacto = contacto;
-    }
-
-    // Validaciones de formato
-    public static boolean validarNombre(final String nombre) {
-        return nombre != null && nombre.matches("[A-Za-zÁÉÍÓÚáéíóúñÑ ]+");
-    }
-
-    public static boolean validarIdentificacion(final String id) {
-        return id != null && id.matches("\\d{6,10}"); // ejemplo: 6-10 dígitos
-    }
-
-    public static boolean validarCorreo(final String correo) {
-        if (correo == null) {
-            return false;
-        }
-        String regex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
-        return Pattern.matches(regex, correo);
-    }
-
-    public static boolean validarIngresos(final String ingresos) {
-        try {
-            double val = Double.parseDouble(ingresos);
-            return val >= 0;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    // Getters
-    public String getNombre() {
-        return nombre;
-    }
-    public String getIdentificacion() {
-        return identificacion;
-    }
-    public String getCorreo() {
-        return correo;
-    }
-    public double getIngresos() {
-        return ingresos;
-    }
-    public String getOcupacion() {
-        return ocupacion;
-    }
-    public String getDireccion() {
-        return direccion;
-    }
-    public String getContacto() {
-        return contacto;
+/**
+ * Represents a credit card application (solicitud) in the domain layer.
+ * This record encapsulates the core data of a solicitud, ensuring immutability.
+ *
+ * @param id The unique identifier of the solicitud.
+ * @param nombre The full name of the applicant.
+ * @param identificacion The identification number of the applicant.
+ * @param correo The email address of the applicant.
+ * @param ingresos The monthly income of the applicant.
+ * @param ocupacion The occupation of the applicant.
+ * @param direccion The address of the applicant.
+ * @param contacto The contact phone number of the applicant.
+ */
+public record Solicitud(
+        UUID id,
+        String nombre,
+        String identificacion,
+        String correo,
+        double ingresos,
+        String ocupacion,
+        String direccion,
+        String contacto
+) {
+    /**
+     * Primary constructor for Solicitud, generating a new UUID for the ID.
+     *
+     * @param nombre The full name of the applicant.
+     * @param identificacion The identification number of the applicant.
+     * @param correo The email address of the applicant.
+     * @param ingresos The monthly income of the applicant.
+     * @param ocupacion The occupation of the applicant.
+     * @param direccion The address of the applicant.
+     * @param contacto The contact phone number of the applicant.
+     */
+    public Solicitud(
+            String nombre,
+            String identificacion,
+            String correo,
+            double ingresos,
+            String ocupacion,
+            String direccion,
+            String contacto) {
+        this(UUID.randomUUID(), nombre, identificacion, correo, ingresos, ocupacion, direccion, contacto);
     }
 }
