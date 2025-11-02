@@ -1,10 +1,15 @@
 package org.jala.university.presentation.controller;
 
+import java.io.IOException;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
+import javafx.stage.Stage;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.AuditServiceImpl;
@@ -79,7 +84,22 @@ public final class FormViewController extends BaseController {
         showInfo("Funcionalidad no implementada", "Aquí se mostrará la vista de consulta de la solicitud.");
     }
 
-    private void showError(String message) {
+    @FXML
+    private void onCreditLimitControl(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/credit-card-view.fxml"));
+            Parent root = loader.load();
+
+            Stage stage = new Stage();
+            stage.setTitle("Control de Límite de Crédito");
+            stage.setScene(new Scene(root));
+            stage.show();
+        } catch (IOException e) {
+            showError("No se pudo abrir la ventana de control de límite: " + e.getMessage());
+        }
+    }
+
+  private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error en la solicitud");
         alert.setHeaderText("Validación fallida");
@@ -102,4 +122,6 @@ public final class FormViewController extends BaseController {
         alert.setContentText(content);
         alert.showAndWait();
     }
+
+
 }

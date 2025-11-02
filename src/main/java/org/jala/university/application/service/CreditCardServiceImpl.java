@@ -164,7 +164,6 @@ public final class CreditCardServiceImpl implements CreditCardService {
         return String.format("SOL-%s-%s", datePart, uniquePart);
     }
 
-
     public double calculateMaxLimit(double salary) {
         if (salary <= 0) {
             throw new IllegalArgumentException("El ingreso mensual debe ser mayor o igual a cero.");
