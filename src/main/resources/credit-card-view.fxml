@@ -19,18 +19,15 @@
         style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
 
       <HBox spacing="10">
-        <Label text="Ingresos mensuales:"/>
-        <TextField fx:id="txtIncome" promptText="Ej: 3000"/>
-      </HBox>
-
-      <HBox spacing="10">
         <Label text="Límite deseado:"/>
         <TextField fx:id="txtLimit" promptText="Ej: 1000"/>
       </HBox>
 
-      <Button fx:id="btnValidate" text="Calcular y Validar" prefWidth="160"/>
+      <Button fx:id="btnValidate" text="Calcular y Validar" prefWidth="160" onAction="#validateCreditLimit"/>
 
       <Label fx:id="lblResult" text="" style="-fx-text-fill: green; -fx-font-weight: bold;"/>
+
+      <Button text="Volver al Formulario" onAction="#onReturnToForm"/>
     </VBox>
   </children>
 </AnchorPane>

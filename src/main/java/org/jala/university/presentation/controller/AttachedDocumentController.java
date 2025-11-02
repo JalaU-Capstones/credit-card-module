@@ -1,5 +1,6 @@
 package org.jala.university.presentation.controller;
 
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
@@ -9,16 +10,15 @@ import org.jala.university.ServiceFactory;
 import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.service.AttachedDocumentService;
-import org.jala.university.application.service.AuditServiceImpl;
 import org.jala.university.application.service.CreditCardService;
-import org.jala.university.application.service.CreditCardServiceImpl;
 import org.jala.university.commons.presentation.BaseController;
-import org.jala.university.commons.presentation.ViewSwitcher;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.DocumentType;
 import org.jala.university.presentation.CreditCardView;
+import org.jala.university.presentation.util.SceneSwitcher;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
 
@@ -57,8 +57,7 @@ public final class AttachedDocumentController extends BaseController implements 
     public AttachedDocumentController() {
         this.attachedDocumentService = ServiceFactory.getAttachedDocumentService();
         this.creditCardApplication = ServiceFactory.getCreditCardApplication();
-        // For now, we instantiate services directly. In a real application, we would use dependency injection.
-        this.creditCardService = new CreditCardServiceImpl(null, null, new AuditServiceImpl());
+        this.creditCardService = ServiceFactory.getCreditCardService();
     }
 
     @Override
@@ -136,7 +135,17 @@ public final class AttachedDocumentController extends BaseController implements 
         try {
             AttachedDocumentDto resultado = attachedDocumentService.uploadDocument(
                     creditCardApplication.getRequestId(), type, archivo);
-            System.out.println("Docuemnto guardado: " + resultado.getDocumentType());
+            System.out.println("Docuemnto guardado: " + resultado.documentType());
+
+            // Store document ID in CreditCardApplication
+            if (type == DocumentType.IDENTIFICACION) {
+                creditCardApplication.setIdentificationDocumentId(resultado.documentId());
+            } else if (type == DocumentType.COMPROBANTE_INGRESOS) {
+                creditCardApplication.setProofOfIncomeDocumentId(resultado.documentId());
+            } else if (type == DocumentType.REPORTE_CENTRAL_RIESGO) {
+                creditCardApplication.setCreditReportDocumentId(resultado.documentId());
+            }
+
         } catch (Exception e) {
             mostrarAlerta("Error al subir el documento: " + e.getMessage(), Alert.AlertType.ERROR);
         }
@@ -147,7 +156,7 @@ public final class AttachedDocumentController extends BaseController implements 
         btnGuardarContinuar.setDisable(!valido);
     }
     @FXML
-    private void onGuardarYContinuar() {
+    private void onGuardarYContinuar(ActionEvent event) throws IOException {
         if (identificacionFile != null) {
             subirDocumento(DocumentType.IDENTIFICACION, identificacionFile);
         }
@@ -161,11 +170,12 @@ public final class AttachedDocumentController extends BaseController implements 
 
         UpdateResultDTO result = creditCardService.submitRequest(creditCardApplication);
 
-        if (result.isSuccess()) {
-            mostrarAlerta(result.getMessage(), Alert.AlertType.INFORMATION);
-            ViewSwitcher.switchTo(CreditCardView.MAIN.getView()); // Navigate back to main view
+        if (result.success()) {
+            mostrarAlerta(result.message(), Alert.AlertType.INFORMATION);
+            SceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
+                    "Formulario de Solicitud de Tarjeta");
         } else {
-            mostrarAlerta(result.getMessage(), Alert.AlertType.ERROR);
+            mostrarAlerta(result.message(), Alert.AlertType.ERROR);
         }
     }
     private void mostrarAlerta(String mensaje, Alert.AlertType tipo) {

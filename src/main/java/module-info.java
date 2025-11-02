@@ -7,6 +7,7 @@ module org.example.hu5default {
     requires spring.context;
     requires commons.module;
     requires org.hibernate.orm.core;
+    requires org.slf4j;
 
     opens org.jala.university.presentation to javafx.fxml;
     opens org.jala.university.presentation.controller to javafx.fxml;
