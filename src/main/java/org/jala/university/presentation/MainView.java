@@ -13,8 +13,8 @@ public final class MainView extends Application {
     public void start(Stage primaryStage) {
         Scene scene = new Scene(new Pane());
         ViewSwitcher.setup(primaryStage, scene);
-        ViewSwitcher.switchTo(CreditCardView.ATTACHED_DOCUMENT.getView());
-        //ViewSwitcher.switchTo(CreditCardView.MAIN.getView());
+        //ViewSwitcher.switchTo(CreditCardView.ATTACHED_DOCUMENT.getView());
+        ViewSwitcher.switchTo(CreditCardView.MAIN.getView());
         primaryStage.setScene(scene);
         primaryStage.setTitle(APPLICATION_TITLE);
         primaryStage.show();

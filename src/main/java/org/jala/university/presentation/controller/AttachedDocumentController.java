@@ -7,14 +7,20 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.jala.university.ServiceFactory;
 import org.jala.university.application.dto.AttachedDocumentDto;
+import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.service.AttachedDocumentService;
+import org.jala.university.application.service.AuditServiceImpl;
+import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.CreditCardServiceImpl;
 import org.jala.university.commons.presentation.BaseController;
+import org.jala.university.commons.presentation.ViewSwitcher;
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.DocumentType;
+import org.jala.university.presentation.CreditCardView;
 
 import java.io.File;
 import java.net.URL;
 import java.util.ResourceBundle;
-import java.util.UUID;
 
 public final class AttachedDocumentController extends BaseController implements Initializable {
 
@@ -44,29 +50,28 @@ public final class AttachedDocumentController extends BaseController implements 
     private File reporteFile;
 
     private final AttachedDocumentService attachedDocumentService;
+    private final CreditCardService creditCardService;
+    private final CreditCardApplication creditCardApplication;
     private static final long MAX_SIZE_FILE = 5 * 1024 * 1024;
-    private final UUID clienteId = UUID.randomUUID();
-
-    private String tipoSolicitud;
-
 
     public AttachedDocumentController() {
         this.attachedDocumentService = ServiceFactory.getAttachedDocumentService();
+        this.creditCardApplication = ServiceFactory.getCreditCardApplication();
+        // For now, we instantiate services directly. In a real application, we would use dependency injection.
+        this.creditCardService = new CreditCardServiceImpl(null, null, new AuditServiceImpl());
     }
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-
-        tipoSolicitud = "CREDITO";
         configurarSeccionesPorSolicitud();
         validarBotonGuardarYContinuar();
     }
 
     private void configurarSeccionesPorSolicitud() {
-        boolean esCredito = "Credito".equalsIgnoreCase(tipoSolicitud);
+        // Assuming all credit card applications require these documents
         seccionIdentificacion.setVisible(true);
-        seccionComprobante.setVisible(esCredito);
-        seccionReporte.setVisible(esCredito);
+        seccionComprobante.setVisible(true);
+        seccionReporte.setVisible(true);
     }
 
 
@@ -129,7 +134,8 @@ public final class AttachedDocumentController extends BaseController implements 
     }
     private void subirDocumento(DocumentType type, File archivo) {
         try {
-            AttachedDocumentDto resultado = attachedDocumentService.uploadDocument(clienteId, type, archivo);
+            AttachedDocumentDto resultado = attachedDocumentService.uploadDocument(
+                    creditCardApplication.getRequestId(), type, archivo);
             System.out.println("Docuemnto guardado: " + resultado.getDocumentType());
         } catch (Exception e) {
             mostrarAlerta("Error al subir el documento: " + e.getMessage(), Alert.AlertType.ERROR);
@@ -137,8 +143,7 @@ public final class AttachedDocumentController extends BaseController implements 
     }
 
     private void validarBotonGuardarYContinuar() {
-        boolean esCredito = "CREDITO".equalsIgnoreCase(tipoSolicitud);
-        boolean valido = identificacionFile != null && (!esCredito || (comprobanteFile != null && reporteFile != null));
+        boolean valido = identificacionFile != null && comprobanteFile != null && reporteFile != null;
         btnGuardarContinuar.setDisable(!valido);
     }
     @FXML
@@ -146,15 +151,22 @@ public final class AttachedDocumentController extends BaseController implements 
         if (identificacionFile != null) {
             subirDocumento(DocumentType.IDENTIFICACION, identificacionFile);
         }
-        if ("CREDITO".equalsIgnoreCase(tipoSolicitud)) {
-            if (comprobanteFile != null) {
-                subirDocumento(DocumentType.COMPROBANTE_INGRESOS, comprobanteFile);
-            }
-            if (reporteFile != null) {
-                subirDocumento(DocumentType.REPORTE_CENTRAL_RIESGO, reporteFile);
-            }
+        if (comprobanteFile != null) {
+            subirDocumento(DocumentType.COMPROBANTE_INGRESOS, comprobanteFile);
         }
-        mostrarAlerta("Todos los docuemtnos se han cargado correctamente.", Alert.AlertType.INFORMATION);
+        if (reporteFile != null) {
+            subirDocumento(DocumentType.REPORTE_CENTRAL_RIESGO, reporteFile);
+        }
+        creditCardApplication.setDocumentsAttached(true);
+
+        UpdateResultDTO result = creditCardService.submitRequest(creditCardApplication);
+
+        if (result.isSuccess()) {
+            mostrarAlerta(result.getMessage(), Alert.AlertType.INFORMATION);
+            ViewSwitcher.switchTo(CreditCardView.MAIN.getView()); // Navigate back to main view
+        } else {
+            mostrarAlerta(result.getMessage(), Alert.AlertType.ERROR);
+        }
     }
     private void mostrarAlerta(String mensaje, Alert.AlertType tipo) {
         Alert alert = new Alert(tipo);

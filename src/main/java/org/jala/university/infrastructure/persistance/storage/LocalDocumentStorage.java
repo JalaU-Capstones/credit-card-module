@@ -1,8 +1,8 @@
 package org.jala.university.infrastructure.persistance.storage;
 
+import org.jala.university.application.service.CreditCardService;
 import org.jala.university.domain.entity.DocumentFormat;
 import org.jala.university.domain.entity.DocumentType;
-import org.jala.university.domain.service.DocumentStorageService;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Component
-public final class LocalDocumentStorage implements DocumentStorageService {
+public final class LocalDocumentStorage implements CreditCardService.DocumentStorageService {
     private static final String STORAGE_ROOT = "storage/documents";
     public LocalDocumentStorage() {
         try {
