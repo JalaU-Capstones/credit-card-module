@@ -1,5 +1,6 @@
 package org.jala.university.application.service;
 
+import jakarta.persistence.EntityManager;
 import org.jala.university.application.dto.SampleEntityDto;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.dto.ValidationError;
@@ -16,9 +17,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public final class CreditCardServiceImpl implements CreditCardService {
-    // Note: Replace this mock with a real repository implementation.
-    private final Map<UUID, CreditCardApplication> applicationDatabase = new HashMap<>();
 
+    private final EntityManager entityManager;
     private final SampleEntityRepository sampleEntityRepository;
     private final SampleEntityMapper sampleEntityMapper;
     private final AuditService auditService;
@@ -29,9 +29,11 @@ public final class CreditCardServiceImpl implements CreditCardService {
     private static final long NANOS_TO_MILLIS = 1_000_000;
 
     public CreditCardServiceImpl(
+            EntityManager entityManager,
             SampleEntityRepository sampleEntityRepository,
             SampleEntityMapper sampleEntityMapper,
             AuditService auditService) {
+        this.entityManager = entityManager;
         this.sampleEntityRepository = sampleEntityRepository;
         this.sampleEntityMapper = sampleEntityMapper;
         this.auditService = auditService;
@@ -71,15 +73,27 @@ public final class CreditCardServiceImpl implements CreditCardService {
         }
 
         // 2. Generate unique request number and submission date
-        application.setRequestId(UUID.randomUUID());
+        // RequestId is already generated in the CreditCardApplication constructor
         application.setSubmissionDate(LocalDateTime.now());
         application.setRequestNumber(generateRequestNumber(application.getSubmissionDate()));
 
         // 3. Update status
         application.setStatus("EN_REVISION");
 
-        // 4. Save to our mock database
-        applicationDatabase.put(application.getRequestId(), application);
+        // 4. Persist to database using EntityManager
+        entityManager.getTransaction().begin();
+        try {
+            entityManager.persist(application);
+            entityManager.getTransaction().commit();
+        } catch (Exception e) {
+            if (entityManager.getTransaction().isActive()) {
+                entityManager.getTransaction().rollback();
+            }
+            long endTime = System.nanoTime();
+            long duration = (endTime - startTime) / NANOS_TO_MILLIS; // milliseconds
+            System.out.println("Submit request (persistence failed) took: " + duration + " ms");
+            return new UpdateResultDTO(false, "Error al guardar la solicitud: " + e.getMessage());
+        }
 
         // 5. Register audit log (asynchronously in a real scenario)
         // For now, we use a mock user ID.
@@ -108,51 +122,124 @@ public final class CreditCardServiceImpl implements CreditCardService {
 
         // Future work: Integrate with HU2 real validation
         if (!application.isFormComplete()) {
-            errors.add(new ValidationError(SectionType.FORM_DATA, null));
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Datos del formulario incompletos."));
         }
 
         // Future work: Integrate with HU3 real validation
         if (!application.areDocumentsAttached()) {
-            errors.add(new ValidationError(SectionType.DOCUMENTS, null));
+            errors.add(new ValidationError(SectionType.DOCUMENTS, "Documentos adjuntos incompletos."));
         }
 
         // Future work: Integrate with HU4 real validation
         if (application.getCreditLimit() <= 0) {
-            errors.add(new ValidationError(SectionType.CREDIT_LIMIT, null));
+            errors.add(new ValidationError(SectionType.CREDIT_LIMIT, "Límite de crédito no válido."));
         }
+
+        if (application.getDocumentType() == null || application.getDocumentType().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Tipo de documento es requerido."));
+        }
+        if (application.getDocumentNumber() == null || application.getDocumentNumber().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Número de documento es requerido."));
+        }
+        if (application.getFullName() == null || application.getFullName().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Nombre completo es requerido."));
+        }
+        if (application.getDateOfBirth() == null) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Fecha de nacimiento es requerida."));
+        }
+        if (application.getPhoneNumber() == null || application.getPhoneNumber().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Número de teléfono es requerido."));
+        }
+        if (application.getAddressStreet() == null || application.getAddressStreet().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Calle de la dirección es requerida."));
+        }
+        if (application.getEmploymentStatus() == null || application.getEmploymentStatus().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Situación laboral es requerida."));
+        }
+        if (application.getMonthlyIncome() == null || application.getMonthlyIncome() <= 0) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Ingreso mensual es requerido y debe ser mayor a 0."));
+        }
+        if (!application.isTermsAccepted()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Debe aceptar los términos y condiciones."));
+        }
+        if (!application.isDataProcessingConsent()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Debe aceptar el tratamiento de datos personales."));
+        }
+
         return errors;
     }
 
     @Override
     public UpdateResultDTO updateRequestStatusToReview(UUID requestId) {
-        // Future work: Replace this with a real database lookup.
-        if (!applicationDatabase.containsKey(requestId)) {
+        entityManager.getTransaction().begin();
+        CreditCardApplication application = entityManager.find(CreditCardApplication.class, requestId);
+        if (application == null) {
+            entityManager.getTransaction().rollback();
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
 
-        CreditCardApplication application = applicationDatabase.get(requestId);
         application.setStatus("EN_REVISION");
-
-        applicationDatabase.put(requestId, application);
+        entityManager.merge(application);
+        entityManager.getTransaction().commit();
 
         return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
     }
 
     @Override
     public UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
-        if (!applicationDatabase.containsKey(requestId)) {
+        entityManager.getTransaction().begin();
+        CreditCardApplication existingApplication = entityManager.find(CreditCardApplication.class, requestId);
+        if (existingApplication == null) {
+            entityManager.getTransaction().rollback();
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
 
-        CreditCardApplication existingApplication = applicationDatabase.get(requestId);
-
         if ("EN_REVISION".equals(existingApplication.getStatus())) {
+            entityManager.getTransaction().rollback();
             System.out.println("Rejected attempt to modify a submitted application. Request ID: " + requestId);
             String errorMessage = "La solicitud no puede modificarse porque ya fue enviada y está en revisión.";
             return new UpdateResultDTO(false, errorMessage);
         }
 
-        applicationDatabase.put(requestId, updatedApplication);
+        // Update fields from updatedApplication to existingApplication
+        existingApplication.setDocumentType(updatedApplication.getDocumentType());
+        existingApplication.setDocumentNumber(updatedApplication.getDocumentNumber());
+        existingApplication.setFullName(updatedApplication.getFullName());
+        existingApplication.setDateOfBirth(updatedApplication.getDateOfBirth());
+        existingApplication.setCountryOfBirth(updatedApplication.getCountryOfBirth());
+        existingApplication.setMaritalStatus(updatedApplication.getMaritalStatus());
+        existingApplication.setPhoneNumber(updatedApplication.getPhoneNumber());
+        existingApplication.setReferenceName(updatedApplication.getReferenceName());
+        existingApplication.setReferenceRelationship(updatedApplication.getReferenceRelationship());
+        existingApplication.setReferencePhoneNumber(updatedApplication.getReferencePhoneNumber());
+        existingApplication.setAddressCountry(updatedApplication.getAddressCountry());
+        existingApplication.setAddressCity(updatedApplication.getAddressCity());
+        existingApplication.setAddressZipCode(updatedApplication.getAddressZipCode());
+        existingApplication.setAddressStreet(updatedApplication.getAddressStreet());
+        existingApplication.setAddressNumber(updatedApplication.getAddressNumber());
+        existingApplication.setAddressZone(updatedApplication.getAddressZone());
+        existingApplication.setHousingType(updatedApplication.getHousingType());
+        existingApplication.setEmploymentStatus(updatedApplication.getEmploymentStatus());
+        existingApplication.setCompanyName(updatedApplication.getCompanyName());
+        existingApplication.setPosition(updatedApplication.getPosition());
+        existingApplication.setEmploymentTenureMonths(updatedApplication.getEmploymentTenureMonths());
+        existingApplication.setContractType(updatedApplication.getContractType());
+        existingApplication.setMonthlyIncome(updatedApplication.getMonthlyIncome());
+        existingApplication.setIncomeCurrency(updatedApplication.getIncomeCurrency());
+        existingApplication.setOtherIncome(updatedApplication.getOtherIncome());
+        existingApplication.setTotalIncome(updatedApplication.getTotalIncome());
+        existingApplication.setAccountBalance(updatedApplication.getAccountBalance());
+        existingApplication.setAccountBalanceCurrency(updatedApplication.getAccountBalanceCurrency());
+        existingApplication.setCardTypeRequested(updatedApplication.getCardTypeRequested());
+        existingApplication.setTermsAccepted(updatedApplication.isTermsAccepted());
+        existingApplication.setDataProcessingConsent(updatedApplication.isDataProcessingConsent());
+        existingApplication.setCreditLimit(updatedApplication.getCreditLimit());
+        existingApplication.setStarted(updatedApplication.isStarted());
+        existingApplication.setFormComplete(updatedApplication.isFormComplete());
+        existingApplication.setDocumentsAttached(updatedApplication.areDocumentsAttached());
+
+        entityManager.merge(existingApplication);
+        entityManager.getTransaction().commit();
 
         return new UpdateResultDTO(true, "Solicitud actualizada correctamente.");
     }
