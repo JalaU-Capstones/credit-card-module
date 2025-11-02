@@ -22,7 +22,7 @@ public final class CreditCardServiceImpl implements CreditCardService {
     private final SampleEntityRepository sampleEntityRepository;
     private final SampleEntityMapper sampleEntityMapper;
     private final AuditService auditService;
-
+    private static final double CREDIT_PERCENTAGE = 0.4;
     // Constant for the length of the unique part of the request number
     private static final int UNIQUE_PART_LENGTH = 6;
     // Constant for converting nanoseconds to milliseconds
@@ -162,5 +162,29 @@ public final class CreditCardServiceImpl implements CreditCardService {
         String datePart = submissionDate.format(formatter);
         String uniquePart = UUID.randomUUID().toString().substring(0, UNIQUE_PART_LENGTH).toUpperCase();
         return String.format("SOL-%s-%s", datePart, uniquePart);
+    }
+
+
+    public double calculateMaxLimit(double salary) {
+        if (salary <= 0) {
+            throw new IllegalArgumentException("El ingreso mensual debe ser mayor o igual a cero.");
+        }
+        return salary * CREDIT_PERCENTAGE;
+    }
+
+    public void validateCreditLimit(double selectedLimit, double salary) {
+        if (selectedLimit <= 0) {
+          throw new IllegalArgumentException("El límite de crédito debe ser mayor a cero.");
+        }
+
+        double maxLimit = calculateMaxLimit(salary);
+
+        if (selectedLimit > maxLimit) {
+          throw new IllegalArgumentException("El monto seleccionado ("
+              + selectedLimit
+              + ") excede el máximo permitido ("
+              + maxLimit
+              + ").");
+        }
     }
 }

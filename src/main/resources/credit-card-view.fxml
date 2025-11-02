@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<AnchorPane xmlns="http://javafx.com/javafx/21"
+  xmlns:fx="http://javafx.com/fxml/1"
+  fx:controller="org.jala.university.presentation.controller.CreditCardViewController"
+  prefWidth="400" prefHeight="300">
+
+  <children>
+    <VBox alignment="CENTER" spacing="10" layoutX="50" layoutY="40">
+      <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+      </padding>
+
+      <Label text="Módulo de Tarjeta de Crédito"
+        style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+      <HBox spacing="10">
+        <Label text="Ingresos mensuales:"/>
+        <TextField fx:id="txtIncome" promptText="Ej: 3000"/>
+      </HBox>
+
+      <HBox spacing="10">
+        <Label text="Límite deseado:"/>
+        <TextField fx:id="txtLimit" promptText="Ej: 1000"/>
+      </HBox>
+
+      <Button fx:id="btnValidate" text="Calcular y Validar" prefWidth="160"/>
+
+      <Label fx:id="lblResult" text="" style="-fx-text-fill: green; -fx-font-weight: bold;"/>
+    </VBox>
+  </children>
+</AnchorPane>
