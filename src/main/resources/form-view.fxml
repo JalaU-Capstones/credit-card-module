@@ -15,4 +15,5 @@
     <TextField fx:id="creditLimitField" promptText="Límite de Crédito" />
     <Button fx:id="sendButton" text="Enviar Solicitud" onAction="#onSendRequest" />
     <Button fx:id="consultButton" text="Consultar Solicitud" onAction="#onConsultRequest" visible="false" />
+    <Button text="Control de Límite" onAction="#onCreditLimitControl"/>
 </VBox>

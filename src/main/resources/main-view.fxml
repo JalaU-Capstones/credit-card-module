@@ -13,6 +13,6 @@
       fx:controller="org.jala.university.presentation.controller.MainViewController">
     <children>
         <Button onAction="#onCardApplication" text="Solicitar tarjeta" />
-        <Label fx:id="messageLabel" text="" />
+      <Label fx:id="messageLabel" text="" />
     </children>
 </VBox>

@@ -5,9 +5,8 @@ import org.jala.university.commons.presentation.View;
 
 @Getter
 public enum CreditCardView {
-    MAIN("main-view.fxml"),
-    FORMULARIO("Formulario.fxml"),
-    ATTACHED_DOCUMENT("attached_document_view.fxml");
+    MAIN("main-view.fxml");
+//    MAIN("credit-card-view.fxml");
 
     private final View view;
 

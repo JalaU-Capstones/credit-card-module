@@ -25,4 +25,16 @@ public final class MainViewController extends BaseController {
     private void onCardApplication(ActionEvent event) throws IOException {
         ViewSwitcher.switchTo(CreditCardView.FORMULARIO.getView());
     }
+
+    @FXML
+    private void onCreditLimitControl(ActionEvent event) throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/credit-card-view.fxml"));
+        Parent newRoot = loader.load();
+
+        Stage currentStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        currentStage.setScene(new Scene(newRoot));
+        currentStage.setTitle("Control de Límite de Crédito");
+        currentStage.show();
+    }
+
 }
