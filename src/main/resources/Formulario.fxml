@@ -226,8 +226,10 @@
                     <Separator/>
 
                     <HBox spacing="12" alignment="CENTER_RIGHT">
+                        <Button text="Controlar Límite de Crédito" onAction="#onCreditLimitControl"/>
+                        <Button text="Adjuntar Documentos" onAction="#onAdjuntarDocumentos"/>
                         <Label fx:id="lblTimer" text="Tiempo restante: 15:00" style="-fx-font-weight:700"/>
-                        <Button fx:id="btnGuardar" text="Guardar y Continuar" onAction="#onGuardar" disable="true"/>
+                        <Button fx:id="btnGuardar" text="Verificar y Enviar" onAction="#onGuardar" disable="true"/>
                     </HBox>
 
                     <Label fx:id="lblMensaje" textFill="red"/>
