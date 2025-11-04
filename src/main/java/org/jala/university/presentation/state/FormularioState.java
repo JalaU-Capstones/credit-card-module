@@ -22,4 +22,8 @@ public final class FormularioState {
     public void setSolicitudActual(CreditCardApplication solicitud) {
         this.solicitudActual = solicitud;
     }
+
+    public void reset() {
+        solicitudActual = null;
+    }
 }

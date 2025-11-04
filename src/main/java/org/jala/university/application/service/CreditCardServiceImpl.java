@@ -4,7 +4,9 @@ import jakarta.persistence.EntityManager;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.dto.ValidationError;
 import org.jala.university.application.dto.ValidationResult;
+import org.jala.university.domain.entity.CardType;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.entity.OperationType;
 import org.jala.university.domain.entity.SectionType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,8 +71,8 @@ public final class CreditCardServiceImpl implements CreditCardService {
     @Override
     public UpdateResultDTO submitRequest(CreditCardApplication application) {
         long startTime = System.nanoTime();
-        LOGGER.info("Attempting to submit credit card application for requestId: {}",
-                application.getRequestId());
+        // LOGGER.info("Attempting to submit credit card application for requestId: {}",
+        //        application.getRequestId());
 
         List<ValidationError> errors = collectValidationErrors(application);
         if (!errors.isEmpty()) {
@@ -82,20 +84,21 @@ public final class CreditCardServiceImpl implements CreditCardService {
             LOGGER.warn("Submit request validation failed for requestId: {}. Duration: {} ms. Errors: {}",
                     application.getRequestId(), duration, errorMessage);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    "Submission Failed: Validation Errors", application.getRequestId().toString());
+                    OperationType.APPLICATION_FAILED, application.getRequestId().toString());
             return new UpdateResultDTO(false, errorMessage);
         }
 
         application.setSubmissionDate(LocalDateTime.now());
         application.setRequestNumber(generateRequestNumber(application.getSubmissionDate()));
         application.setStatus("EN_REVISION");
+        application.setEnviada(true); // Set to true upon successful submission
 
         entityManager.getTransaction().begin();
         try {
             entityManager.persist(application);
             entityManager.getTransaction().commit();
-            LOGGER.info("Application persisted successfully for requestId: {}",
-                    application.getRequestId());
+            // LOGGER.info("Application persisted successfully for requestId: {}",
+            //        application.getRequestId());
         } catch (Exception e) {
             if (entityManager.getTransaction().isActive()) {
                 entityManager.getTransaction().rollback();
@@ -104,7 +107,7 @@ public final class CreditCardServiceImpl implements CreditCardService {
             LOGGER.error("Submit request persistence failed for requestId: {}. Duration: {} ms. Error: {}",
                     application.getRequestId(), duration, e.getMessage(), e);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    "Submission Failed: Persistence Error",
+                    OperationType.APPLICATION_FAILED,
                     application.getRequestId().toString() + ": " + e.getMessage());
             return new UpdateResultDTO(false, "Error al guardar la solicitud: " + e.getMessage());
         }
@@ -112,9 +115,9 @@ public final class CreditCardServiceImpl implements CreditCardService {
         auditService.registerLog(
                 "USR-1045", // Mock user ID
                 application.getSubmissionDate(),
-                "Envió solicitud de tarjeta",
+                OperationType.APPLICATION_SUBMITTED,
                 application.getRequestNumber());
-        LOGGER.info("Audit log registered for requestId: {}", application.getRequestId());
+        // LOGGER.info("Audit log registered for requestId: {}", application.getRequestId());
 
         String successMessage = String.format(
                 "Solicitud enviada y en revisión. Su número de solicitud es: %s",
@@ -122,8 +125,8 @@ public final class CreditCardServiceImpl implements CreditCardService {
         );
 
         long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
-        LOGGER.info("Submit request completed successfully for requestId: {}. Duration: {} ms.",
-                application.getRequestId(), duration);
+        // LOGGER.info("Submit request completed successfully for requestId: {}. Duration: {} ms.",
+        //        application.getRequestId(), duration);
 
         return new UpdateResultDTO(true, successMessage);
     }
@@ -137,7 +140,6 @@ public final class CreditCardServiceImpl implements CreditCardService {
     @Override
     public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
         List<ValidationError> errors = new ArrayList<>();
-        LOGGER.debug("Collecting validation errors for requestId: {}", application.getRequestId());
 
         if (application.getDocumentType() == null || application.getDocumentType().isBlank()) {
             errors.add(new ValidationError(SectionType.FORM_DATA, "Tipo de documento es requerido."));
@@ -172,25 +174,34 @@ public final class CreditCardServiceImpl implements CreditCardService {
             errors.add(new ValidationError(SectionType.FORM_DATA,
                     "Debe aceptar el tratamiento de datos personales."));
         }
-        if (application.getIdentificationDocumentId() == null) {
-            errors.add(new ValidationError(SectionType.DOCUMENTS,
-                    "Falta adjuntar el documento de identificación."));
+
+        if (application.getCardTypeRequested() == CardType.DEBIT) {
+            if (application.getIdentificationDocumentId() == null) {
+                errors.add(new ValidationError(SectionType.DOCUMENTS,
+                        "Falta adjuntar el documento de identificación."));
+            }
+        } else if (application.getCardTypeRequested() == CardType.CREDIT) {
+            if (application.getIdentificationDocumentId() == null) {
+                errors.add(new ValidationError(SectionType.DOCUMENTS,
+                        "Falta adjuntar el documento de identificación."));
+            }
+            if (application.getProofOfIncomeDocumentId() == null) {
+                errors.add(new ValidationError(SectionType.DOCUMENTS,
+                        "Falta adjuntar el comprobante de ingresos."));
+            }
+            if (application.getCreditReportDocumentId() == null) {
+                errors.add(new ValidationError(SectionType.DOCUMENTS,
+                        "Falta adjuntar el reporte central de riesgo."));
+            }
         }
-        if (application.getProofOfIncomeDocumentId() == null) {
-            errors.add(new ValidationError(SectionType.DOCUMENTS,
-                    "Falta adjuntar el comprobante de ingresos."));
-        }
-        if (application.getCreditReportDocumentId() == null) {
-            errors.add(new ValidationError(SectionType.DOCUMENTS,
-                    "Falta adjuntar el reporte central de riesgo."));
-        }
+
         if (application.getCreditLimit() <= 0) {
             errors.add(new ValidationError(SectionType.CREDIT_LIMIT,
                     "Debe calcular y validar el límite de crédito."));
         }
 
         if (!errors.isEmpty()) {
-            LOGGER.debug("Validation errors found for requestId {}: {}",
+            LOGGER.warn("Validation errors found for requestId {}: {}",
                     application.getRequestId(),
                     errors.stream().map(ValidationError::getMessage)
                             .collect(Collectors.joining(", ")));
@@ -206,23 +217,28 @@ public final class CreditCardServiceImpl implements CreditCardService {
      */
     @Override
     public UpdateResultDTO updateRequestStatusToReview(UUID requestId) {
-        LOGGER.info("Attempting to update request status to review for requestId: {}", requestId);
+        // LOGGER.info("Attempting to update request status to review for requestId: {}", requestId);
         entityManager.getTransaction().begin();
         CreditCardApplication application = entityManager.find(CreditCardApplication.class, requestId);
         if (application == null) {
             entityManager.getTransaction().rollback();
             LOGGER.warn("Request not found for status update: {}", requestId);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    "Status Update Failed: Request Not Found", requestId.toString());
+                    OperationType.APPLICATION_FAILED, requestId.toString());
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
+        }
+
+        if (application.isEnviada()) {
+            entityManager.getTransaction().rollback();
+            return new UpdateResultDTO(false, "No se puede actualizar el estado de una solicitud ya enviada.");
         }
 
         application.setStatus("EN_REVISION");
         entityManager.merge(application);
         entityManager.getTransaction().commit();
-        LOGGER.info("Request status updated to EN_REVISION for requestId: {}", requestId);
+        // LOGGER.info("Request status updated to EN_REVISION for requestId: {}", requestId);
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                "Status Updated to EN_REVISION", requestId.toString());
+                OperationType.APPLICATION_SUBMITTED, requestId.toString());
 
         return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
     }
@@ -237,23 +253,23 @@ public final class CreditCardServiceImpl implements CreditCardService {
      */
     @Override
     public UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
-        LOGGER.info("Attempting to update application details for requestId: {}", requestId);
+        // LOGGER.info("Attempting to update application details for requestId: {}", requestId);
         entityManager.getTransaction().begin();
         CreditCardApplication existingApplication = entityManager.find(CreditCardApplication.class, requestId);
         if (existingApplication == null) {
             entityManager.getTransaction().rollback();
             LOGGER.warn("Application not found for details update: {}", requestId);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    "Details Update Failed: Application Not Found", requestId.toString());
+                    OperationType.APPLICATION_FAILED, requestId.toString());
             return new UpdateResultDTO(false, "Solicitud no encontrada.");
         }
 
-        if ("EN_REVISION".equals(existingApplication.getStatus())) {
+        if (existingApplication.isEnviada()) {
             entityManager.getTransaction().rollback();
             LOGGER.warn("Rejected attempt to modify a submitted application. Request ID: {}", requestId);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    "Details Update Failed: Application Already In Review", requestId.toString());
-            String errorMessage = "La solicitud no puede modificarse porque ya fue enviada y está en revisión.";
+                    OperationType.APPLICATION_FAILED, requestId.toString());
+            String errorMessage = "La solicitud no puede modificarse porque ya fue enviada.";
             return new UpdateResultDTO(false, errorMessage);
         }
 
@@ -295,9 +311,9 @@ public final class CreditCardServiceImpl implements CreditCardService {
 
         entityManager.merge(existingApplication);
         entityManager.getTransaction().commit();
-        LOGGER.info("Application details updated for requestId: {}", requestId);
+        // LOGGER.info("Application details updated for requestId: {}", requestId);
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                "Application Details Updated", requestId.toString());
+                OperationType.APPLICATION_SUBMITTED, requestId.toString());
 
         return new UpdateResultDTO(true, "Solicitud actualizada correctamente.");
     }
@@ -323,14 +339,11 @@ public final class CreditCardServiceImpl implements CreditCardService {
      * @throws IllegalArgumentException if the salary is less than or equal to zero.
      */
     public double calculateMaxLimit(double salary) {
-        LOGGER.debug("Calculating max credit limit for salary: {}", salary);
         if (salary <= 0) {
             LOGGER.warn("Max credit limit calculation failed: Invalid salary ({}).", salary);
             throw new IllegalArgumentException("El ingreso mensual debe ser mayor o igual a cero.");
         }
-        double maxLimit = salary * CREDIT_PERCENTAGE;
-        LOGGER.debug("Max credit limit calculated: {} for salary: {}", maxLimit, salary);
-        return maxLimit;
+        return salary * CREDIT_PERCENTAGE;
     }
 
     /**
@@ -341,7 +354,6 @@ public final class CreditCardServiceImpl implements CreditCardService {
      * @throws IllegalArgumentException if the selected limit is not positive or exceeds the maximum allowed limit.
      */
     public void validateCreditLimit(double selectedLimit, double salary) {
-        LOGGER.debug("Validating credit limit: {} against salary: {}", selectedLimit, salary);
         if (selectedLimit <= 0) {
           LOGGER.warn("Credit limit validation failed: Selected limit ({}) is not positive.", selectedLimit);
           throw new IllegalArgumentException("El límite de crédito debe ser mayor a cero.");
@@ -358,6 +370,5 @@ public final class CreditCardServiceImpl implements CreditCardService {
               + maxLimit
               + ").");
         }
-        LOGGER.debug("Credit limit validation successful for selected limit: {}", selectedLimit);
     }
 }

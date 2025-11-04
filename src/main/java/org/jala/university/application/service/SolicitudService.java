@@ -33,7 +33,6 @@ public final class SolicitudService implements ISolicitudService {
     public boolean guardarSolicitud(Solicitud solicitud) {
         try {
             repository.save(solicitud);
-            LOGGER.info("Solicitud with ID {} saved successfully.", solicitud.id());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to save solicitud with ID {}: {}", solicitud.id(), e.getMessage(), e);

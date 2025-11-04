@@ -1,47 +1,80 @@
 package org.jala.university.application.service;
 
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import org.jala.university.domain.entity.AuditLog;
+import org.jala.university.domain.entity.OperationType;
+import org.jala.university.infrastructure.persistence.AuditRepository;
+import org.jala.university.infrastructure.persistence.AuditRepositoryImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * Implementation of the {@link AuditService} interface.
- * This service is responsible for registering audit logs.
- * Currently uses an in-memory list for demonstration purposes.
+ * Singleton implementation of the {@link AuditService}.
+ * This service handles the registration of audit logs and prevents duplicate entries.
  */
 public final class AuditServiceImpl implements AuditService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AuditServiceImpl.class);
+    private static final int DUPLICATE_THRESHOLD_SECONDS = 5;
 
-    // Note: Replace this mock with a real repository implementation.
-    private final List<AuditLog> auditDatabase = new ArrayList<>();
+    private static AuditServiceImpl instance;
+    private final AuditRepository auditRepository;
 
     /**
-     * Registers an audit log entry for a specific operation.
-     * The log is added to an in-memory list. In a production environment,
-     * this would typically involve persisting the log via a repository.
+     * Private constructor to enforce the Singleton pattern.
+     */
+    private AuditServiceImpl() {
+        this.auditRepository = new AuditRepositoryImpl();
+    }
+
+    /**
+     * Returns the singleton instance of the {@code AuditServiceImpl}.
      *
-     * @param userId The identifier of the user performing the operation.
-     * @param operationDate The date and time when the operation occurred.
-     * @param operationType A description of the type of operation performed.
-     * @param requestReference A reference or identifier related to the request or entity being audited.
+     * @return The singleton instance.
+     */
+    public static synchronized AuditServiceImpl getInstance() {
+        if (instance == null) {
+            instance = new AuditServiceImpl();
+        }
+        return instance;
+    }
+
+    /**
+     * Registers a new audit log, preventing duplicates within a short time frame.
+     *
+     * @param userId           The ID of the user performing the action.
+     * @param operationDate    The timestamp of the operation.
+     * @param operationType    The type of operation.
+     * @param requestReference A reference to the related entity or request.
      */
     @Override
-    public void registerLog(String userId, LocalDateTime operationDate, String operationType, String requestReference) {
-        try {
-            // In a real-world scenario, this operation might be asynchronous
-            // to avoid impacting the main transaction's performance.
-            AuditLog log = new AuditLog(userId, operationDate, operationType, requestReference);
-            auditDatabase.add(log);
-            LOGGER.info("Audit log registered: {}", log);
-        } catch (Exception e) {
-            // Log the error using SLF4J, but do not re-throw to avoid affecting the main transaction.
-            LOGGER.error("Failed to register audit log for user {} and operation {}: {}",
-                    userId, operationType, e.getMessage(), e);
+    public void registerLog(final String userId, final LocalDateTime operationDate,
+                            final OperationType operationType, final String requestReference) {
+        if (isDuplicate(userId, operationType, requestReference)) {
+            LOGGER.warn("Duplicate audit log suppressed for user: {}, operation: {}, reference: {}",
+                    userId, operationType.name(), requestReference);
+            return;
         }
+
+        try {
+            final AuditLog auditLog = new AuditLog(userId, operationDate, operationType.name(), requestReference);
+            auditRepository.save(auditLog);
+        } catch (final Exception e) {
+            LOGGER.error("Failed to register audit log", e);
+        }
+    }
+
+    /**
+     * Checks if a similar audit log has been registered recently.
+     *
+     * @param userId           The user ID.
+     * @param operationType    The operation type.
+     * @param requestReference The request reference.
+     * @return {@code true} if a duplicate is found, {@code false} otherwise.
+     */
+    private boolean isDuplicate(final String userId, final OperationType operationType, final String requestReference) {
+        final LocalDateTime threshold = LocalDateTime.now().minus(DUPLICATE_THRESHOLD_SECONDS, ChronoUnit.SECONDS);
+        return auditRepository.findRecent(userId, operationType.name(), requestReference, threshold).isPresent();
     }
 }

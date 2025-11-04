@@ -30,7 +30,6 @@ public final class MainViewController extends BaseController {
     @FXML
     public void initialize() {
         currentApplication = ServiceFactory.getCreditCardApplication();
-        LOGGER.debug("MainViewController initialized. Current application ID: {}", currentApplication.getRequestId());
     }
 
     /**
@@ -42,7 +41,6 @@ public final class MainViewController extends BaseController {
      */
     @FXML
     private void onCardApplication(ActionEvent event) throws IOException {
-        LOGGER.info("Navigating to Credit Card Application Form.");
         SceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
                 "Formulario de Solicitud de Tarjeta");
     }
@@ -56,7 +54,6 @@ public final class MainViewController extends BaseController {
      */
     @FXML
     private void onCreditLimitControl(ActionEvent event) throws IOException {
-        LOGGER.info("Navigating to Credit Limit Control View.");
         // Assuming CreditCardView.CREDIT_LIMIT_CONTROL exists and provides the correct FXML path
         // If not, this needs to be defined in CreditCardView enum.
         SceneSwitcher.switchScene(event, CreditCardView.CREDIT_LIMIT_CONTROL.getView().getFileName(),

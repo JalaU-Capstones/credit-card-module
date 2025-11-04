@@ -1,6 +1,7 @@
 package org.jala.university.application.service;
 
 import java.time.LocalDateTime;
+import org.jala.university.domain.entity.OperationType;
 
 /**
  * Defines the contract for auditing operations within the application.
@@ -13,10 +14,9 @@ public interface AuditService {
      *
      * @param userId The identifier of the user performing the operation.
      * @param operationDate The date and time when the operation occurred.
-     * @param operationType A description of the type of operation performed
-     *                      (e.g., "CREATE_SOLICITUD", "UPDATE_CARD").
+     * @param operationType The type of operation performed.
      * @param requestReference A reference or identifier related to the request or entity being audited
      *                         (e.g., Solicitud ID, Credit Card ID).
      */
-    void registerLog(String userId, LocalDateTime operationDate, String operationType, String requestReference);
+    void registerLog(String userId, LocalDateTime operationDate, OperationType operationType, String requestReference);
 }

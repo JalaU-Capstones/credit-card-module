@@ -1,42 +1,57 @@
 package org.jala.university.domain.entity;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
- * Represents an immutable audit log entry in the domain.
- * This record captures details about an operation performed within the system.
- *
- * @param logId A unique identifier for this audit log entry.
- * @param userId The identifier of the user who performed the operation.
- * @param operationDate The timestamp when the operation occurred.
- * @param operationType A description of the type of operation (e.g., "CREATE_USER", "UPDATE_PRODUCT").
- * @param requestReference A reference to the entity or request involved in the operation (e.g., user ID, product ID).
+ * Represents a persistent audit log entity.
  */
-public record AuditLog(
-        UUID logId,
-        String userId,
-        LocalDateTime operationDate,
-        String operationType,
-        String requestReference
-) {
+@Entity
+@Table(name = "audit_log")
+@Getter
+@Setter
+@NoArgsConstructor
+public final class AuditLog {
+
+    @Id
+    private UUID logId;
+    private String userId;
+    private LocalDateTime operationDate;
+    private String operationType;
+    private String requestReference;
+
     /**
-     * Constructs an {@code AuditLog} with a newly generated unique ID.
+     * Constructs a new AuditLog with a generated UUID.
      *
-     * @param userId The identifier of the user who performed the operation.
-     * @param operationDate The timestamp when the operation occurred.
-     * @param operationType A description of the type of operation.
-     * @param requestReference A reference to the entity or request involved.
+     * @param userId           The identifier of the user.
+     * @param operationDate    The timestamp of the operation.
+     * @param operationType    The type of operation.
+     * @param requestReference A reference to the related entity or request.
      */
     public AuditLog(String userId, LocalDateTime operationDate, String operationType, String requestReference) {
-        this(UUID.randomUUID(), userId, operationDate, operationType, requestReference);
+        this.logId = UUID.randomUUID();
+        this.userId = userId;
+        this.operationDate = operationDate;
+        this.operationType = operationType;
+        this.requestReference = requestReference;
     }
 
+    /**
+     * Returns a string representation of the AuditLog.
+     * This method is not intended for subclassing.
+     *
+     * @return A string representation of the object.
+     */
     @Override
     public String toString() {
         return String.format(
-                "AuditLog{logId=%s, userId='%s', operationDate=%s, "
-                        + "operationType='%s', requestReference='%s'}",
+                "AuditLog{logId=%s, userId='%s', operationDate=%s, operationType='%s', requestReference='%s'}",
                 logId, userId, operationDate, operationType, requestReference);
     }
 }
