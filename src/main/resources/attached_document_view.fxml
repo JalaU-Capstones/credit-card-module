@@ -1,48 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
+<?import java.lang.String?>
 
 <VBox xmlns:fx="http://javafx.com/fxml"
       xmlns="http://javafx.com/javafx/21"
       fx:controller="org.jala.university.presentation.controller.AttachedDocumentController"
-      spacing="30" alignment="TOP_LEFT"
-      prefWidth="800" prefHeight="500"
-      style="-fx-padding: 20; -fx-background-color: #f9f9f9;">
+      styleClass="vbox-main">
 
+    <stylesheets>
+        <String fx:value="/app.css" />
+    </stylesheets>
 
-    <VBox fx:id="seccionIdentificacion" spacing="8">
-        <Label text="Documento de Identificación:" style="-fx-font-weight: bold;"/>
-        <HBox spacing="25" alignment="CENTER_LEFT">
-            <Button fx:id="btnUploadIdentificacion" text="Seleccionar Archivo" onAction="#onSubirIdentificacion"/>
+    <VBox fx:id="seccionIdentificacion" styleClass="vbox-section">
+        <Label text="Documento de Identificación:" styleClass="label-bold"/>
+        <HBox spacing="15" alignment="CENTER_LEFT">
+            <Button fx:id="btnUploadIdentificacion" text="Seleccionar Archivo" onAction="#onSubirIdentificacion" styleClass="button-upload"/>
             <Label fx:id="lblIdentificacion" text="Ningún archivo cargado"/>
-            <Button fx:id="btnReplaceIdentificacion" text="Reemplazar" visible="false" onAction="#onReemplazarIdentificacion"/>
+            <Button fx:id="btnReplaceIdentificacion" text="Reemplazar" visible="false" onAction="#onReemplazarIdentificacion" styleClass="button-upload"/>
         </HBox>
     </VBox>
 
-
-    <VBox fx:id="seccionComprobante" spacing="8">
-        <Label text="Comprobante de Ingresos:" style="-fx-font-weight: bold;"/>
-        <HBox spacing="25" alignment="CENTER_LEFT">
-            <Button fx:id="btnUploadComprobante" text="Seleccionar Archivo" onAction="#onSubirComprobante"/>
+    <VBox fx:id="seccionComprobante" styleClass="vbox-section">
+        <Label text="Comprobante de Ingresos:" styleClass="label-bold"/>
+        <HBox spacing="15" alignment="CENTER_LEFT">
+            <Button fx:id="btnUploadComprobante" text="Seleccionar Archivo" onAction="#onSubirComprobante" styleClass="button-upload"/>
             <Label fx:id="lblComprobante" text="Ningún archivo cargado"/>
-            <Button fx:id="btnReplaceComprobante" text="Reemplazar" visible="false" onAction="#onReemplazarComprobante"/>
+            <Button fx:id="btnReplaceComprobante" text="Reemplazar" visible="false" onAction="#onReemplazarComprobante" styleClass="button-upload"/>
         </HBox>
     </VBox>
 
-
-    <VBox fx:id="seccionReporte" spacing="8">
-        <Label text="Reporte Central de Riesgo:" style="-fx-font-weight: bold;"/>
-        <HBox spacing="25" alignment="CENTER_LEFT">
-            <Button fx:id="btnUploadReporte" text="Seleccionar Archivo" onAction="#onSubirReporte"/>
+    <VBox fx:id="seccionReporte" styleClass="vbox-section">
+        <Label text="Reporte Central de Riesgo:" styleClass="label-bold"/>
+        <HBox spacing="15" alignment="CENTER_LEFT">
+            <Button fx:id="btnUploadReporte" text="Seleccionar Archivo" onAction="#onSubirReporte" styleClass="button-upload"/>
             <Label fx:id="lblReporte" text="Ningún archivo cargado"/>
-            <Button fx:id="btnReplaceReporte" text="Reemplazar" visible="false" onAction="#onReemplazarReporte"/>
+            <Button fx:id="btnReplaceReporte" text="Reemplazar" visible="false" onAction="#onReemplazarReporte" styleClass="button-upload"/>
         </HBox>
     </VBox>
 
-
-    <Button fx:id="btnGuardarContinuar"
-            text="Guardar y continuar"
-            disable="true"
-            style="-fx-font-weight: bold; -fx-background-color: #2e8b57; -fx-text-fill: white; -fx-padding: 8 16 8 16; -fx-background-radius: 5;"
-            onAction="#onGuardarYContinuar"/>
+    <HBox spacing="10" alignment="BOTTOM_LEFT">
+        <Button fx:id="btnGuardarContinuar"
+                text="Guardar y continuar"
+                disable="true"
+                styleClass="button-primary"
+                onAction="#onGuardarYContinuar"/>
+        <Button text="Volver al formulario"
+                onAction="#onVolverAlFormulario"
+                styleClass="button-secondary"/>
+    </HBox>
 </VBox>

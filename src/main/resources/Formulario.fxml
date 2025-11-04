@@ -6,18 +6,22 @@
 <?import java.lang.String?>
 
 <VBox xmlns:fx="http://javafx.com/fxml" fx:controller="org.jala.university.presentation.controller.FormularioController"
-      spacing="14" alignment="TOP_CENTER" style="-fx-padding:18">
+      styleClass="vbox-main">
+
+    <stylesheets>
+        <String fx:value="/app.css" />
+    </stylesheets>
 
     <ScrollPane fitToWidth="true" prefViewportWidth="820" prefViewportHeight="700">
         <content>
-            <VBox spacing="14" alignment="TOP_CENTER">
-                <Label text="Solicitud de Tarjeta" style="-fx-font-size:18; -fx-font-weight:bold;"/>
-                <Label fx:id="lblStatus" text="Complete los datos. Temporizador: 15:00" style="-fx-text-fill:#374151"/>
+            <VBox spacing="20">
+                <Label text="Solicitud de Tarjeta" styleClass="label-section-title"/>
+                <Label fx:id="lblStatus" text="Complete los datos. Temporizador: 15:00"/>
 
-                <VBox spacing="10" style="-fx-background-color:#fff; -fx-padding:16; -fx-border-radius:8; -fx-background-radius:8;">
-                    <!-- DATOS PERSONALES -->
-                    <Label text="Datos Personales" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
-                    <GridPane hgap="12" vgap="8">
+                <!-- DATOS PERSONALES -->
+                <VBox styleClass="vbox-section">
+                    <Label text="Datos Personales" styleClass="label-section-title"/>
+                    <GridPane hgap="15" vgap="10">
                         <columnConstraints>
                             <ColumnConstraints percentWidth="33"/>
                             <ColumnConstraints percentWidth="33"/>
@@ -71,12 +75,12 @@
                         <Label text="Teléfono referencia" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
                         <TextField fx:id="tfTelefonoRef" promptText="+59171234567" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
                     </GridPane>
+                </VBox>
 
-                    <Separator/>
-
-                    <!-- DIRECCIÓN -->
-                    <Label text="Dirección" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
-                    <GridPane hgap="12" vgap="8">
+                <!-- DIRECCIÓN -->
+                <VBox styleClass="vbox-section">
+                    <Label text="Dirección" styleClass="label-section-title"/>
+                    <GridPane hgap="15" vgap="10">
                         <columnConstraints>
                             <ColumnConstraints percentWidth="33"/>
                             <ColumnConstraints percentWidth="33"/>
@@ -112,12 +116,12 @@
                             </items>
                         </ComboBox>
                     </GridPane>
+                </VBox>
 
-                    <Separator/>
-
-                    <!-- DATOS LABORALES -->
-                    <Label text="Datos Laborales" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
-                    <GridPane hgap="12" vgap="8">
+                <!-- DATOS LABORALES -->
+                <VBox styleClass="vbox-section">
+                    <Label text="Datos Laborales" styleClass="label-section-title"/>
+                    <GridPane hgap="15" vgap="10">
                         <columnConstraints>
                             <ColumnConstraints percentWidth="33"/>
                             <ColumnConstraints percentWidth="33"/>
@@ -180,12 +184,12 @@
                         <Label text="Total ingresos" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
                         <TextField fx:id="tfTotalIngresos" editable="false" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
                     </GridPane>
+                </VBox>
 
-                    <Separator/>
-
-                    <!-- DATOS FINANCIEROS -->
-                    <Label text="Datos Financieros" style="-fx-font-weight:700; -fx-text-fill:#0f172a"/>
-                    <GridPane hgap="12" vgap="8">
+                <!-- DATOS FINANCIEROS -->
+                <VBox styleClass="vbox-section">
+                    <Label text="Datos Financieros" styleClass="label-section-title"/>
+                    <GridPane hgap="15" vgap="10">
                         <columnConstraints>
                             <ColumnConstraints percentWidth="33"/>
                             <ColumnConstraints percentWidth="33"/>
@@ -222,18 +226,16 @@
                         <CheckBox fx:id="chkTerminos" text="Acepto los términos y condiciones del crédito." GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.columnSpan="3"/>
                         <CheckBox fx:id="chkCentrales" text="Autorizo la consulta de centrales de riesgo y tratamiento de datos personales." GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="3"/>
                     </GridPane>
-
-                    <Separator/>
-
-                    <HBox spacing="12" alignment="CENTER_RIGHT">
-                        <Button text="Controlar Límite de Crédito" onAction="#onCreditLimitControl"/>
-                        <Button text="Adjuntar Documentos" onAction="#onAdjuntarDocumentos"/>
-                        <Label fx:id="lblTimer" text="Tiempo restante: 15:00" style="-fx-font-weight:700"/>
-                        <Button fx:id="btnGuardar" text="Verificar y Enviar" onAction="#onGuardar" disable="true"/>
-                    </HBox>
-
-                    <Label fx:id="lblMensaje" textFill="red"/>
                 </VBox>
+
+                <HBox spacing="10" alignment="CENTER_RIGHT">
+                    <Button text="Controlar Límite de Crédito" onAction="#onCreditLimitControl" styleClass="button-secondary"/>
+                    <Button text="Adjuntar Documentos" onAction="#onAdjuntarDocumentos" styleClass="button-secondary"/>
+                    <Label fx:id="lblTimer" text="Tiempo restante: 15:00" styleClass="label-bold"/>
+                    <Button fx:id="btnGuardar" text="Verificar y Enviar" onAction="#onGuardar" disable="true" styleClass="button-primary"/>
+                </HBox>
+
+                <Label fx:id="lblMensaje" styleClass="label-error"/>
             </VBox>
         </content>
     </ScrollPane>

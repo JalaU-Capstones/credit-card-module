@@ -10,19 +10,24 @@ import org.jala.university.ServiceFactory;
 import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.service.AttachedDocumentService;
+import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.commons.presentation.BaseController;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.DocumentType;
 import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.util.SceneSwitcher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import java.time.LocalDateTime;
 import java.util.ResourceBundle;
 
 public final class AttachedDocumentController extends BaseController implements Initializable {
+    private static final Logger LOGGER = LoggerFactory.getLogger(AttachedDocumentController.class);
 
     @FXML
     private VBox seccionIdentificacion;
@@ -52,12 +57,14 @@ public final class AttachedDocumentController extends BaseController implements 
     private final AttachedDocumentService attachedDocumentService;
     private final CreditCardService creditCardService;
     private final CreditCardApplication creditCardApplication;
+    private final AuditService auditService;
     private static final long MAX_SIZE_FILE = 5 * 1024 * 1024;
 
     public AttachedDocumentController() {
         this.attachedDocumentService = ServiceFactory.getAttachedDocumentService();
         this.creditCardApplication = ServiceFactory.getCreditCardApplication();
         this.creditCardService = ServiceFactory.getCreditCardService();
+        this.auditService = ServiceFactory.getAuditService();
     }
 
     @Override
@@ -67,13 +74,22 @@ public final class AttachedDocumentController extends BaseController implements 
     }
 
     private void configurarSeccionesPorSolicitud() {
-        // Assuming all credit card applications require these documents
-        seccionIdentificacion.setVisible(true);
-        seccionComprobante.setVisible(true);
-        seccionReporte.setVisible(true);
+        String cardType = creditCardApplication.getCardTypeRequested();
+        if ("Débito".equalsIgnoreCase(cardType)) {
+            seccionIdentificacion.setVisible(true);
+            seccionComprobante.setVisible(false);
+            seccionReporte.setVisible(false);
+            seccionComprobante.setManaged(false); // Oculta y no ocupa espacio
+            seccionReporte.setManaged(false);     // Oculta y no ocupa espacio
+        } else {
+            // Para "Crédito" o cualquier otro tipo, mantener la lógica actual
+            seccionIdentificacion.setVisible(true);
+            seccionComprobante.setVisible(true);
+            seccionReporte.setVisible(true);
+            seccionComprobante.setManaged(true);
+            seccionReporte.setManaged(true);
+        }
     }
-
-
 
     @FXML
     private void onSubirIdentificacion() {
@@ -135,8 +151,6 @@ public final class AttachedDocumentController extends BaseController implements 
         try {
             AttachedDocumentDto resultado = attachedDocumentService.uploadDocument(
                     creditCardApplication.getRequestId(), type, archivo);
-            System.out.println("Docuemnto guardado: " + resultado.documentType());
-
             // Store document ID in CreditCardApplication
             if (type == DocumentType.IDENTIFICACION) {
                 creditCardApplication.setIdentificationDocumentId(resultado.documentId());
@@ -152,19 +166,31 @@ public final class AttachedDocumentController extends BaseController implements 
     }
 
     private void validarBotonGuardarYContinuar() {
-        boolean valido = identificacionFile != null && comprobanteFile != null && reporteFile != null;
+        String cardType = creditCardApplication.getCardTypeRequested();
+        boolean valido;
+
+        if ("Débito".equalsIgnoreCase(cardType)) {
+            valido = identificacionFile != null;
+        } else {
+            valido = identificacionFile != null && comprobanteFile != null && reporteFile != null;
+        }
         btnGuardarContinuar.setDisable(!valido);
     }
     @FXML
     private void onGuardarYContinuar(ActionEvent event) throws IOException {
+        String cardType = creditCardApplication.getCardTypeRequested();
+
         if (identificacionFile != null) {
             subirDocumento(DocumentType.IDENTIFICACION, identificacionFile);
         }
-        if (comprobanteFile != null) {
-            subirDocumento(DocumentType.COMPROBANTE_INGRESOS, comprobanteFile);
-        }
-        if (reporteFile != null) {
-            subirDocumento(DocumentType.REPORTE_CENTRAL_RIESGO, reporteFile);
+
+        if (!"Débito".equalsIgnoreCase(cardType)) {
+            if (comprobanteFile != null) {
+                subirDocumento(DocumentType.COMPROBANTE_INGRESOS, comprobanteFile);
+            }
+            if (reporteFile != null) {
+                subirDocumento(DocumentType.REPORTE_CENTRAL_RIESGO, reporteFile);
+            }
         }
         creditCardApplication.setDocumentsAttached(true);
 
@@ -178,6 +204,23 @@ public final class AttachedDocumentController extends BaseController implements 
             mostrarAlerta(result.message(), Alert.AlertType.ERROR);
         }
     }
+
+    /**
+     * Handles the action of returning to the main form.
+     * @param event The action event.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
+    @FXML
+    private void onVolverAlFormulario(ActionEvent event) throws IOException {
+        auditService.registerLog("USER", LocalDateTime.now(),
+                "User returned to the form from document attachment", creditCardApplication.getRequestId().toString());
+        LOGGER.info("User returned to the form from document attachment for application ID: {}",
+                creditCardApplication.getRequestId());
+
+        SceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
+                "Formulario de Solicitud de Tarjeta");
+    }
+
     private void mostrarAlerta(String mensaje, Alert.AlertType tipo) {
         Alert alert = new Alert(tipo);
         alert.setTitle("Carga de documentos");
