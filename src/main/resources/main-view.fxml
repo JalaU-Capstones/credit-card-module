@@ -3,16 +3,19 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.VBox?>
+<?import java.lang.String?>
 
 <VBox alignment="CENTER"
-      prefHeight="320.0"
-      prefWidth="340.0"
       spacing="15.0"
+      styleClass="vbox-main"
       xmlns="http://javafx.com/javafx/17.0.12"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="org.jala.university.presentation.controller.MainViewController">
+    <stylesheets>
+        <String fx:value="/app.css" />
+    </stylesheets>
     <children>
-        <Button onAction="#onCardApplication" text="Solicitar tarjeta" />
+        <Button onAction="#onCardApplication" text="Solicitar tarjeta" styleClass="button-primary" />
         <Label fx:id="messageLabel" text="" />
     </children>
 </VBox>
