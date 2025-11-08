@@ -21,7 +21,13 @@ public final class NotificationServiceImpl implements NotificationService {
     public NotificationServiceImpl(NotificationGateway notificationGateway) {
             this.notificationGateway = notificationGateway;
     }
-
+    /**
+     * Notifies the client about the approval or rejection of their card application
+     * by generating a descriptive message and sending it through the configured channels.
+     *
+     * @param result the {@link ResultCardApplication} containing all required details
+     *               for message generation and routing
+     */
     @Override
     public void notifyCardApplicationDecision(ResultCardApplication result) {
         String message = notificationGateway.generateMessage(result);
