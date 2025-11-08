@@ -3,7 +3,7 @@ package org.jala.university.infrastructure.notification;
 import org.jala.university.domain.entity.ResultCardApplication;
 /**
  * Strategy interface: defines the contract for sending the message
- * through a communication channel (SMS, Email, In-App).
+ * through a communication channel (SMS, Email, App).
  */
 public interface NotificationSenderStrategy {
     /**
