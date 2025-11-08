@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.RowConstraints?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.jala.university.presentation.controller.ApplicationDetailController"
+      spacing="10"
+      styleClass="root">
+
+    <Label text="Application Details" styleClass="header"/>
+
+    <GridPane hgap="10" vgap="5">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="30"/>
+            <ColumnConstraints percentWidth="70"/>
+        </columnConstraints>
+        <rowConstraints>
+            <RowConstraints/>
+            <RowConstraints/>
+            <RowConstraints/>
+            <RowConstraints/>
+            <RowConstraints/>
+        </rowConstraints>
+
+        <Label text="Application ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <Label fx:id="idLabel" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Submission Date:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <Label fx:id="dateLabel" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Card Type:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <Label fx:id="cardTypeLabel" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Status:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <Label fx:id="statusLabel" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Comments:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <Label fx:id="commentsLabel" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+    </GridPane>
+
+</VBox>
