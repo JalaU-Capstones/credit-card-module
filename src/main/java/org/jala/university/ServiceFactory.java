@@ -1,0 +1,115 @@
+package org.jala.university;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+import org.jala.university.application.mapper.AttachedDocumentMapper;
+import org.jala.university.application.service.AttachedDocumentService;
+import org.jala.university.application.service.AttachedDocumentServiceImpl;
+import org.jala.university.application.service.AuditService;
+import org.jala.university.application.service.AuditServiceImpl;
+import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.CreditCardServiceImpl;
+import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
+import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+
+/**
+ * A factory class responsible for providing singleton instances of various service and utility classes.
+ * This centralizes the creation and management of dependencies within the application.
+ */
+public final class ServiceFactory {
+    private static final String PERSISTENCE_UNIT_NAME = "default";
+
+    private static EntityManagerFactory emf;
+    private static EntityManager entityManager;
+    private static AttachedDocumentService attachedDocumentService;
+    private static CreditCardApplication creditCardApplication;
+    private static AuditService auditService;
+    private static CreditCardService creditCardService;
+
+    /**
+     * Private constructor to prevent instantiation of this factory class.
+     */
+    private ServiceFactory() {
+        // Private constructor for utility class
+    }
+
+    /**
+     * Provides a singleton instance of {@link EntityManager}.
+     * Initializes {@link EntityManagerFactory} and {@link EntityManager}
+     * if they are not already set.
+     *
+     * @return A singleton instance of {@link EntityManager}.
+     */
+    public static EntityManager getEntityManager() {
+        if (emf == null) {
+            emf = Persistence.createEntityManagerFactory(PERSISTENCE_UNIT_NAME);
+        }
+        if (entityManager == null || !entityManager.isOpen()) {
+            entityManager = emf.createEntityManager();
+        }
+        return entityManager;
+    }
+
+    /**
+     * Provides a singleton instance of {@link AttachedDocumentService}.
+     *
+     * @return A singleton instance of {@link AttachedDocumentService}.
+     */
+    public static AttachedDocumentService getAttachedDocumentService() {
+        if (attachedDocumentService == null) {
+            EntityManager em = getEntityManager();
+            AttachedDocumentRepositoryImpl repository = new AttachedDocumentRepositoryImpl(em);
+            AttachedDocumentMapper mapper = AttachedDocumentMapper.getInstance(); // Use singleton instance
+            LocalDocumentStorage storage = new LocalDocumentStorage();
+
+            attachedDocumentService = new AttachedDocumentServiceImpl(repository, mapper, storage);
+        }
+        return attachedDocumentService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link CreditCardApplication}.
+     * If an instance does not exist, a new one is created.
+     *
+     * @return A singleton instance of {@link CreditCardApplication}.
+     */
+    public static CreditCardApplication getCreditCardApplication() {
+        if (creditCardApplication == null) {
+            creditCardApplication = new CreditCardApplication();
+        }
+        return creditCardApplication;
+    }
+
+    /**
+     * Resets the current {@link CreditCardApplication} instance.
+     */
+    public static void resetCreditCardApplication() {
+        creditCardApplication = new CreditCardApplication();
+    }
+
+    /**
+     * Provides a singleton instance of {@link AuditService}.
+     *
+     * @return A singleton instance of {@link AuditService}.
+     */
+    public static AuditService getAuditService() {
+        if (auditService == null) {
+            auditService = AuditServiceImpl.getInstance();
+        }
+        return auditService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link CreditCardService}.
+     *
+     * @return A singleton instance of {@link CreditCardService}.
+     */
+    public static CreditCardService getCreditCardService() {
+        if (creditCardService == null) {
+            creditCardService = new CreditCardServiceImpl(getEntityManager(), getAuditService());
+        }
+        return creditCardService;
+    }
+}

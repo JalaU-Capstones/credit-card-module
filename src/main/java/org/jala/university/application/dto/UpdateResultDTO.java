@@ -1,19 +1,10 @@
 package org.jala.university.application.dto;
 
-public final class UpdateResultDTO {
-    private final boolean success;
-    private final String message;
-
-    public UpdateResultDTO(boolean success, String message) {
-        this.success = success;
-        this.message = message;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public String getMessage() {
-        return message;
-    }
+/**
+ * DTO for representing the result of an update operation.
+ *
+ * @param success True if the operation was successful, false otherwise.
+ * @param message A descriptive message about the operation's outcome.
+ */
+public record UpdateResultDTO(boolean success, String message) {
 }
