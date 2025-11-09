@@ -62,6 +62,11 @@
             <version>${jakarta.persistence.version}</version>
         </dependency>
         <dependency>
+            <groupId>jakarta.enterprise</groupId>
+            <artifactId>jakarta.enterprise.cdi-api</artifactId>
+            <version>4.0.2</version>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <version>${lombok.version}</version>
@@ -114,7 +119,7 @@
                     </annotationProcessorPaths>
                     <compilerArgs>
                         <arg>--add-modules</arg>
-                        <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction</arg>
+                        <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction,jakarta.cdi</arg>
                     </compilerArgs>
                 </configuration>
             </plugin>

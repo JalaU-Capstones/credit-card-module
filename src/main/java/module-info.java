@@ -3,6 +3,7 @@ module org.example.hu5default {
     requires javafx.fxml;
     requires jakarta.persistence;
     requires jakarta.transaction;
+    requires jakarta.cdi;
     requires static lombok;
     requires spring.data.commons;
     requires spring.context;
