@@ -45,6 +45,13 @@ public final class MainViewController extends BaseController {
                 "Formulario de Solicitud de Tarjeta");
     }
 
+    @FXML
+    private void onOfficialCreditAccess(ActionEvent event) throws IOException {
+        SceneSwitcher.switchScene(event, CreditCardView.CREDIT_OFFICER.getView().getFileName(),
+                "Vista del Oficial de Crédito");
+    }
+
+
     /**
      * Handles the action when the "Credit Limit Control" button is clicked.
      * Switches the scene to the credit limit control view.

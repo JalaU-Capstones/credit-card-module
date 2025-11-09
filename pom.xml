@@ -112,6 +112,10 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
+                    <compilerArgs>
+                        <arg>--add-modules</arg>
+                        <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
             <plugin>
