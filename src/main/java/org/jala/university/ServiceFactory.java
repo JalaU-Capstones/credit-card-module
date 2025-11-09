@@ -4,15 +4,17 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
-import org.jala.university.application.service.AttachedDocumentService;
-import org.jala.university.application.service.AttachedDocumentServiceImpl;
-import org.jala.university.application.service.AuditService;
-import org.jala.university.application.service.AuditServiceImpl;
-import org.jala.university.application.service.CreditCardService;
-import org.jala.university.application.service.CreditCardServiceImpl;
+import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.repository.NotificationGateway;
+import org.jala.university.infrastructure.notification.AppNotificationSender;
+import org.jala.university.infrastructure.notification.NotificationGatewayImpl;
+import org.jala.university.infrastructure.notification.NotificationSenderStrategy;
 import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * A factory class responsible for providing singleton instances of various service and utility classes.
@@ -27,6 +29,8 @@ public final class ServiceFactory {
     private static CreditCardApplication creditCardApplication;
     private static AuditService auditService;
     private static CreditCardService creditCardService;
+    private static NotificationGateway notificationGateway;
+    private static NotificationService notificationService;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -111,5 +115,38 @@ public final class ServiceFactory {
             creditCardService = new CreditCardServiceImpl(getEntityManager(), getAuditService());
         }
         return creditCardService;
+    }
+    /**
+     * Provides a singleton instance of the {@link NotificationGateway}.
+     * Initializes and assembles the Infrastructure components if they are not already set.
+     *
+     * implements the Strategy Pattern: it creates all concrete
+     * {@link NotificationSenderStrategy} instances (App, Email, SMS) and injects them
+     * into the {@code NotificationGatewayImpl}, which acts as the Strategy Context.
+     *
+     * @return A singleton instance of the assembled {@link NotificationGateway} port.
+     */
+    private static NotificationGateway getNotificationGateway() {
+        if (notificationGateway == null) {
+
+            NotificationSenderStrategy appSender = new AppNotificationSender();
+
+            List<NotificationSenderStrategy> strategies = Arrays.asList(
+                    appSender
+            );
+            notificationGateway = new NotificationGatewayImpl(strategies);
+        }
+        return notificationGateway;
+    }
+    /**
+     * Provides a singleton instance of {@link NotificationService}.
+     *
+     * @return the singleton instance of NotificationService
+     */
+    public static NotificationService getNotificationService() {
+        if (notificationService == null) {
+            notificationService = new NotificationServiceImpl(getNotificationGateway());
+        }
+        return notificationService;
     }
 }
