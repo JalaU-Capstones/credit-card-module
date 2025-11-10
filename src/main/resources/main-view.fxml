@@ -17,5 +17,10 @@
     <children>
         <Button onAction="#onCardApplication" text="Solicitar tarjeta" styleClass="button-primary" />
         <Label fx:id="messageLabel" text="" />
+
+        <!--PRUEBA DE ACTIVACION-->
+        <Button onAction="#onActivateCard" text="Activar tarjeta" styleClass="button-secondary" />
+
+
     </children>
 </VBox>

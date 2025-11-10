@@ -1,0 +1,15 @@
+-- Para la creacion de la tabla tarjeta con sus indicaciones
+
+USE bank_system;
+CREATE TABLE credit_card (
+    id BINARY(16) NOT NULL PRIMARY KEY,            -- ID único de la tarjeta (puedes usar UUID)
+    card_number CHAR(16) NOT NULL,                 -- Número de tarjeta de 16 dígitos
+    expiration_date DATE NOT NULL,                 -- Fecha de vencimiento de la tarjeta
+    security_code CHAR(4) NOT NULL,                -- Código de seguridad de 4 dígitos
+    is_active BOOLEAN DEFAULT FALSE,               -- Estado de activación de la tarjeta (por defecto inactiva)
+    activation_date DATETIME(6),                   -- Fecha y hora de activación (null si no está activada)
+    request_id BINARY(16) NOT NULL,                -- Clave foránea a la solicitud de tarjeta (credit_card_application)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,  -- Fecha de creación de la tarjeta
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,  -- Fecha de última actualización
+    FOREIGN KEY (request_id) REFERENCES credit_card_application(requestId)  -- Relación con la solicitud de tarjeta
+);

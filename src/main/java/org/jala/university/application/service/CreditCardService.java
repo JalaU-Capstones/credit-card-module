@@ -3,6 +3,7 @@ package org.jala.university.application.service;
 import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.dto.ValidationError;
 import org.jala.university.application.dto.ValidationResult;
+import org.jala.university.domain.entity.CreditCard;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.DocumentFormat;
 import org.jala.university.domain.entity.DocumentType;
@@ -18,7 +19,11 @@ import java.util.UUID;
  */
 public interface CreditCardService {
 
-    /**
+  CreditCard emitirTarjeta(UUID requestId);
+
+  CreditCard activarTarjeta(UUID cardId);
+
+  /**
      * Validates the previous steps of a credit card application.
      *
      * @param application The {@link CreditCardApplication} to validate.
@@ -78,7 +83,7 @@ public interface CreditCardService {
      */
     void validateCreditLimit(double selectedLimit, double salary);
 
-    /**
+  /**
      * Defines the contract for storing and retrieving documents related to credit card applications.
      */
     interface DocumentStorageService {

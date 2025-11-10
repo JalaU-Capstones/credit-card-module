@@ -60,4 +60,11 @@ public final class MainViewController extends BaseController {
                 "Control de Límite de Crédito");
     }
 
+    @FXML
+    private void onActivateCard(ActionEvent event) throws IOException {
+      SceneSwitcher.switchScene(event, CreditCardView.ACTIVAR_TARJETA.getView().getFileName(),
+          "Activar Tarjeta de Crédito");
+    }
+
+
 }
