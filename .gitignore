@@ -87,3 +87,5 @@ logs/
 # JavaFX specific
 # ========================================
 *.fxbuild
+
+/src/main/resources/META-INF/persistence.xml
