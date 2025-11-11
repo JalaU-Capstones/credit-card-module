@@ -1,48 +1,99 @@
 package org.jala.university.presentation.util;
 
 import javafx.event.ActionEvent;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.net.URL;
+import java.lang.reflect.InvocationTargetException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 
-/**
- * Utility class for switching between different scenes (views) in a JavaFX application.
- * This class provides a static method to load an FXML file and display it as a new scene.
- */
+@Component
 public final class SceneSwitcher {
 
-    /**
-     * Private constructor to prevent instantiation of this utility class.
-     */
-    private SceneSwitcher() {
-        // Utility class
+    private final SpringFXMLLoader springFXMLLoader;
+    private final Map<String, Scene> sceneCache = new HashMap<>();
+    private final Map<String, Object> controllerCache = new HashMap<>();
+
+    public SceneSwitcher(SpringFXMLLoader springFXMLLoader) {
+        this.springFXMLLoader = springFXMLLoader;
     }
 
-    /**
-     * Switches the current scene of the application to a new scene loaded from an FXML file.
-     *
-     * @param event The {@link ActionEvent} that triggered the scene switch. Used to get the current stage.
-     * @param fxmlPath The path to the FXML file for the new scene (e.g., "/path/to/view.fxml").
-     * @param title The title to set for the new stage.
-     * @throws IOException If the FXML file cannot be found or loaded.
-     */
-    public static void switchScene(ActionEvent event, String fxmlPath, String title) throws IOException {
-        URL resource = SceneSwitcher.class.getResource(fxmlPath);
-        if (resource == null) {
-            throw new IOException("Cannot find FXML file: " + fxmlPath);
+    public <T> void switchScene(ActionEvent event, String fxmlPath, String title,
+                                Consumer<T> controllerConfigurator) throws IOException {
+        Scene scene = sceneCache.get(fxmlPath);
+        Parent root;
+        T controller;
+
+        if (scene == null) {
+            SpringFXMLLoader.LoadResult loadResult = springFXMLLoader.load(fxmlPath);
+            root = loadResult.getRoot();
+            controller = (T) loadResult.getController();
+            scene = new Scene(root);
+            sceneCache.put(fxmlPath, scene);
+            controllerCache.put(fxmlPath, controller);
+        } else {
+            root = scene.getRoot();
+            controller = (T) controllerCache.get(fxmlPath);
+            // If the scene is reused, call refreshForm() if it exists on the controller
+            if (controller != null) {
+                try {
+                    java.lang.reflect.Method refreshMethod = controller.getClass().getMethod("refreshForm");
+                    refreshMethod.invoke(controller);
+                } catch (NoSuchMethodException e) {
+                    // Method not found, ignore (not all controllers will have it)
+                } catch (IllegalAccessException | InvocationTargetException e) {
+                    // Log other reflection errors
+                    System.err.println("Error invoking refreshForm on controller: " + e.getMessage());
+                    e.printStackTrace(); // Print stack trace for debugging
+                }
+            }
         }
 
-        FXMLLoader loader = new FXMLLoader(resource);
-        Parent root = loader.load();
+        if (controllerConfigurator != null) {
+            controllerConfigurator.accept(controller);
+        }
 
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
+        stage.setScene(scene);
         stage.setTitle(title);
         stage.show();
+    }
+
+    public void switchScene(ActionEvent event, String fxmlPath, String title) throws IOException {
+        switchScene(event, fxmlPath, title, null);
+    }
+
+    public <T> void openModalAndRunCallback(ActionEvent event, String fxmlPath, String title,
+                                            Consumer<T> controllerConfigurator,
+                                            Runnable onCloseCallback) throws IOException {
+        SpringFXMLLoader.LoadResult loadResult = springFXMLLoader.load(fxmlPath);
+        Parent root = loadResult.getRoot();
+        T controller = (T) loadResult.getController();
+
+        if (controllerConfigurator != null) {
+            controllerConfigurator.accept(controller);
+        }
+
+        Stage parentStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        Stage modalStage = new Stage();
+        modalStage.initOwner(parentStage);
+        modalStage.initModality(Modality.APPLICATION_MODAL);
+        modalStage.setTitle(title);
+        modalStage.setScene(new Scene(root));
+
+        modalStage.setOnHidden(e -> {
+            if (onCloseCallback != null) {
+                onCloseCallback.run();
+            }
+        });
+
+        modalStage.showAndWait();
     }
 }

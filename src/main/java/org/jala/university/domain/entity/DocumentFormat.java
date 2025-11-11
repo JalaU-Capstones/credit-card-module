@@ -10,9 +10,13 @@ public enum DocumentFormat {
      */
     PDF,
     /**
-     * Represents the Joint Photographic Experts Group format.
+     * Represents the Joint Photographic Experts Group format (common extension).
      */
     JPG,
+    /**
+     * Represents the Joint Photographic Experts Group format.
+     */
+    JPEG, // Added JPEG enum value
     /**
      * Represents the Portable Network Graphics format.
      */

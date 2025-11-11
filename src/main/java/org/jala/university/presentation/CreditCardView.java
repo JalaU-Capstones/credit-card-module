@@ -33,7 +33,9 @@ public enum CreditCardView {
     /**
      * Represents a generic form view. (Consider if this is distinct from FORMULARIO).
      */
-    FORM("/form-view.fxml");
+    FORM("/form-view.fxml"),
+
+    CREDIT_OFFICER("/credit-officer-view.fxml");
 
     /**
      * The {@link View} object associated with this enum constant,

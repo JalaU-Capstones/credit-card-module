@@ -3,29 +3,13 @@ package org.jala.university.application.mapper;
 import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.commons.application.mapper.Mapper;
 import org.jala.university.domain.entity.AttachedDocument;
+import org.springframework.stereotype.Component;
 
 /**
  * Mapper for converting between {@link AttachedDocument} entity and {@link AttachedDocumentDto} DTO.
- * Implemented as a Singleton to ensure a single instance for mapping operations.
  */
+@Component
 public final class AttachedDocumentMapper implements Mapper<AttachedDocument, AttachedDocumentDto> {
-
-    private static AttachedDocumentMapper instance;
-
-    private AttachedDocumentMapper() {
-        // Private constructor to prevent instantiation
-    }
-
-    /**
-     * Returns the singleton instance of AttachedDocumentMapper.
-     * @return The singleton instance.
-     */
-    public static synchronized AttachedDocumentMapper getInstance() {
-        if (instance == null) {
-            instance = new AttachedDocumentMapper();
-        }
-        return instance;
-    }
 
     /**
      * Maps an {@link AttachedDocument} entity to an {@link AttachedDocumentDto}.
@@ -42,10 +26,12 @@ public final class AttachedDocumentMapper implements Mapper<AttachedDocument, At
                 document.getSolicitudId(),
                 document.getDocumentType(),
                 document.getDocumentFormat(),
+                document.getFileName(), // Added fileName
                 document.getUrlStorage(),
                 document.getDocumentSize(),
                 document.getCreated(),
-                document.getUpdated()
+                document.getUpdated(),
+                document.getUploadedAt() // Added uploadedAt
         );
     }
 
@@ -64,10 +50,12 @@ public final class AttachedDocumentMapper implements Mapper<AttachedDocument, At
         entity.setSolicitudId(documentDto.solicitudId());
         entity.setDocumentType(documentDto.documentType());
         entity.setDocumentFormat(documentDto.documentFormat());
+        entity.setFileName(documentDto.fileName()); // Added fileName
         entity.setUrlStorage(documentDto.urlStorage());
         entity.setDocumentSize(documentDto.documentSize());
         entity.setCreated(documentDto.created());
         entity.setUpdated(documentDto.updated());
+        entity.setUploadedAt(documentDto.uploadedAt()); // Added uploadedAt
         return entity;
     }
 }
