@@ -2,26 +2,24 @@ package org.jala.university.infrastructure.persistence;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
+import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import org.jala.university.domain.entity.AuditLog;
-import org.jala.university.infrastructure.util.JpaUtil;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Implementation of the {@link AuditRepository} interface for persisting {@link AuditLog} entities.
  * This class uses JPA/Hibernate for database interactions.
  */
-public final class AuditRepositoryImpl implements AuditRepository {
+@Repository
+@Transactional
+public class AuditRepositoryImpl implements AuditRepository {
 
-    private final EntityManager entityManager;
-
-    /**
-     * Constructs an {@code AuditRepositoryImpl} and initializes the {@link EntityManager}.
-     */
-    public AuditRepositoryImpl() {
-        this.entityManager = JpaUtil.getEntityManager();
-    }
+    @PersistenceContext
+    private EntityManager entityManager;
 
     /**
      * Saves a given {@link AuditLog} entity to the database.
@@ -32,13 +30,8 @@ public final class AuditRepositoryImpl implements AuditRepository {
     @Override
     public void save(final AuditLog auditLog) {
         try {
-            entityManager.getTransaction().begin();
             entityManager.persist(auditLog);
-            entityManager.getTransaction().commit();
         } catch (final Exception e) {
-            if (entityManager.getTransaction().isActive()) {
-                entityManager.getTransaction().rollback();
-            }
             throw new RuntimeException("Failed to save audit log", e);
         }
     }

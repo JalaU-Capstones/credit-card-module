@@ -6,58 +6,46 @@ import org.jala.university.ServiceFactory;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.commons.presentation.BaseController;
 import org.jala.university.presentation.CreditCardView;
+import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
 
-/**
- * Controller for the main view of the credit card application module.
- * This class handles user interactions on the main screen, such as navigating to
- * the credit card application form or the credit limit control view.
- */
+@Controller
 public final class MainViewController extends BaseController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
 
-    private CreditCardApplication currentApplication;
+    private final SceneSwitcher sceneSwitcher;
+    private final FormularioState formularioState; // Inject FormularioState
 
-    /**
-     * Initializes the controller. This method is automatically called after the FXML file has been loaded.
-     * It retrieves the current credit card application instance from the {@link ServiceFactory}.
-     */
-    @FXML
-    public void initialize() {
-        currentApplication = ServiceFactory.getCreditCardApplication();
+    public MainViewController(SceneSwitcher sceneSwitcher, FormularioState formularioState) {
+        this.sceneSwitcher = sceneSwitcher;
+        this.formularioState = formularioState; // Initialize FormularioState
     }
 
-    /**
-     * Handles the action when the "Card Application" button is clicked.
-     * Switches the scene to the credit card application form.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the credit card application form cannot be loaded.
-     */
+    @FXML
+    public void initialize() {
+        // No es necesario inicializar currentApplication aquí si siempre se crea una nueva en onCardApplication
+    }
+
     @FXML
     private void onCardApplication(ActionEvent event) throws IOException {
-        SceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
+        // Siempre crear una nueva CreditCardApplication para el formulario
+        CreditCardApplication newApplication = ServiceFactory.getCreditCardApplication();
+        formularioState.setSolicitudActual(newApplication);
+
+        sceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
                 "Formulario de Solicitud de Tarjeta");
     }
 
-    /**
-     * Handles the action when the "Credit Limit Control" button is clicked.
-     * Switches the scene to the credit limit control view.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the credit limit control view cannot be loaded.
-     */
     @FXML
-    private void onCreditLimitControl(ActionEvent event) throws IOException {
-        // Assuming CreditCardView.CREDIT_LIMIT_CONTROL exists and provides the correct FXML path
-        // If not, this needs to be defined in CreditCardView enum.
-        SceneSwitcher.switchScene(event, CreditCardView.CREDIT_LIMIT_CONTROL.getView().getFileName(),
-                "Control de Límite de Crédito");
+    private void onOfficialCreditAccess(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene(event, CreditCardView.CREDIT_OFFICER.getView().getFileName(),
+                "Vista del Oficial de Crédito");
     }
 
     /**

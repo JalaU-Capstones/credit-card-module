@@ -1,0 +1,417 @@
+/*
+ * ========================================
+ * HU7: Sistema de Evaluación de Solicitudes
+ * Estilos JavaFX - Arquitectura Onion
+ * ========================================
+ */
+
+/* ========== VARIABLES DE COLOR ========== */
+* {
+    -fx-primary-color: #667eea;
+    -fx-secondary-color: #764ba2;
+    -fx-success-color: #28a745;
+    -fx-danger-color: #dc3545;
+    -fx-warning-color: #ffc107;
+    -fx-info-color: #17a2b8;
+    -fx-light-gray: #f7fafc;
+    -fx-medium-gray: #e2e8f0;
+    -fx-dark-gray: #2d3748;
+}
+
+/* ========== ESTILOS GENERALES ========== */
+.root {
+    -fx-background-color: #f5f7fa;
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+}
+
+/* ========== HEADER ========== */
+.header {
+    -fx-background-color: linear-gradient(to right, #667eea 0%, #764ba2 100%);
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 10, 0, 0, 3);
+}
+
+.title {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 24px;
+}
+
+.subtitle {
+    -fx-text-fill: #e0e7ff;
+    -fx-font-size: 14px;
+}
+
+/* ========== FOOTER ========== */
+.footer {
+    -fx-background-color: white;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1 0 0 0;
+}
+
+.footer-text {
+    -fx-text-fill: #718096;
+    -fx-font-size: 11px;
+}
+
+/* ========== SECCIONES ========== */
+.section-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #2d3748;
+    -fx-font-size: 14px;
+}
+
+.info-section {
+    -fx-background-color: white;
+    -fx-padding: 20;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 8, 0, 0, 2);
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+}
+
+.label-bold {
+    -fx-font-weight: bold;
+    -fx-text-fill: #4a5568;
+    -fx-min-width: 180px;
+    -fx-font-size: 13px;
+}
+
+.label-value {
+    -fx-text-fill: #2d3748;
+    -fx-font-size: 13px;
+}
+
+/* ========== TABLA ========== */
+.table-view {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+}
+
+.table-view .column-header {
+    -fx-background-color: #f7fafc;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2d3748;
+    -fx-font-size: 13px;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #f7fafc;
+}
+
+.table-row-cell {
+    -fx-background-color: white;
+    -fx-border-color: transparent;
+    -fx-padding: 8;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #f7fafc;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #667eea;
+    -fx-text-fill: white;
+}
+
+.table-row-cell:selected .text {
+    -fx-fill: white;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #edf2f7;
+    -fx-cursor: hand;
+}
+
+.table-cell {
+    -fx-padding: 8;
+    -fx-alignment: center-left;
+}
+
+/* ========== BOTONES ========== */
+.button {
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+    -fx-font-size: 13px;
+    -fx-padding: 10 20;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 3, 0, 0, 1);
+}
+
+.button:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 8, 0, 0, 3);
+}
+
+.button:pressed {
+    -fx-translate-y: 1;
+}
+
+/* Botón de Éxito (Aprobar) */
+.success-button {
+    -fx-background-color: #28a745;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.success-button:hover {
+    -fx-background-color: #218838;
+    -fx-effect: dropshadow(gaussian, rgba(40, 167, 69, 0.4), 10, 0, 0, 3);
+}
+
+.success-button:pressed {
+    -fx-background-color: #1e7e34;
+}
+
+.success-button:disabled {
+    -fx-background-color: #a8d5ba;
+    -fx-opacity: 0.6;
+}
+
+/* Botón de Peligro (Rechazar) */
+.danger-button {
+    -fx-background-color: #dc3545;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.danger-button:hover {
+    -fx-background-color: #c82333;
+    -fx-effect: dropshadow(gaussian, rgba(220, 53, 69, 0.4), 10, 0, 0, 3);
+}
+
+.danger-button:pressed {
+    -fx-background-color: #bd2130;
+}
+
+.danger-button:disabled {
+    -fx-background-color: #f5c2c7;
+    -fx-opacity: 0.6;
+}
+
+/* Botón Secundario */
+.secondary-button {
+    -fx-background-color: #6c757d;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-padding: 8 15;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #5a6268;
+}
+
+.secondary-button:pressed {
+    -fx-background-color: #545b62;
+}
+
+/* ========== LIST VIEW ========== */
+.list-view {
+    -fx-background-color: white;
+    -fx-background-radius: 5;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 5;
+}
+
+.list-cell {
+    -fx-padding: 10;
+    -fx-background-color: white;
+    -fx-text-fill: #2d3748;
+}
+
+.list-cell:odd {
+    -fx-background-color: #f7fafc;
+}
+
+.list-cell:selected {
+    -fx-background-color: #667eea;
+    -fx-text-fill: white;
+}
+
+.list-cell:hover {
+    -fx-background-color: #edf2f7;
+    -fx-cursor: hand;
+}
+
+.document-list .list-cell {
+    -fx-font-size: 12px;
+}
+
+/* ========== SEPARATOR ========== */
+.separator {
+    -fx-padding: 5 0;
+}
+
+.separator .line {
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* ========== SCROLL PANE ========== */
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.details-scroll {
+    -fx-background-color: #f5f7fa;
+}
+
+/* ========== SCROLL BAR ========== */
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #cbd5e0;
+    -fx-background-radius: 5;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #a0aec0;
+}
+
+.scroll-bar .track {
+    -fx-background-color: #f7fafc;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+/* ========== SPLIT PANE ========== */
+.split-pane {
+    -fx-background-color: #f5f7fa;
+}
+
+.split-pane .split-pane-divider {
+    -fx-background-color: #e2e8f0;
+    -fx-padding: 0 1 0 1;
+}
+
+/* ========== PROGRESS INDICATOR ========== */
+.progress-indicator {
+    -fx-progress-color: #667eea;
+}
+
+.progress-indicator .percentage {
+    -fx-fill: transparent;
+}
+
+/* ========== DIALOG PANE ========== */
+.dialog-pane {
+    -fx-background-color: white;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: #f7fafc;
+    -fx-padding: 20;
+}
+
+.dialog-pane .content {
+    -fx-padding: 20;
+}
+
+.dialog-pane .button-bar {
+    -fx-padding: 10 20 20 20;
+}
+
+/* ========== TEXT FIELD ========== */
+.text-field {
+    -fx-background-color: white;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 8 12;
+    -fx-font-size: 13px;
+}
+
+.text-field:focused {
+    -fx-border-color: #667eea;
+    -fx-effect: dropshadow(gaussian, rgba(102, 126, 234, 0.3), 4, 0, 0, 0);
+}
+
+/* ========== TEXT AREA ========== */
+.text-area {
+    -fx-background-color: white;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 8 12;
+    -fx-font-size: 13px;
+}
+
+.text-area:focused {
+    -fx-border-color: #667eea;
+    -fx-effect: dropshadow(gaussian, rgba(102, 126, 234, 0.3), 4, 0, 0, 0);
+}
+
+.text-area .content {
+    -fx-background-color: white;
+}
+
+/* ========== ALERT ========== */
+.alert {
+    -fx-background-color: white;
+}
+
+.alert .header-panel {
+    -fx-background-color: #f7fafc;
+}
+
+/* ========== GRID PANE ========== */
+.grid-pane {
+    -fx-hgap: 10;
+    -fx-vgap: 8;
+}
+
+/* ========== TOOLTIP ========== */
+.tooltip {
+    -fx-background-color: #2d3748;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-padding: 8;
+    -fx-background-radius: 4;
+}
+
+/* ========== RESPONSIVE ADJUSTMENTS ========== */
+@media screen and (max-width: 1200px) {
+    .label-bold {
+        -fx-min-width: 140px;
+    }
+}
+
+/* ========== ANIMACIONES ========== */
+.button {
+    -fx-transition: all 0.3s ease;
+}
+
+/* ========== MEJORAS DE ACCESIBILIDAD ========== */
+.button:focused,
+.text-field:focused,
+.text-area:focused {
+    -fx-border-color: #667eea;
+    -fx-border-width: 2;
+}
+
+/* ========== ESTADOS DESHABILITADOS ========== */
+.button:disabled {
+    -fx-opacity: 0.6;
+    -fx-cursor: default;
+}
+
+.text-field:disabled,
+.text-area:disabled {
+    -fx-opacity: 0.6;
+    -fx-background-color: #f7fafc;
+}

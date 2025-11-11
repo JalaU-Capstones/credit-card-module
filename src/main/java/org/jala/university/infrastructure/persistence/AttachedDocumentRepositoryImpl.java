@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import org.jala.university.commons.infrastructure.persistance.CrudRepository;
 import org.jala.university.domain.entity.AttachedDocument;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +14,8 @@ import java.util.UUID;
  * This class provides concrete data access operations for {@link AttachedDocument} entities
  * using an {@link EntityManager}.
  */
-public final class AttachedDocumentRepositoryImpl
+@Repository
+public class AttachedDocumentRepositoryImpl
         extends CrudRepository<AttachedDocument, UUID>
         implements AttachedDocumentRepository {
 

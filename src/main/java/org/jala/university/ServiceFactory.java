@@ -15,6 +15,7 @@ import org.jala.university.infrastructure.notification.*;
 import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
 import org.jala.university.infrastructure.persistence.ResultCardApplicationRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+import org.jala.university.infrastructure.storage.FileSystemDocumentStorageService; // Import the new service
 
 import java.util.Arrays;
 import java.util.List;
@@ -69,7 +70,7 @@ public final class ServiceFactory {
         if (attachedDocumentService == null) {
             EntityManager em = getEntityManager();
             AttachedDocumentRepositoryImpl repository = new AttachedDocumentRepositoryImpl(em);
-            AttachedDocumentMapper mapper = AttachedDocumentMapper.getInstance(); // Use singleton instance
+            AttachedDocumentMapper mapper = new AttachedDocumentMapper();
             LocalDocumentStorage storage = new LocalDocumentStorage();
 
             attachedDocumentService = new AttachedDocumentServiceImpl(repository, mapper, storage);
@@ -104,9 +105,22 @@ public final class ServiceFactory {
      */
     public static AuditService getAuditService() {
         if (auditService == null) {
-            auditService = AuditServiceImpl.getInstance();
+            auditService = new AuditServiceImpl(new AuditRepositoryImpl());
         }
         return auditService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link CreditCardService.DocumentStorageService}.
+     *
+     * @return A singleton instance of {@link CreditCardService.DocumentStorageService}.
+     */
+    public static CreditCardService.DocumentStorageService getDocumentStorageService() {
+        if (documentStorageService == null) {
+            // Provide a default path for document storage, or load from configuration
+            documentStorageService = new FileSystemDocumentStorageService("./documents");
+        }
+        return documentStorageService;
     }
 
     /**
@@ -115,7 +129,11 @@ public final class ServiceFactory {
      */
     public static CreditCardService getCreditCardService() {
         if (creditCardService == null) {
-            creditCardService = new CreditCardServiceImpl(getEntityManager(), getAuditService());
+            creditCardService = new CreditCardServiceImpl(
+                    getEntityManager(),
+                    getAuditService(),
+                    getDocumentStorageService() // Pass the document storage service
+            );
         }
         return creditCardService;
     }

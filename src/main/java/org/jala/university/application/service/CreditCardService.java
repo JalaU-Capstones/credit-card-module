@@ -8,6 +8,7 @@ import org.jala.university.domain.entity.DocumentFormat;
 import org.jala.university.domain.entity.DocumentType;
 
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,6 +35,14 @@ public interface CreditCardService {
      * @return An {@link UpdateResultDTO} indicating the success or failure of the submission.
      */
     UpdateResultDTO submitRequest(CreditCardApplication application);
+
+    /**
+     * Guarda la aplicación junto con sus documentos en una sola transacción.
+     *
+     * @param application La {@link CreditCardApplication} a guardar.
+     * @return La {@link CreditCardApplication} guardada con sus documentos.
+     */
+    CreditCardApplication saveWithDocuments(CreditCardApplication application);
 
     /**
      * Collects all validation errors for a given credit card application.
@@ -85,18 +94,20 @@ public interface CreditCardService {
         /**
          * Stores a document.
          *
-         * @param clienteId The ID of the client associated with the document.
+         * @param applicationId The ID of the application associated with the document.
          * @param documentType The type of the document.
          * @param documentFormat The format of the document.
          * @param originalFileName The original file name of the document.
          * @param fileBytes The content of the document as a byte array.
+         * @param uploadedAt The timestamp when the document was uploaded.
          * @return The {@link Path} where the document is stored.
          */
-        Path store(UUID clienteId,
+        Path store(UUID applicationId,
                    DocumentType documentType,
                    DocumentFormat documentFormat,
                    String originalFileName,
-                   byte[] fileBytes);
+                   byte[] fileBytes,
+                   LocalDateTime uploadedAt); // Updated signature
 
         /**
          * Reads a document from the specified path.

@@ -16,7 +16,7 @@
     </stylesheets>
     <children>
         <Button onAction="#onCardApplication" text="Solicitar tarjeta" styleClass="button-primary" />
-        <Label fx:id="messageLabel" text="" />
+        <Button onAction="#onOfficialCreditAccess" text="Entrar como Oficial de Credito" styleClass="button-primary" />
     </children>
     <children>
         <Button onAction="#onShowInbox" text="Notificacion app" styleClass="button-primary" />
