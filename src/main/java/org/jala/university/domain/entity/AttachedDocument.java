@@ -9,7 +9,7 @@ import org.jala.university.commons.domain.entity.BaseEntity;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -58,6 +58,12 @@ public final class AttachedDocument implements BaseEntity<UUID> {
     private DocumentFormat documentFormat;
 
     /**
+     * The original file name of the document.
+     */
+    @Column(nullable = false)
+    private String fileName;
+
+    /**
      * The URL or path where the document is stored.
      */
     @Column(nullable = false)
@@ -75,14 +81,27 @@ public final class AttachedDocument implements BaseEntity<UUID> {
      */
     @CreatedDate
     @Column(updatable = false)
-    private Date created;
+    private LocalDateTime created;
 
     /**
      * The last update timestamp of the document.
      * Ensure Spring Data JPA auditing is configured for automatic population.
      */
     @LastModifiedDate
-    private Date updated;
+    private LocalDateTime updated;
+
+    /**
+     * The timestamp when the document was uploaded.
+     */
+    @Column(nullable = false)
+    private LocalDateTime uploadedAt;
+
+    /**
+     * Transient field to hold the file content temporarily before storing it on the file system.
+     * This field is not persisted to the database.
+     */
+    @Transient
+    private byte[] fileContent;
 
     /**
      * Returns the unique identifier of the document.

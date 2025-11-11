@@ -6,24 +6,19 @@ import javafx.fxml.Initializable;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import org.jala.university.ServiceFactory;
+import javafx.stage.Stage;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
 
-import java.io.IOException;
 import java.net.URL;
 import java.util.Optional;
 import java.util.ResourceBundle;
 
-/**
- * Controller for the credit card limit control view (credit-card-view.fxml).
- * This class handles the logic for validating and calculating credit limits
- * based on user input and interacts with the {@link CreditCardService}.
- */
+@Controller
 public final class CreditCardViewController implements Initializable {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreditCardViewController.class);
@@ -37,41 +32,45 @@ public final class CreditCardViewController implements Initializable {
     @FXML
     private Button btnValidate;
 
-    private CreditCardService creditCardService;
-    private CreditCardApplication creditCardApplication;
+    private final CreditCardService creditCardService;
+    private CreditCardApplication creditCardApplication; // Will be set via setter
+    private final SceneSwitcher sceneSwitcher;
 
-    /**
-     * Initializes the controller after its root element has been completely processed.
-     * This method retrieves service and application instances and pre-fills fields
-     * if data exists in the {@link CreditCardApplication} object.
-     *
-     * @param url The location used to resolve relative paths for the root object,
-     *            or {@code null} if the location is not known.
-     * @param resourceBundle The resources used to localize the root object,
-     *                       or {@code null} if the root object was not localized.
-     */
+    public CreditCardViewController(
+            CreditCardService creditCardService,
+            SceneSwitcher sceneSwitcher) {
+        this.creditCardService = creditCardService;
+        this.sceneSwitcher = sceneSwitcher;
+    }
+
+    // Setter for CreditCardApplication
+    public void setCreditCardApplication(CreditCardApplication application) {
+        this.creditCardApplication = application;
+    }
+
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        this.creditCardService = ServiceFactory.getCreditCardService();
-        this.creditCardApplication = ServiceFactory.getCreditCardApplication();
-
         // Pre-fill fields if data exists in the application object
-        if (creditCardApplication.getCreditLimit() > 0) {
+        if (creditCardApplication != null && creditCardApplication.getCreditLimit()
+                != null && creditCardApplication.getCreditLimit() > 0) {
             txtLimit.setText(String.valueOf(creditCardApplication.getCreditLimit()));
             lblResult.setText("Límite actual: " + creditCardApplication.getCreditLimit());
             lblResult.setStyle("-fx-text-fill: blue;");
+        } else {
+            lblResult.setText("Ingrese un límite para validar.");
+            lblResult.setStyle("-fx-text-fill: black;");
         }
     }
 
-    /**
-     * Handles the action when the "Validate Credit Limit" button is clicked.
-     * Parses user input for income and desired limit, then uses {@link CreditCardService}
-     * to validate the limit and update the UI with the result.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     */
     @FXML
     private void validateCreditLimit(ActionEvent event) {
+        if (creditCardApplication == null) {
+            LOGGER.error("CreditCardApplication is null in CreditCardViewController.");
+            lblResult.setText("Error: No se ha cargado la solicitud de tarjeta.");
+            lblResult.setStyle("-fx-text-fill: red;");
+            return;
+        }
+
         LOGGER.info("Validate Credit Limit button clicked for application ID: {}",
                 creditCardApplication.getRequestId());
         try {
@@ -106,24 +105,20 @@ public final class CreditCardViewController implements Initializable {
         }
     }
 
-    /**
-     * Handles the action when the "Return to Form" button is clicked.
-     * Switches the scene back to the credit card application form.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the form cannot be loaded.
-     */
     @FXML
-    private void onReturnToForm(ActionEvent event) throws IOException {
-        LOGGER.info("Returning to Formulario view for application ID: {}",
-                creditCardApplication.getRequestId());
-        try {
-            double limit = Double.parseDouble(txtLimit.getText());
-            creditCardApplication.setCreditLimit(limit);
-        } catch (NumberFormatException e) {
-            LOGGER.warn("Could not parse and save credit limit before returning to form.");
+    private void onReturnToForm(ActionEvent event) {
+        // Save the current credit limit before closing the modal
+        if (creditCardApplication != null) {
+            try {
+                double limit = Double.parseDouble(txtLimit.getText());
+                creditCardApplication.setCreditLimit(limit);
+            } catch (NumberFormatException e) {
+                LOGGER.warn("Could not parse and save credit limit before returning to form: {}", e.getMessage());
+            }
         }
-        SceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
-                "Formulario de Solicitud de Tarjeta");
+
+        // Close the modal window
+        Stage stage = (Stage) txtLimit.getScene().getWindow();
+        stage.close();
     }
 }

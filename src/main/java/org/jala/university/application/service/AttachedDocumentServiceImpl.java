@@ -12,11 +12,13 @@ import org.jala.university.domain.repository.AttachedDocumentRepository;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -25,6 +27,7 @@ import java.util.UUID;
  * Service implementation for managing attached documents.
  * This class handles the business logic for saving, retrieving, and uploading documents.
  */
+@Service
 public final class AttachedDocumentServiceImpl implements AttachedDocumentService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AttachedDocumentServiceImpl.class);
@@ -174,17 +177,21 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
         validateDocument(file, type);
 
         final DocumentFormat format = findFormatFromFileName(file.getName());
+        final LocalDateTime uploadedAt = LocalDateTime.now(); // Capture current time
 
         try {
             final byte[] fileBytes = Files.readAllBytes(file.toPath());
-            final Path filePath = localDocumentStorage.store(clienteId, type, format, file.getName(), fileBytes);
+            final Path filePath = localDocumentStorage
+                    .store(clienteId, type, format, file.getName(), fileBytes, uploadedAt);
 
             final AttachedDocument documentEntity = new AttachedDocument();
             documentEntity.setClienteId(clienteId);
             documentEntity.setDocumentType(type);
             documentEntity.setDocumentFormat(format);
+            documentEntity.setFileName(file.getName()); // Set the file name
             documentEntity.setUrlStorage(filePath.toString());
             documentEntity.setDocumentSize(file.length());
+            documentEntity.setUploadedAt(uploadedAt); // Set the uploadedAt timestamp
 
             final AttachedDocument saved = attachedDocumentRepository.save(documentEntity);
             LOGGER.info("Document uploaded and saved successfully with ID: {}", saved.getDocumentId());
