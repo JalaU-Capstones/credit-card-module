@@ -138,7 +138,6 @@ public final class ServiceFactory {
     public static NotificationGateway getNotificationGateway() {
         if (notificationGateway == null) {
             NotificationSenderStrategy appSender = new AppNotificationSender();
-            List<NotificationSenderStrategy> strategies = Arrays.asList(appSender);
             NotificationSenderStrategy emailSender = new EmailNotificationSender(); // ¡NUEVO!
             NotificationSenderStrategy smsSender = new SmsNotificationSender();
 
