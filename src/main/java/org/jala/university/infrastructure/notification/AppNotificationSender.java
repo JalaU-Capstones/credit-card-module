@@ -16,10 +16,10 @@ public final class AppNotificationSender implements NotificationSenderStrategy {
     @Override
     public void send(ResultCardApplication result, String message) {
         System.out.printf(
-                "--- SIMULATING IN-APP REAL-TIME ALERT ---\n" +
-                "Recipient User ID: %s\n" +
-                "Message: %s\n" +
-                "-----------------------------------------\n",
+                "--- SIMULATING IN-APP REAL-TIME ALERT ---\n"
+                + "Recipient User ID: %s\n"
+                + "Message: %s\n"
+                + "---------------------------------------\n",
                 result.getUserId(),
                 message
         );

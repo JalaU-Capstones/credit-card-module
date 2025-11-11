@@ -11,7 +11,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "result_card_applications")
-public class ResultCardApplication implements BaseEntity<UUID> {
+public final class ResultCardApplication implements BaseEntity<UUID> {
 
     /**
      * The unique identifier for this notification record.
