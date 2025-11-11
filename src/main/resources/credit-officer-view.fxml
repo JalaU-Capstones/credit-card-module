@@ -17,6 +17,8 @@
         <columns>
             <TableColumn fx:id="requestNumberColumn" text="Número de Solicitud" prefWidth="200" />
             <TableColumn fx:id="fullNameColumn" text="Nombre Completo" prefWidth="250" />
+            <TableColumn fx:id="cardKindColumn" text="Tipo de Tarjeta" prefWidth="150" />
+            <TableColumn fx:id="dateColumn" text="Fecha y Hora de Solicitud" prefWidth="200" />
             <TableColumn fx:id="statusColumn" text="Estado" prefWidth="150" />
         </columns>
     </TableView>
