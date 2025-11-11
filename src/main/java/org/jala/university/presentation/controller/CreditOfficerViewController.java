@@ -10,6 +10,8 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.springframework.stereotype.Controller;
+import javafx.beans.property.SimpleStringProperty;
+import java.time.format.DateTimeFormatter;
 
 @Controller
 public final class CreditOfficerViewController {
@@ -19,6 +21,12 @@ public final class CreditOfficerViewController {
 
     @FXML
     private TableColumn<CreditCardApplication, String> fullNameColumn;
+
+    @FXML
+    private TableColumn<CreditCardApplication, String> cardKindColumn;
+
+    @FXML
+    private TableColumn<CreditCardApplication, String> dateColumn;
 
     @FXML
     private TableColumn<CreditCardApplication, String> statusColumn;
@@ -40,6 +48,25 @@ public final class CreditOfficerViewController {
 
     @FXML
     public void initialize() {
+
+        cardKindColumn.setCellValueFactory(cellData ->
+                new SimpleStringProperty(
+                        cellData.getValue().getCardTypeRequested() != null
+                                ? cellData.getValue().getCardTypeRequested().toString()
+                                : "N/A"
+                )
+        );
+
+        dateColumn.setCellValueFactory(cellData ->
+                new SimpleStringProperty(
+                        cellData.getValue().getSubmissionDate() != null
+                                ? cellData.getValue().getSubmissionDate()
+                                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                                : "—"
+                )
+        );
+
+
         fullNameColumn.setCellValueFactory(new PropertyValueFactory<>("fullName"));
         statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
         requestNumberColumn.setCellValueFactory(new PropertyValueFactory<>("requestNumber"));
