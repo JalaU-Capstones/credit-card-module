@@ -5,39 +5,30 @@ import java.time.temporal.ChronoUnit;
 import org.jala.university.domain.entity.AuditLog;
 import org.jala.university.domain.entity.OperationType;
 import org.jala.university.infrastructure.persistence.AuditRepository;
-import org.jala.university.infrastructure.persistence.AuditRepositoryImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 /**
- * Singleton implementation of the {@link AuditService}.
+ * Service implementation for auditing operations within the application.
  * This service handles the registration of audit logs and prevents duplicate entries.
  */
+@Service
 public final class AuditServiceImpl implements AuditService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AuditServiceImpl.class);
     private static final int DUPLICATE_THRESHOLD_SECONDS = 5;
 
-    private static AuditServiceImpl instance;
     private final AuditRepository auditRepository;
 
     /**
-     * Private constructor to enforce the Singleton pattern.
-     */
-    private AuditServiceImpl() {
-        this.auditRepository = new AuditRepositoryImpl();
-    }
-
-    /**
-     * Returns the singleton instance of the {@code AuditServiceImpl}.
+     * Constructs a new {@code AuditServiceImpl} with the given {@link AuditRepository}.
+     * Spring will inject the {@code AuditRepository} instance.
      *
-     * @return The singleton instance.
+     * @param auditRepository The repository for audit log persistence.
      */
-    public static synchronized AuditServiceImpl getInstance() {
-        if (instance == null) {
-            instance = new AuditServiceImpl();
-        }
-        return instance;
+    public AuditServiceImpl(AuditRepository auditRepository) {
+        this.auditRepository = auditRepository;
     }
 
     /**

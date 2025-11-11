@@ -228,14 +228,39 @@
                     </GridPane>
                 </VBox>
 
-                <HBox spacing="10" alignment="CENTER_RIGHT">
-                    <Button text="Controlar Límite de Crédito" onAction="#onCreditLimitControl" styleClass="button-secondary"/>
-                    <Button text="Adjuntar Documentos" onAction="#onAdjuntarDocumentos" styleClass="button-secondary"/>
-                    <Label fx:id="lblTimer" text="Tiempo restante: 15:00" styleClass="label-bold"/>
-                    <Button fx:id="btnGuardar" text="Verificar y Enviar" onAction="#onGuardar" disable="true" styleClass="button-primary"/>
+                <!-- Sección de límite de crédito -->
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Límite de Crédito:"/>
+                    <Label fx:id="creditLimitLabel" text="Pendiente" style="-fx-font-weight: bold;"/>
+                    <Button fx:id="calculateLimitButton" text="Calcular Límite" onAction="#onCalculateCreditLimit"/>
                 </HBox>
 
-                <Label fx:id="lblMensaje" styleClass="label-error"/>
+                <!-- Sección de documentos -->
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="Documentos:"/>
+                    <Label fx:id="documentsStatusLabel" text="Pendiente"/>
+                    <Button fx:id="uploadDocsButton" text="Cargar Documentos" onAction="#onUploadDocuments"/>
+                </HBox>
+
+                <!-- ⭐ NUEVO: Mensaje de advertencia/estado -->
+                <Separator/>
+                <Label fx:id="validationStatusLabel"
+                       text="⚠ Falta: Complete el formulario, valide el límite de crédito y cargue los documentos"
+                       style="-fx-text-fill: #FF6B00; -fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 10;"
+                       wrapText="true"/>
+
+                <!-- Botones de acción -->
+                <HBox spacing="10" alignment="CENTER">
+                    <Label fx:id="lblTimer" text="Tiempo restante: 15:00" styleClass="label-bold"/>
+                    <Button fx:id="verifyAndSubmitButton"
+                            text="Verificar y Enviar"
+                            onAction="#onVerifyAndSubmit"
+                            disable="true"
+                            style="-fx-font-size: 14px; -fx-padding: 10 20;"/>
+                    <Button text="Cancelar"
+                            onAction="#onCancel"
+                            style="-fx-font-size: 14px; -fx-padding: 10 20;"/>
+                </HBox>
             </VBox>
         </content>
     </ScrollPane>
