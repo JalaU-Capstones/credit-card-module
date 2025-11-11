@@ -1,19 +1,11 @@
 package org.jala.university.presentation.state;
 
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class FormularioState {
-    private static FormularioState instance;
     private CreditCardApplication solicitudActual;
-
-    private FormularioState() { }
-
-    public static FormularioState getInstance() {
-        if (instance == null) {
-            instance = new FormularioState();
-        }
-        return instance;
-    }
 
     public CreditCardApplication getSolicitudActual() {
         return solicitudActual;

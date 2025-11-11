@@ -8,9 +8,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAOImpl;
 import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
+import org.springframework.stereotype.Controller;
 
+@Controller
 public final class CreditOfficerViewController {
 
     @FXML
@@ -31,7 +32,11 @@ public final class CreditOfficerViewController {
     @FXML
     private Button rejectButton;
 
-    private final CreditCardApplicationDAO dao = new CreditCardApplicationDAOImpl();
+    private final CreditCardApplicationDAO dao;
+
+    public CreditOfficerViewController(CreditCardApplicationDAO dao) {
+        this.dao = dao;
+    }
 
     @FXML
     public void initialize() {
