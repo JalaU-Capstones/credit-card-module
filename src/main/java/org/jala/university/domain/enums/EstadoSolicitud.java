@@ -1,7 +1,7 @@
 package org.jala.university.domain.enums;
 
 /**
- * HU7 - CA1: Estados posibles de una solicitud
+ * HU7 - CA1: Estados posibles de una solicitud.
  */
 public enum EstadoSolicitud {
     EN_REVISION("En Revisión"),

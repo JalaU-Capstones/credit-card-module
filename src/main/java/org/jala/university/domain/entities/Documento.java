@@ -6,9 +6,9 @@ import org.jala.university.domain.valueobjects.DocumentoId;
 import java.util.Objects;
 
 /**
- * HU7 - CA3: Entidad Documento adjunto
+ * HU7 - CA3: Entidad Documento adjunto.
  */
-public class Documento {
+public final class Documento {
 
     private final DocumentoId id;
     private final TipoDocumento tipo;
@@ -25,16 +25,30 @@ public class Documento {
     }
 
     // Getters
-    public DocumentoId getId() { return id; }
-    public TipoDocumento getTipo() { return tipo; }
-    public String getNombreArchivo() { return nombreArchivo; }
-    public String getRutaArchivo() { return rutaArchivo; }
-    public long getTamanioBytes() { return tamanioBytes; }
+    public DocumentoId getId() {
+        return id;
+    }
+    public TipoDocumento getTipo() {
+        return tipo;
+    }
+    public String getNombreArchivo() {
+        return nombreArchivo;
+    }
+    public String getRutaArchivo() {
+        return rutaArchivo;
+    }
+    public long getTamanioBytes() {
+        return tamanioBytes;
+    }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Documento documento = (Documento) o;
         return Objects.equals(id, documento.id);
     }

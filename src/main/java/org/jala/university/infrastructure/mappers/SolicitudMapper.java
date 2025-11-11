@@ -1,18 +1,26 @@
 package org.jala.university.infrastructure.mappers;
 
-import org.jala.university.application.dto.*;
-import org.jala.university.application.dto.*;
-import org.jala.university.application.dto.*;
+import org.jala.university.application.dto.DatosPersonalesDto;
+import org.jala.university.application.dto.DocumentoDto;
+import org.jala.university.application.dto.EvaluacionDto;
+import org.jala.university.application.dto.InformacionFinancieraDto;
+import org.jala.university.application.dto.InformacionLaboralDto;
+import org.jala.university.application.dto.SolicitudDto;
 import org.jala.university.domain.entities.Documento;
 import org.jala.university.domain.entities.Solicitud;
 
 import java.util.stream.Collectors;
 
 /**
- * Mapper entre entidades de dominio y DTOs
+ * Mapper entre entidades de dominio y DTOs.
  */
-public class SolicitudMapper {
+public final class SolicitudMapper {
 
+    /**
+     * Converts a Solicitud entity to a SolicitudDto.
+     * @param solicitud The Solicitud entity.
+     * @return The SolicitudDto.
+     */
     public SolicitudDto toDto(Solicitud solicitud) {
         SolicitudDto dto = new SolicitudDto();
 

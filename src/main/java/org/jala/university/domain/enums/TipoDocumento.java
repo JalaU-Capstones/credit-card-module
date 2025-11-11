@@ -1,7 +1,7 @@
 package org.jala.university.domain.enums;
 
 /**
- * HU7 - CA3: Tipos de documentos requeridos
+ * HU7 - CA3: Tipos de documentos requeridos.
  */
 public enum TipoDocumento {
     IDENTIFICACION("Identificación", true),
@@ -17,6 +17,11 @@ public enum TipoDocumento {
         this.obligatorio = obligatorio;
     }
 
-    public String getDescripcion() { return descripcion; }
-    public boolean isObligatorio() { return obligatorio; }
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public boolean isObligatorio() {
+        return obligatorio;
+    }
 }

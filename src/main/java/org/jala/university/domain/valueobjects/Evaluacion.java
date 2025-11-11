@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * HU7 - CA7: Value Object para evaluación de solicitud
+ * HU7 - CA7: Value Object para evaluación de solicitud.
  */
 public final class Evaluacion {
 
@@ -22,9 +22,19 @@ public final class Evaluacion {
         this.comentarios = comentarios;
     }
 
-    // Getters
-    public OficialId getOficialId() { return oficialId; }
-    public LocalDateTime getFechaEvaluacion() { return fechaEvaluacion; }
-    public EstadoSolicitud getResultado() { return resultado; }
-    public String getComentarios() { return comentarios; }
+    public OficialId getOficialId() {
+        return oficialId;
+    }
+
+    public LocalDateTime getFechaEvaluacion() {
+        return fechaEvaluacion;
+    }
+
+    public EstadoSolicitud getResultado() {
+        return resultado;
+    }
+
+    public String getComentarios() {
+        return comentarios;
+    }
 }

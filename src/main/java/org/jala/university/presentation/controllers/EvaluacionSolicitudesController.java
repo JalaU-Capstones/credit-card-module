@@ -17,9 +17,9 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * HU7: Controlador principal de JavaFX
+ * HU7: Controlador principal de JavaFX.
  */
-public class EvaluacionSolicitudesController {
+public final class EvaluacionSolicitudesController {
 
     private final EvaluarSolicitudUseCase evaluarSolicitudUseCase;
     private final String oficialActual;
@@ -56,6 +56,13 @@ public class EvaluacionSolicitudesController {
 
     private SolicitudViewModel solicitudSeleccionada;
     private final NumberFormat currencyFormat;
+
+    private static final int DEFAULT_HGAP = 10;
+    private static final int DEFAULT_VGAP = 10;
+    private static final int DIALOG_PADDING_TOP_BOTTOM = 20;
+    private static final int DIALOG_PADDING_RIGHT = 150;
+    private static final int DIALOG_PADDING_LEFT = 10;
+    private static final int TEXT_AREA_PREF_ROW_COUNT = 5;
 
     public EvaluacionSolicitudesController(EvaluarSolicitudUseCase evaluarSolicitudUseCase,
                                            String oficialActual) {
@@ -155,9 +162,9 @@ public class EvaluacionSolicitudesController {
 
         double capacidadPago = solicitud.getCapacidadPago();
         lblCapacidadPago.setText(currencyFormat.format(capacidadPago));
-        lblCapacidadPago.setStyle(capacidadPago > 0 ?
-                "-fx-text-fill: green; -fx-font-weight: bold;" :
-                "-fx-text-fill: red; -fx-font-weight: bold;");
+        lblCapacidadPago.setStyle(capacidadPago > 0
+                ? "-fx-text-fill: green; -fx-font-weight: bold;"
+                : "-fx-text-fill: red; -fx-font-weight: bold;");
 
         lblLimiteMaximo.setText(currencyFormat.format(solicitud.getLimiteCreditoMaximo()));
 
@@ -166,7 +173,9 @@ public class EvaluacionSolicitudesController {
 
     @FXML
     private void handleAprobar() {
-        if (solicitudSeleccionada == null) return;
+        if (solicitudSeleccionada == null) {
+            return;
+        }
 
         Dialog<Double> dialog = crearDialogoLimiteCredito();
         Optional<Double> result = dialog.showAndWait();
@@ -177,16 +186,16 @@ public class EvaluacionSolicitudesController {
     private Dialog<Double> crearDialogoLimiteCredito() {
         Dialog<Double> dialog = new Dialog<>();
         dialog.setTitle("Aprobar Solicitud");
-        dialog.setHeaderText("Ingrese el límite de crédito a asignar\n" +
-                "Límite máximo: " + currencyFormat.format(solicitudSeleccionada.getLimiteCreditoMaximo()));
+        dialog.setHeaderText("Ingrese el límite de crédito a asignar\n"
+                + "Límite máximo: " + currencyFormat.format(solicitudSeleccionada.getLimiteCreditoMaximo()));
 
         ButtonType aprobarBtn = new ButtonType("Aprobar", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(aprobarBtn, ButtonType.CANCEL);
 
         GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(20, 150, 10, 10));
+        grid.setHgap(DEFAULT_HGAP);
+        grid.setVgap(DEFAULT_VGAP);
+        grid.setPadding(new Insets(DIALOG_PADDING_TOP_BOTTOM, DIALOG_PADDING_RIGHT, DEFAULT_VGAP, DIALOG_PADDING_LEFT));
 
         TextField txtLimite = new TextField();
         txtLimite.setPromptText("Ejemplo: 5000.00");
@@ -245,7 +254,9 @@ public class EvaluacionSolicitudesController {
 
     @FXML
     private void handleRechazar() {
-        if (solicitudSeleccionada == null) return;
+        if (solicitudSeleccionada == null) {
+            return;
+        }
 
         Dialog<String> dialog = crearDialogoComentarios();
         Optional<String> result = dialog.showAndWait();
@@ -262,13 +273,13 @@ public class EvaluacionSolicitudesController {
         dialog.getDialogPane().getButtonTypes().addAll(rechazarBtn, ButtonType.CANCEL);
 
         GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(20, 150, 10, 10));
+        grid.setHgap(DEFAULT_HGAP);
+        grid.setVgap(DEFAULT_VGAP);
+        grid.setPadding(new Insets(DIALOG_PADDING_TOP_BOTTOM, DIALOG_PADDING_RIGHT, DEFAULT_VGAP, DIALOG_PADDING_LEFT));
 
         TextArea txtComentarios = new TextArea();
         txtComentarios.setPromptText("Detalle las razones del rechazo...");
-        txtComentarios.setPrefRowCount(5);
+        txtComentarios.setPrefRowCount(TEXT_AREA_PREF_ROW_COUNT);
         txtComentarios.setWrapText(true);
 
         grid.add(new Label("Comentarios (obligatorio):"), 0, 0);

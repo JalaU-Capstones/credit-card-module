@@ -1,7 +1,7 @@
 package org.jala.university.domain.valueobjects;
 
 /**
- * HU7 - CA2: Value Object para información financiera
+ * HU7 - CA2: Value Object para información financiera.
  */
 public final class InformacionFinanciera {
 
@@ -29,7 +29,8 @@ public final class InformacionFinanciera {
     }
 
     /**
-     * HU7 - CA5: Calcular capacidad de pago mensual
+     * HU7 - CA5: Calcular capacidad de pago mensual.
+     * @return La capacidad de pago mensual.
      */
     public double calcularCapacidadPago() {
         double ingresoTotal = ingresoMensual.getAmount() + otrosIngresos.getAmount();
@@ -38,9 +39,19 @@ public final class InformacionFinanciera {
     }
 
     // Getters
-    public Money getIngresoMensual() { return ingresoMensual; }
-    public Money getEgresoMensual() { return egresoMensual; }
-    public Money getOtrosIngresos() { return otrosIngresos; }
-    public boolean isTieneDeudasActuales() { return tieneDeudasActuales; }
-    public Money getMontoDeudasActuales() { return montoDeudasActuales; }
+    public Money getIngresoMensual() {
+        return ingresoMensual;
+    }
+    public Money getEgresoMensual() {
+        return egresoMensual;
+    }
+    public Money getOtrosIngresos() {
+        return otrosIngresos;
+    }
+    public boolean isTieneDeudasActuales() {
+        return tieneDeudasActuales;
+    }
+    public Money getMontoDeudasActuales() {
+        return montoDeudasActuales;
+    }
 }

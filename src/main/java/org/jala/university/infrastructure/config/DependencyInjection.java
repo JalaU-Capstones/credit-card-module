@@ -11,9 +11,9 @@ import org.jala.university.infrastructure.services.EmailNotificationService;
 import org.jala.university.infrastructure.services.SimpleSecurityService;
 
 /**
- * Configuración de inyección de dependencias (Manual)
+ * Configuración de inyección de dependencias (Manual).
  */
-public class DependencyInjection {
+public final class DependencyInjection {
 
     private static DependencyInjection instance;
 

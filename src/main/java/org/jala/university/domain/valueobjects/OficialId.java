@@ -9,12 +9,18 @@ public final class OficialId {
         this.value = Objects.requireNonNull(value, "OficialId no puede ser nulo");
     }
 
-    public String getValue() { return value; }
+    public String getValue() {
+        return value;
+    }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         OficialId oficialId = (OficialId) o;
         return Objects.equals(value, oficialId.value);
     }

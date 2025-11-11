@@ -3,7 +3,7 @@ package org.jala.university.domain.valueobjects;
 import java.util.Objects;
 
 /**
- * Value Object para Dirección completa
+ * Value Object para Dirección completa.
  */
 public final class Direccion {
     private final String calle;
@@ -23,20 +23,32 @@ public final class Direccion {
     }
 
     // Getters
-    public String getCalle() { return calle; }
-    public String getCiudad() { return ciudad; }
-    public String getDepartamento() { return departamento; }
-    public String getPais() { return pais; }
+    public String getCalle() {
+        return calle;
+    }
+    public String getCiudad() {
+        return ciudad;
+    }
+    public String getDepartamento() {
+        return departamento;
+    }
+    public String getPais() {
+        return pais;
+    }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Direccion direccion = (Direccion) o;
-        return Objects.equals(calle, direccion.calle) &&
-                Objects.equals(ciudad, direccion.ciudad) &&
-                Objects.equals(departamento, direccion.departamento) &&
-                Objects.equals(pais, direccion.pais);
+        return Objects.equals(calle, direccion.calle)
+                && Objects.equals(ciudad, direccion.ciudad)
+                && Objects.equals(departamento, direccion.departamento)
+                && Objects.equals(pais, direccion.pais);
     }
 
     @Override

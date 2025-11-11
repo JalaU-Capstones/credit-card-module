@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 import java.util.Objects;
 
 /**
- * Value Object para representar dinero (patrón Money)
+ * Value Object para representar dinero (patrón Money).
  */
 public final class Money implements Comparable<Money> {
 
@@ -48,8 +48,12 @@ public final class Money implements Comparable<Money> {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Money money = (Money) o;
         return Objects.equals(amount, money.amount) && Objects.equals(currency, money.currency);
     }

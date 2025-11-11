@@ -10,9 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * HU7: Implementación en memoria del repositorio de solicitudes
+ * HU7: Implementación en memoria del repositorio de solicitudes.
  */
-public class InMemorySolicitudRepository implements SolicitudRepository {
+public final class InMemorySolicitudRepository implements SolicitudRepository {
 
     private final Map<SolicitudId, Solicitud> database = new ConcurrentHashMap<>();
 

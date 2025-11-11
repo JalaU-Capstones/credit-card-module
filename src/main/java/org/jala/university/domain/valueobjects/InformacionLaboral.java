@@ -4,7 +4,7 @@ import org.jala.university.domain.enums.TipoContrato;
 import java.util.Objects;
 
 /**
- * HU7 - CA2: Value Object para información laboral
+ * HU7 - CA2: Value Object para información laboral.
  */
 public final class InformacionLaboral {
 
@@ -38,9 +38,19 @@ public final class InformacionLaboral {
     }
 
     // Getters
-    public String getEmpresa() { return empresa; }
-    public String getCargo() { return cargo; }
-    public int getAntiguedadMeses() { return antiguedadMeses; }
-    public TipoContrato getTipoContrato() { return tipoContrato; }
-    public String getTelefonoEmpresa() { return telefonoEmpresa; }
+    public String getEmpresa() {
+        return empresa;
+    }
+    public String getCargo() {
+        return cargo;
+    }
+    public int getAntiguedadMeses() {
+        return antiguedadMeses;
+    }
+    public TipoContrato getTipoContrato() {
+        return tipoContrato;
+    }
+    public String getTelefonoEmpresa() {
+        return telefonoEmpresa;
+    }
 }

@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class SolicitudId {
+    private static final int UUID_SUBSTRING_LENGTH = 8;
     private final String value;
 
     public SolicitudId(String value) {
@@ -11,15 +12,21 @@ public final class SolicitudId {
     }
 
     public static SolicitudId generate() {
-        return new SolicitudId("SOL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+        return new SolicitudId("SOL-" + UUID.randomUUID().toString().substring(0, UUID_SUBSTRING_LENGTH).toUpperCase());
     }
 
-    public String getValue() { return value; }
+    public String getValue() {
+        return value;
+    }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         SolicitudId that = (SolicitudId) o;
         return Objects.equals(value, that.value);
     }

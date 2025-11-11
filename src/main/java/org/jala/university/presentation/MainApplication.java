@@ -9,9 +9,14 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
- * Clase principal de JavaFX
+ * Clase principal de JavaFX.
  */
-public class MainApplication extends Application {
+public final class MainApplication extends Application {
+
+    private static final double DEFAULT_WIDTH = 1400;
+    private static final double DEFAULT_HEIGHT = 800;
+    private static final double MIN_WIDTH = 1200;
+    private static final double MIN_HEIGHT = 700;
 
     @Override
     public void start(Stage primaryStage) throws Exception {
@@ -32,7 +37,7 @@ public class MainApplication extends Application {
         Parent root = loader.load();
 
         // Configurar escena
-        Scene scene = new Scene(root, 1400, 800);
+        Scene scene = new Scene(root, DEFAULT_WIDTH, DEFAULT_HEIGHT);
         scene.getStylesheets().add(
                 getClass().getResource("/css/styles.css").toExternalForm()
         );
@@ -40,8 +45,8 @@ public class MainApplication extends Application {
         // Configurar ventana
         primaryStage.setTitle("HU7: Sistema de Evaluación de Solicitudes - Tarjetas de Crédito");
         primaryStage.setScene(scene);
-        primaryStage.setMinWidth(1200);
-        primaryStage.setMinHeight(700);
+        primaryStage.setMinWidth(MIN_WIDTH);
+        primaryStage.setMinHeight(MIN_HEIGHT);
         primaryStage.show();
     }
 

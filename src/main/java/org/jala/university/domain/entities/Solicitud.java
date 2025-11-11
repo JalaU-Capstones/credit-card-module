@@ -4,8 +4,6 @@ import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.domain.exceptions.LimiteCreditoExcedidoException;
 import org.jala.university.domain.exceptions.SolicitudInvalidaException;
 import org.jala.university.domain.valueobjects.*;
-import org.jala.university.domain.valueobjects.*;
-import org.jala.university.domain.valueobjects.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -14,10 +12,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * HU7 - CA1, CA2: Entidad principal de solicitud de tarjeta de crédito
- * Representa el agregado raíz del dominio de evaluación de solicitudes
+ * HU7 - CA1, CA2: Entidad principal de solicitud de tarjeta de crédito.
+ * Representa el agregado raíz del dominio de evaluación de solicitudes.
  */
-public class Solicitud {
+public final class Solicitud {
 
     private final SolicitudId id;
     private final ClienteId clienteId;
@@ -31,12 +29,17 @@ public class Solicitud {
     private final LocalDateTime fechaEnvio;
     private Evaluacion evaluacion;
 
+    private static final double CAPACIDAD_PAGO_FACTOR = 0.30;
+    private static final int MESES_EN_ANIO = 12;
+
     private Solicitud(Builder builder) {
         this.id = Objects.requireNonNull(builder.id, "ID no puede ser nulo");
         this.clienteId = Objects.requireNonNull(builder.clienteId, "ClienteId no puede ser nulo");
         this.datosPersonales = Objects.requireNonNull(builder.datosPersonales, "Datos personales requeridos");
-        this.informacionLaboral = Objects.requireNonNull(builder.informacionLaboral, "Información laboral requerida");
-        this.informacionFinanciera = Objects.requireNonNull(builder.informacionFinanciera, "Información financiera requerida");
+        this.informacionLaboral = Objects.requireNonNull(
+                builder.informacionLaboral, "Información laboral requerida");
+        this.informacionFinanciera = Objects.requireNonNull(
+                builder.informacionFinanciera, "Información financiera requerida");
         this.documentos = new ArrayList<>(builder.documentos);
         this.estado = builder.estado;
         this.limiteCreditoMaximo = calcularLimiteCreditoMaximo();
@@ -44,7 +47,9 @@ public class Solicitud {
     }
 
     /**
-     * HU7 - CA4, CA5: Aprobar solicitud con validación de límite
+     * HU7 - CA4, CA5: Aprobar solicitud con validación de límite.
+     * @param limiteCredito El límite de crédito a aprobar.
+     * @param oficialId El ID del oficial que aprueba.
      */
     public void aprobar(Money limiteCredito, OficialId oficialId) {
         validarEstadoParaEvaluacion();
@@ -61,7 +66,9 @@ public class Solicitud {
     }
 
     /**
-     * HU7 - CA4, CA6: Rechazar solicitud con comentarios
+     * HU7 - CA4, CA6: Rechazar solicitud con comentarios.
+     * @param comentarios Los comentarios de rechazo.
+     * @param oficialId El ID del oficial que rechaza.
      */
     public void rechazar(String comentarios, OficialId oficialId) {
         validarEstadoParaEvaluacion();
@@ -97,11 +104,12 @@ public class Solicitud {
     }
 
     /**
-     * HU7 - CA5: Calcular límite máximo basado en capacidad de pago
+     * HU7 - CA5: Calcular límite máximo basado en capacidad de pago.
+     * @return El límite de crédito máximo calculado.
      */
     private Money calcularLimiteCreditoMaximo() {
         double capacidadPago = informacionFinanciera.calcularCapacidadPago();
-        double limiteAnual = capacidadPago * 0.30 * 12;
+        double limiteAnual = capacidadPago * CAPACIDAD_PAGO_FACTOR * MESES_EN_ANIO;
         return new Money(Math.max(0, limiteAnual));
     }
 
@@ -110,19 +118,41 @@ public class Solicitud {
     }
 
     // Getters
-    public SolicitudId getId() { return id; }
-    public ClienteId getClienteId() { return clienteId; }
-    public DatosPersonales getDatosPersonales() { return datosPersonales; }
-    public InformacionLaboral getInformacionLaboral() { return informacionLaboral; }
-    public InformacionFinanciera getInformacionFinanciera() { return informacionFinanciera; }
-    public List<Documento> getDocumentos() { return Collections.unmodifiableList(documentos); }
-    public EstadoSolicitud getEstado() { return estado; }
-    public Money getLimiteCredito() { return limiteCredito; }
-    public Money getLimiteCreditoMaximo() { return limiteCreditoMaximo; }
-    public LocalDateTime getFechaEnvio() { return fechaEnvio; }
-    public Evaluacion getEvaluacion() { return evaluacion; }
+    public SolicitudId getId() {
+        return id;
+    }
+    public ClienteId getClienteId() {
+        return clienteId;
+    }
+    public DatosPersonales getDatosPersonales() {
+        return datosPersonales;
+    }
+    public InformacionLaboral getInformacionLaboral() {
+        return informacionLaboral;
+    }
+    public InformacionFinanciera getInformacionFinanciera() {
+        return informacionFinanciera;
+    }
+    public List<Documento> getDocumentos() {
+        return Collections.unmodifiableList(documentos);
+    }
+    public EstadoSolicitud getEstado() {
+        return estado;
+    }
+    public Money getLimiteCredito() {
+        return limiteCredito;
+    }
+    public Money getLimiteCreditoMaximo() {
+        return limiteCreditoMaximo;
+    }
+    public LocalDateTime getFechaEnvio() {
+        return fechaEnvio;
+    }
+    public Evaluacion getEvaluacion() {
+        return evaluacion;
+    }
 
-    public static class Builder {
+    public static final class Builder {
         private SolicitudId id;
         private ClienteId clienteId;
         private DatosPersonales datosPersonales;
@@ -179,8 +209,12 @@ public class Solicitud {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Solicitud solicitud = (Solicitud) o;
         return Objects.equals(id, solicitud.id);
     }

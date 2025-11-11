@@ -21,9 +21,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /**
- * HU7: Caso de Uso - Evaluar Solicitud de Tarjeta de Crédito
+ * HU7: Caso de Uso - Evaluar Solicitud de Tarjeta de Crédito.
  */
 public class EvaluarSolicitudUseCase {
+
+    private static final int MAX_RESPONSE_SECONDS = 3;
 
     private final SolicitudRepository solicitudRepository;
     private final SecurityService securityService;
@@ -41,7 +43,9 @@ public class EvaluarSolicitudUseCase {
     }
 
     /**
-     * HU7 - CA1: Obtener lista de solicitudes en revisión
+     * HU7 - CA1: Obtener lista de solicitudes en revisión.
+     * @param oficialId el ID del oficial.
+     * @return una lista de solicitudes en revisión.
      */
     public CompletableFuture<List<SolicitudDto>> obtenerSolicitudesEnRevision(String oficialId) {
         return CompletableFuture.supplyAsync(() -> {
@@ -62,7 +66,9 @@ public class EvaluarSolicitudUseCase {
     }
 
     /**
-     * HU7 - CA4, CA5: Aprobar solicitud
+     * HU7 - CA4, CA5: Aprobar solicitud.
+     * @param request el DTO con la información de la evaluación.
+     * @return la solicitud aprobada.
      */
     public CompletableFuture<SolicitudDto> aprobarSolicitud(EvaluacionRequestDto request) {
         return CompletableFuture.supplyAsync(() -> {
@@ -90,7 +96,9 @@ public class EvaluarSolicitudUseCase {
     }
 
     /**
-     * HU7 - CA4, CA6: Rechazar solicitud
+     * HU7 - CA4, CA6: Rechazar solicitud.
+     * @param request el DTO con la información de la evaluación.
+     * @return la solicitud rechazada.
      */
     public CompletableFuture<SolicitudDto> rechazarSolicitud(EvaluacionRequestDto request) {
         return CompletableFuture.supplyAsync(() -> {
@@ -117,13 +125,14 @@ public class EvaluarSolicitudUseCase {
     }
 
     /**
-     * CA10: Verificar tiempo de respuesta < 3 segundos
+     * CA10: Verificar tiempo de respuesta < 3 segundos.
+     * @param inicio el instante de inicio.
      */
     private void verificarTiempoRespuesta(Instant inicio) {
         Duration duracion = Duration.between(inicio, Instant.now());
-        if (duracion.getSeconds() > 3) {
-            System.err.println("⚠️ ADVERTENCIA: Tiempo de respuesta excedió 3 segundos: " +
-                    duracion.getSeconds() + "s");
+        if (duracion.getSeconds() > MAX_RESPONSE_SECONDS) {
+            System.err.println("⚠️ ADVERTENCIA: Tiempo de respuesta excedió 3 segundos: "
+                    + duracion.getSeconds() + "s");
         }
     }
 }

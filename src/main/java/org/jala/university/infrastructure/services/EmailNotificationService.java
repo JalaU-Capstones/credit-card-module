@@ -4,9 +4,9 @@ import org.jala.university.application.services.NotificationService;
 import org.jala.university.domain.entities.Solicitud;
 
 /**
- * HU7 - CA8: Implementación del servicio de notificaciones
+ * HU7 - CA8: Implementación del servicio de notificaciones.
  */
-public class EmailNotificationService implements NotificationService {
+public final class EmailNotificationService implements NotificationService {
 
     @Override
     public void notificarAprobacion(Solicitud solicitud) {

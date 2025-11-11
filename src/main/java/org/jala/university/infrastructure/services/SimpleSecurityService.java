@@ -6,9 +6,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * HU7 - CA9: Implementación simple del servicio de seguridad
+ * HU7 - CA9: Implementación simple del servicio de seguridad.
  */
-public class SimpleSecurityService implements SecurityService {
+public final class SimpleSecurityService implements SecurityService {
 
     private final Set<String> oficialesAutorizados = new HashSet<>();
     private String oficialActual;
