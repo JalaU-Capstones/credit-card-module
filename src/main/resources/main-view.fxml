@@ -18,4 +18,8 @@
         <Button onAction="#onCardApplication" text="Solicitar tarjeta" styleClass="button-primary" />
         <Label fx:id="messageLabel" text="" />
     </children>
+    <children>
+        <Button onAction="#onSendAppNotification" text="Notificacion app" styleClass="button-primary" />
+        <Label fx:id="messageLabel" text="" />
+    </children>
 </VBox>

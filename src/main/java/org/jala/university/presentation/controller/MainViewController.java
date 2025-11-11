@@ -59,5 +59,4 @@ public final class MainViewController extends BaseController {
         SceneSwitcher.switchScene(event, CreditCardView.CREDIT_LIMIT_CONTROL.getView().getFileName(),
                 "Control de Límite de Crédito");
     }
-
 }

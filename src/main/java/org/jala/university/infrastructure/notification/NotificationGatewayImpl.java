@@ -1,52 +1,54 @@
 package org.jala.university.infrastructure.notification;
 
 import org.jala.university.domain.entity.ResultCardApplication;
-import org.jala.university.domain.entity.StatusResultCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 
 import java.util.List;
+
 /**
- * Implements the {@link NotificationGateway} port, delegating the actual
- * sending of notifications to multiple {@link NotificationSenderStrategy} instances.
+ * Implements the {@link NotificationGateway} port from the domain layer.
+ * This class acts as a dispatcher, delegating the actual sending of notifications
+ * to a list of configured sender strategies (e.g., for SMS, Email, In-App).
  */
 public final class NotificationGatewayImpl implements NotificationGateway {
     private final List<NotificationSenderStrategy> senders;
 
     /**
-     * Creates an instance of {@code NotificationGatewayImpl} with the provided
-     * list of notification senders.
+     * Creates an instance of {@code NotificationGatewayImpl}.
      *
-     * @param senders the list of available {@link NotificationSenderStrategy} implementations
-     *                   (e.g., Email, SMS, In-App)
+     * @param senders A list of available {@link NotificationSenderStrategy} implementations.
+     *                This allows the gateway to send notifications through multiple channels.
      */
     public NotificationGatewayImpl(List<NotificationSenderStrategy> senders) {
         this.senders = senders;
     }
+
     /**
-     * Builds a clear, readable message describing the result of the client's
-     * card application.
+     * Builds a clear, human-readable message describing the result of the client's card application.
      *
-     * @param result the {@link ResultCardApplication} containing all relevant data
-     * @return the formatted message ready to be sent
+     * @param result The {@link ResultCardApplication} containing all relevant data.
+     * @return The formatted message string ready to be sent.
      */
     @Override
     public String generateMessage(ResultCardApplication result) {
-        String statusText = result.getStatus() == StatusResultCardApplication.APROBADA
-                ? "APROBADA" : "RECHAZADA";
+        // Use the enum's name directly, which will be "APROBADA" or "RECHAZADA".
+        String statusText = result.getStatus().name();
         return String.format(
-                "Estimado/a %s (%s), su solicitud #%s para la tarjeta %s ha sido %s.",
+                "Estimado/a %s (identificación: %s), su solicitud de tarjeta %s con número de solicitud #%s ha sido %s.",
                 result.getNombre(),
                 result.getIdentificacion(),
+                result.getCardType().toString(), // Assuming CardType has a nice toString()
                 result.getRequestNumber(),
-                result.getCardType(),
                 statusText
         );
     }
+
     /**
-     * Sends the generated message through all configured communication channels.
+     * Sends the generated message through all configured communication channels by iterating
+     * through the list of sender strategies.
      *
-     * @param result the {@link ResultCardApplication} containing routing details
-     * @param message the message content to be delivered
+     * @param result  The {@link ResultCardApplication} containing routing details (like userId).
+     * @param message The message content to be delivered.
      */
     @Override
     public void sendNotification(ResultCardApplication result, String message) {
