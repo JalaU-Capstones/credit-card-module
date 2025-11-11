@@ -134,7 +134,7 @@ public final class ServiceFactory {
      * Provides a singleton instance of the {@link NotificationGateway}.
      * @return A singleton instance of the gateway.
      */
-    private static NotificationGateway getNotificationGateway() {
+    public static NotificationGateway getNotificationGateway() {
         if (notificationGateway == null) {
             NotificationSenderStrategy appSender = new AppNotificationSender();
             List<NotificationSenderStrategy> strategies = Arrays.asList(appSender);
@@ -150,11 +150,8 @@ public final class ServiceFactory {
      */
     public static NotificationService getNotificationService() {
         if (notificationService == null) {
-            // Assemble all dependencies
             NotificationGateway gateway = getNotificationGateway();
             ResultCardApplicationRepository repository = getResultCardApplicationRepository();
-
-            // Create the service implementation
             notificationService = new NotificationServiceImpl(gateway, repository);
         }
         return notificationService;

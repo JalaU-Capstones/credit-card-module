@@ -10,18 +10,21 @@ import org.jala.university.domain.entity.StatusResultCardApplication;
 
 import java.util.UUID;
 
-public class AppNotificationController {
+/**
+ * Controller to trigger the sending of a notification.
+ * This acts as a test utility or an interface for an admin/credit officer.
+ */
+public class SendNotificationController {
     private final NotificationService notificationService;
 
-    public AppNotificationController() {
-
+    public SendNotificationController() {
         this.notificationService = ServiceFactory.getNotificationService();
     }
 
     @FXML
     private void onSendAppNotification() {
         ResultCardApplication result = new ResultCardApplication(
-                UUID.randomUUID(),
+                UUID.fromString("a1b2c3d4-e5f6-7890-1234-567890abcdef"), // Use a consistent test UUID
                 "Pablo Martinez",
                 "102345678",
                 "REQ-006-0088",

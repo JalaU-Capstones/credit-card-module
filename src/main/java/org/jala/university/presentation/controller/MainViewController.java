@@ -59,4 +59,16 @@ public final class MainViewController extends BaseController {
         SceneSwitcher.switchScene(event, CreditCardView.CREDIT_LIMIT_CONTROL.getView().getFileName(),
                 "Control de Límite de Crédito");
     }
+
+    /**
+     * Handles the action when the "Inbox" button is clicked.
+     * Switches the scene to the notification inbox view.
+     *
+     * @param event The {@link ActionEvent} triggered by the button click.
+     * @throws IOException If the FXML file for the inbox view cannot be loaded.
+     */
+    @FXML
+    private void onShowInbox(ActionEvent event) throws IOException {
+        SceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
+    }
 }
