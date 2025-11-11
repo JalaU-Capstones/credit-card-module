@@ -12,7 +12,8 @@ import java.util.UUID;
 public interface NotificationService {
     /**
      * Send a new notification.
-     * This method is responsible for the process of persisting and sending a notification about a card application result.
+     * This method is responsible for the process of persisting
+     * the notification data and sending a notification about a card application result.
      *
      * @param result The data object containing all necessary details for the notification.
      */
