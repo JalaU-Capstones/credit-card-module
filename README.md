@@ -61,18 +61,26 @@ Para poner en marcha el **Módulo de Gestión de Solicitudes de Tarjeta de Créd
 
 1.  **Clonar el Repositorio:**
     ```bash
-    git clone <URL_DEL_REPOSITORIO>
+    git clone https://gitlab.com/jala-university1/cohort-5/ES.CSSD-125.GA.T2.25.M2/SD/capstone/credit-card/credit-card-module.git
     cd credit-card-module
     ```
+    
+2. **Crear base de datos**
+    ```bash
+    docker run -d -p 3306:3306 --name mysql-db \
+                    -e MYSQL_ROOT_PASSWORD=PASSWORD \
+                    --mount src=mysql-db-data,dst=/var/lib/mysql \
+                    mysql
+    ```
 
-2.  **Compilar el Proyecto:**
+3. **Compilar el Proyecto:**
     Navegue a la raíz del proyecto y compile utilizando Maven:
     ```bash
     mvn clean install -U
     ```
     Este comando descargará las dependencias, compilará el código y ejecutará las pruebas.
 
-3.  **Ejecutar la Aplicación (JavaFX):**
+4. **Ejecutar la Aplicación (JavaFX):**
     Para iniciar la interfaz de usuario de JavaFX:
     ```bash
     mvn javafx:run
