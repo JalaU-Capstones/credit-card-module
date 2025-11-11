@@ -1,34 +1,71 @@
 package org.jala.university.domain.entity;
 
+import jakarta.persistence.*;
+import org.jala.university.commons.domain.entity.BaseEntity;
+
 import java.util.UUID;
 
 /**
- * Represents the essential data (payload) required to generate and send
- * the notification about the credit officer's decision (Approval or Rejection).
+ * Represents the recorded result of a credit card application decision.
+ * This entity is designed to be persisted in the database to maintain a history of all notifications sent.
  */
-public final class ResultCardApplication {
-
-    private final UUID userId;
-    private final String nombre;
-    private final String identificacion;
-    private final String requestNumber;
-    private final CardType cardType;
-    private final StatusResultCardApplication status;
+@Entity
+@Table(name = "result_card_applications")
+public class ResultCardApplication implements BaseEntity<UUID> {
 
     /**
-     * Constructs an immutable ResultCardApplication object.
-     *
-     * @param userId The unique identifier of the user who submitted the request.
-     * @param nombre The full name of the applicant.
-     * @param identificacion The identification number of the applicant.
-     * @param requestNumber The unique tracking number of the card application.
-     * @param cardType The type of card requested (Credit or Debit).
-     * @param status The final result of the application (APROBADA or RECHAZADA).
+     * The unique identifier for this notification record.
      */
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    @Column(name = "notification_id")
+    private UUID notificationId;
 
+    /**
+     * The unique identifier of the user who submitted the application.
+     */
+    private UUID userId;
+
+    /**
+     * The full name of the applicant.
+     */
+    private String nombre;
+
+    /**
+     * The identification number (e.g., DNI, Passport) of the applicant.
+     */
+    private String identificacion;
+
+    /**
+     * The unique tracking number of the original card application.
+     */
+    private String requestNumber;
+
+    /**
+     * The type of card that was requested (e.g., CREDIT, DEBIT).
+     */
+    @Enumerated(EnumType.STRING)
+    private CardType cardType;
+
+    /**
+     * The final status of the application (e.g., APROBADA, RECHAZADA).
+     */
+    @Enumerated(EnumType.STRING)
+    private StatusResultCardApplication status;
+
+    /**
+     * Constructs a new ResultCardApplication.
+     *
+     * @param userId         The unique identifier of the user.
+     * @param nombre         The full name of the applicant.
+     * @param identificacion The identification number of the applicant.
+     * @param requestNumber  The unique tracking number of the application.
+     * @param cardType       The type of card requested.
+     * @param status         The final result of the application.
+     */
     public ResultCardApplication(UUID userId, String nombre, String identificacion,
-            String requestNumber, CardType cardType,
-            StatusResultCardApplication status) {
+                                 String requestNumber, CardType cardType,
+                                 StatusResultCardApplication status) {
         this.userId = userId;
         this.nombre = nombre;
         this.identificacion = identificacion;
@@ -36,45 +73,64 @@ public final class ResultCardApplication {
         this.cardType = cardType;
         this.status = status;
     }
-    /**
-     * Gets the unique identifier of the user (used for routing/security).
-     * @return The user's UUID.
-     */
+
+    public UUID getNotificationId() {
+        return notificationId;
+    }
+
+    public void setNotificationId(UUID notificationId) {
+        this.notificationId = notificationId;
+    }
+
     public UUID getUserId() {
-        return userId; }
+        return userId;
+    }
 
-    /**
-     * Gets the full name of the applicant.
-     * @return The client's full name.
-     */
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
     public String getNombre() {
-        return nombre; }
+        return nombre;
+    }
 
-    /**
-     * Gets the identification number of the applicant.
-     * @return The client's identification document number.
-     */
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
     public String getIdentificacion() {
-        return identificacion; }
+        return identificacion;
+    }
 
-    /**
-     * Gets the unique tracking number of the application.
-     * @return The application request number.
-     */
+    public void setIdentificacion(String identificacion) {
+        this.identificacion = identificacion;
+    }
+
     public String getRequestNumber() {
-        return requestNumber; }
+        return requestNumber;
+    }
 
-    /**
-     * Gets the type of card requested (e.g., Credit, Debit).
-     * @return The CardType enum value.
-     */
+    public void setRequestNumber(String requestNumber) {
+        this.requestNumber = requestNumber;
+    }
+
     public CardType getCardType() {
-        return cardType; }
+        return cardType;
+    }
 
-    /**
-     * Gets the final decision status of the application.
-     * @return The StatusResultCardApplication enum value.
-     */
+    public void setCardType(CardType cardType) {
+        this.cardType = cardType;
+    }
+
     public StatusResultCardApplication getStatus() {
-        return status; }
+        return status;
+    }
+
+    public void setStatus(StatusResultCardApplication status) {
+        this.status = status;
+    }
+    @Override
+    public UUID getId() {
+        return notificationId;
+    }
 }
