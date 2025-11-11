@@ -34,7 +34,7 @@ public final class NotificationGatewayImpl implements NotificationGateway {
         // Use the enum's name directly, which will be "APROBADA" or "RECHAZADA".
         String statusText = result.getStatus().name();
         return String.format(
-                "Estimado/a %s (identificación: %s), su solicitud de tarjeta %s con número de solicitud #%s ha sido %s.",
+                "Estimado/a %s (id: %s), su solicitud de tarjeta %s con número de solicitud #%s ha sido %s.",
                 result.getNombre(),
                 result.getIdentificacion(),
                 result.getCardType().toString(), // Assuming CardType has a nice toString()

@@ -7,10 +7,12 @@ import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
+import org.jala.university.domain.repository.ResultCardApplicationRepository;
 import org.jala.university.infrastructure.notification.AppNotificationSender;
 import org.jala.university.infrastructure.notification.NotificationGatewayImpl;
 import org.jala.university.infrastructure.notification.NotificationSenderStrategy;
 import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
+import org.jala.university.infrastructure.persistence.ResultCardApplicationRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 
 import java.util.Arrays;
@@ -31,6 +33,7 @@ public final class ServiceFactory {
     private static CreditCardService creditCardService;
     private static NotificationGateway notificationGateway;
     private static NotificationService notificationService;
+    private static ResultCardApplicationRepository resultCardApplicationRepository;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -107,7 +110,6 @@ public final class ServiceFactory {
 
     /**
      * Provides a singleton instance of {@link CreditCardService}.
-     *
      * @return A singleton instance of {@link CreditCardService}.
      */
     public static CreditCardService getCreditCardService() {
@@ -116,36 +118,44 @@ public final class ServiceFactory {
         }
         return creditCardService;
     }
+
+    /**
+     * Provides a singleton instance of the {@link ResultCardApplicationRepository}.
+     * @return A singleton instance of the repository.
+     */
+    private static ResultCardApplicationRepository getResultCardApplicationRepository() {
+        if (resultCardApplicationRepository == null) {
+            resultCardApplicationRepository = new ResultCardApplicationRepositoryImpl(getEntityManager());
+        }
+        return resultCardApplicationRepository;
+    }
+
     /**
      * Provides a singleton instance of the {@link NotificationGateway}.
-     * Initializes and assembles the Infrastructure components if they are not already set.
-     *
-     * implements the Strategy Pattern: it creates all concrete
-     * {@link NotificationSenderStrategy} instances (App, Email, SMS) and injects them
-     * into the {@code NotificationGatewayImpl}, which acts as the Strategy Context.
-     *
-     * @return A singleton instance of the assembled {@link NotificationGateway} port.
+     * @return A singleton instance of the gateway.
      */
     private static NotificationGateway getNotificationGateway() {
         if (notificationGateway == null) {
-
             NotificationSenderStrategy appSender = new AppNotificationSender();
-
-            List<NotificationSenderStrategy> strategies = Arrays.asList(
-                    appSender
-            );
+            List<NotificationSenderStrategy> strategies = Arrays.asList(appSender);
             notificationGateway = new NotificationGatewayImpl(strategies);
         }
         return notificationGateway;
     }
+
     /**
      * Provides a singleton instance of {@link NotificationService}.
-     *
+     * This method assembles the service and all its dependencies.
      * @return the singleton instance of NotificationService
      */
     public static NotificationService getNotificationService() {
         if (notificationService == null) {
-            notificationService = new NotificationServiceImpl(getNotificationGateway());
+            // Assemble all dependencies
+            NotificationGateway gateway = getNotificationGateway();
+            ResultCardApplicationRepository repository = getResultCardApplicationRepository();
+
+            // Create the service implementation
+            notificationService = new NotificationServiceImpl(gateway, repository);
         }
         return notificationService;
     }

@@ -20,7 +20,8 @@ public final class NotificationServiceImpl implements NotificationService {
      * @param notificationGateway The gateway responsible for sending the notification (e.g., SMS, email).
      * @param resultRepository    The repository responsible for saving the notification record to the database.
      */
-    public NotificationServiceImpl(NotificationGateway notificationGateway, ResultCardApplicationRepository resultRepository) {
+    public NotificationServiceImpl(NotificationGateway notificationGateway,
+                                   ResultCardApplicationRepository resultRepository) {
         this.notificationGateway = notificationGateway;
         this.resultRepository = resultRepository;
     }
