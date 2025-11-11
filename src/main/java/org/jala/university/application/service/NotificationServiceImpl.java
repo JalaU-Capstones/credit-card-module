@@ -4,6 +4,9 @@ import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
 
+import java.util.List;
+import java.util.UUID;
+
 /**
  * Implements the {@link NotificationService} interface. This service orchestrates the two main actions
  * for a card application result: persisting the result on database,
@@ -37,5 +40,16 @@ public final class NotificationServiceImpl implements NotificationService {
         resultRepository.save(result);
         String message = notificationGateway.generateMessage(result);
         notificationGateway.sendNotification(result, message);
+    }
+
+    /**
+     * Retrieves all notification records for a specific user by calling the repository.
+     *
+     * @param userId The unique identifier of the user.
+     * @return A list of {@link ResultCardApplication} records.
+     */
+    @Override
+    public List<ResultCardApplication> findNotificationsByUserId(UUID userId) {
+        return resultRepository.findByUserId(userId);
     }
 }
