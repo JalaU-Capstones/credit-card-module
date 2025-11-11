@@ -1,0 +1,30 @@
+package org.jala.university.application.service;
+
+import org.jala.university.domain.entity.ResultCardApplication;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Defines the contract for managing the notification process related to {@link ResultCardApplication} decisions.
+ * This service provides methods for both sending new notifications and retrieving existing ones.
+ */
+public interface NotificationService {
+    /**
+     * Send a new notification.
+     * This method is responsible for the process of persisting
+     * the notification data and sending a notification about a card application result.
+     *
+     * @param result The data object containing all necessary details for the notification.
+     */
+    void notifyCardApplicationDecision(ResultCardApplication result);
+
+    /**
+     * Retrieve a user's notification history.
+     * Fetches all notification records for a specific user from the database.
+     *
+     * @param userId The unique identifier of the user whose notifications are to be retrieved.
+     * @return A list of {@link ResultCardApplication} records, which represents the user's inbox.
+     */
+    List<ResultCardApplication> findNotificationsByUserId(UUID userId);
+}
