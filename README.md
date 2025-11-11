@@ -65,12 +65,15 @@ Para poner en marcha el **Módulo de Gestión de Solicitudes de Tarjeta de Créd
     cd credit-card-module
     ```
     
-2. **Crear base de datos**
+2. **Crear base de datos en docker:**
     ```bash
-    docker run -d -p 3306:3306 --name mysql-db \
-                    -e MYSQL_ROOT_PASSWORD=PASSWORD \
-                    --mount src=mysql-db-data,dst=/var/lib/mysql \
-                    mysql
+    docker run -d -p 3307:3306 --name mysql-db \
+    -e MYSQL_ROOT_PASSWORD=PASSWORD \
+    -e MYSQL_DATABASE=bank_system \
+    -e MYSQL_USER=admin \
+    -e MYSQL_PASSWORD=PASSWORD \
+    --mount src=mysql-db-data,dst=/var/lib/mysql \
+    mysql
     ```
 
 3. **Compilar el Proyecto:**
