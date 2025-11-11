@@ -94,4 +94,4 @@ logs/
 *.fxbuild
 
 /src/main/resources/META-INF/persistence.xml
-*.properties
+**/application.properties
