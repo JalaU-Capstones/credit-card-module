@@ -8,9 +8,7 @@ import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
-import org.jala.university.infrastructure.notification.AppNotificationSender;
-import org.jala.university.infrastructure.notification.NotificationGatewayImpl;
-import org.jala.university.infrastructure.notification.NotificationSenderStrategy;
+import org.jala.university.infrastructure.notification.*;
 import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
 import org.jala.university.infrastructure.persistence.ResultCardApplicationRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
@@ -137,7 +135,13 @@ public final class ServiceFactory {
     public static NotificationGateway getNotificationGateway() {
         if (notificationGateway == null) {
             NotificationSenderStrategy appSender = new AppNotificationSender();
-            List<NotificationSenderStrategy> strategies = Arrays.asList(appSender);
+            NotificationSenderStrategy emailSender = new EmailNotificationSender(); // ¡NUEVO!
+            NotificationSenderStrategy smsSender = new SmsNotificationSender();
+
+            List<NotificationSenderStrategy> strategies = Arrays.asList(
+                    appSender,
+                    emailSender,
+                    smsSender);
             notificationGateway = new NotificationGatewayImpl(strategies);
         }
         return notificationGateway;
