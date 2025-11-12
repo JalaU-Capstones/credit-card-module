@@ -16,3 +16,4 @@ spring.datasource.hikari.connection-timeout=20000
 
 # Spring Boot settings
 spring.main.banner-mode=off
+
