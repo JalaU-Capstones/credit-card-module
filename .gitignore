@@ -95,3 +95,4 @@ logs/
 
 ++/persistence.xml
 **/application.properties
+**/AGENTS.md
