@@ -2,6 +2,7 @@ package org.jala.university.infrastructure.notification;
 
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
@@ -10,6 +11,7 @@ import java.util.List;
  * This class acts as a dispatcher, delegating the actual sending of notifications
  * to a list of configured sender strategies (e.g., for SMS, Email, In-App).
  */
+@Component
 public final class NotificationGatewayImpl implements NotificationGateway {
     private final List<NotificationSenderStrategy> senders;
 

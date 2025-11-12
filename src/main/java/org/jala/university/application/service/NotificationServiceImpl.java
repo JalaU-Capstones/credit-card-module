@@ -3,6 +3,7 @@ package org.jala.university.application.service;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
@@ -12,7 +13,8 @@ import java.util.UUID;
  * for a card application result: persisting the result on database,
  * uses the {@link NotificationGateway} to delegate message generation and sending.
  */
-public final class NotificationServiceImpl implements NotificationService {
+@Service
+public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationGateway notificationGateway;
     private final ResultCardApplicationRepository resultRepository;

@@ -37,7 +37,11 @@ public enum CreditCardView {
     /**
      * Represents the user's notification inbox view.
      */
-    INBOX("/inbox-view.fxml");
+    INBOX("/inbox-view.fxml"),
+    /**
+     * Represents the Official Credit view.
+     */
+    OFFICIALCREDIT("/credit-officer-view.fxml");
 
     /**
      * The {@link View} object associated with this enum constant,

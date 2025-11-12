@@ -22,6 +22,12 @@ public final class MainViewController extends BaseController {
     private final SceneSwitcher sceneSwitcher;
     private final FormularioState formularioState; // Inject FormularioState
 
+    /**
+     * Constructs the main view controller.
+     *
+     * @param sceneSwitcher   The utility for switching scenes.
+     * @param formularioState The state of the form.
+     */
     public MainViewController(SceneSwitcher sceneSwitcher, FormularioState formularioState) {
         this.sceneSwitcher = sceneSwitcher;
         this.formularioState = formularioState; // Initialize FormularioState
@@ -44,7 +50,7 @@ public final class MainViewController extends BaseController {
 
     @FXML
     private void onOfficialCreditAccess(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene(event, CreditCardView.CREDIT_OFFICER.getView().getFileName(),
+        sceneSwitcher.switchScene(event, CreditCardView.OFFICIALCREDIT.getView().getFileName(),
                 "Vista del Oficial de Crédito");
     }
 
@@ -57,6 +63,6 @@ public final class MainViewController extends BaseController {
      */
     @FXML
     private void onShowInbox(ActionEvent event) throws IOException {
-        SceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
+        sceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
     }
 }

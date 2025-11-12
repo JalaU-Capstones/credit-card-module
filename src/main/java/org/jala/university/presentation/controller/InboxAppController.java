@@ -5,12 +5,13 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
-import org.jala.university.ServiceFactory;
 import org.jala.university.application.service.NotificationService;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.util.SceneSwitcher;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
 import java.util.List;
@@ -21,21 +22,29 @@ import java.util.stream.Collectors;
  * Controller for the user's notification inbox view.
  * This class is responsible for fetching and displaying a user's notification history.
  */
+@Controller
 public class InboxAppController {
 
-    // This will be the list view in our FXML file to display the notifications.
     @FXML
     private ListView<String> notificationListView;
 
     private final NotificationService notificationService;
     private final NotificationGateway notificationGateway;
+    private final SceneSwitcher sceneSwitcher;
 
     /**
-     * Constructor: Initializes the controller and gets the required services from the Servicefactory.
+     * Initializes the inbox controller.
+     *
+     * @param notificationService service used for managing user notifications.
+     * @param notificationGateway gateway to send notifications.
+     * @param sceneSwitcher       utility for switching JavaFX scenes.
      */
-    public InboxAppController() {
-        this.notificationService = ServiceFactory.getNotificationService();
-        this.notificationGateway = ServiceFactory.getNotificationGateway();
+    @Autowired
+    public InboxAppController(NotificationService notificationService,
+                              NotificationGateway notificationGateway, SceneSwitcher sceneSwitcher) {
+        this.notificationService = notificationService;
+        this.notificationGateway = notificationGateway;
+        this.sceneSwitcher = sceneSwitcher;
     }
 
     /**
@@ -78,6 +87,6 @@ public class InboxAppController {
      */
     @FXML
     private void onBackToMain(ActionEvent event) throws IOException {
-        SceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(), "Menú Principal");
+        sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(), "Menú Principal");
     }
 }

@@ -21,10 +21,26 @@ public final class SceneSwitcher {
     private final Map<String, Scene> sceneCache = new HashMap<>();
     private final Map<String, Object> controllerCache = new HashMap<>();
 
+    /**
+     * Constructs a SceneSwitcher.
+     *
+     * @param springFXMLLoader The loader for FXML files with Spring integration.
+     */
     public SceneSwitcher(SpringFXMLLoader springFXMLLoader) {
         this.springFXMLLoader = springFXMLLoader;
     }
 
+    /**
+     * Switches the scene.
+     *
+     * @param event                  The event that triggered the scene switch.
+     * @param fxmlPath               The path to the FXML file.
+     * @param title                  The title of the new scene.
+     * @param controllerConfigurator A consumer to configure the controller.
+     * @param <T>                    The type of the controller.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
+    @SuppressWarnings("unchecked")
     public <T> void switchScene(ActionEvent event, String fxmlPath, String title,
                                 Consumer<T> controllerConfigurator) throws IOException {
         Scene scene = sceneCache.get(fxmlPath);
@@ -66,10 +82,30 @@ public final class SceneSwitcher {
         stage.show();
     }
 
+    /**
+     * Switches the scene.
+     *
+     * @param event    The event that triggered the scene switch.
+     * @param fxmlPath The path to the FXML file.
+     * @param title    The title of the new scene.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
     public void switchScene(ActionEvent event, String fxmlPath, String title) throws IOException {
         switchScene(event, fxmlPath, title, null);
     }
 
+    /**
+     * Opens a modal and runs a callback on close.
+     *
+     * @param event                  The event that triggered the modal opening.
+     * @param fxmlPath               The path to the FXML file.
+     * @param title                  The title of the modal.
+     * @param controllerConfigurator A consumer to configure the controller.
+     * @param onCloseCallback        A runnable to execute when the modal is closed.
+     * @param <T>                    The type of the controller.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
+    @SuppressWarnings("unchecked")
     public <T> void openModalAndRunCallback(ActionEvent event, String fxmlPath, String title,
                                             Consumer<T> controllerConfigurator,
                                             Runnable onCloseCallback) throws IOException {

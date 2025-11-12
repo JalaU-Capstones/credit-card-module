@@ -7,4 +7,8 @@
               files="AppConfig.java"/>
     <suppress checks="DesignForExtension"
               files="AppConfig.java"/>
+    <suppress checks="FinalClass"
+              files="CreditCardModuleApplication.java"/>
+    <suppress checks="HideUtilityClassConstructor"
+              files="CreditCardModuleApplication.java"/>
 </suppressions>

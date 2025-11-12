@@ -13,6 +13,7 @@ import org.jala.university.infrastructure.notification.NotificationGatewayImpl;
 import org.jala.university.infrastructure.notification.NotificationSenderStrategy;
 import org.jala.university.infrastructure.notification.*;
 import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
+import org.jala.university.infrastructure.persistence.AuditRepositoryImpl;
 import org.jala.university.infrastructure.persistence.ResultCardApplicationRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.jala.university.infrastructure.storage.FileSystemDocumentStorageService; // Import the new service
@@ -36,6 +37,7 @@ public final class ServiceFactory {
     private static NotificationGateway notificationGateway;
     private static NotificationService notificationService;
     private static ResultCardApplicationRepository resultCardApplicationRepository;
+    private static CreditCardService.DocumentStorageService documentStorageService;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
