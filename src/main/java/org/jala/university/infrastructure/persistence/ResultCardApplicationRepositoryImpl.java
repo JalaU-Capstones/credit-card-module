@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import org.jala.university.commons.infrastructure.persistance.CrudRepository;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +14,8 @@ import java.util.UUID;
  * This class extends the common {@link CrudRepository} to inherit basic CRUD functionality
  * and provides specific query methods for the ResultCardApplication entity.
  */
-public final class ResultCardApplicationRepositoryImpl
+@Repository
+public class ResultCardApplicationRepositoryImpl
         extends CrudRepository<ResultCardApplication, UUID>
         implements ResultCardApplicationRepository {
 

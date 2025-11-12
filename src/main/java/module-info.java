@@ -46,6 +46,8 @@ module org.example.hu5default {
     opens org.jala.university.infrastructure.persistence.storage to spring.beans, spring.context, spring.core;
     // Open the new storage package for FileSystemDocumentStorageService
     opens org.jala.university.infrastructure.storage to spring.beans, spring.context, spring.core;
+    // Open the notification package for Spring to access AppNotificationSender
+    opens org.jala.university.infrastructure.notification to spring.beans, spring.context, spring.core;
 
 
     // Open domain entities to Hibernate for reflection-based persistence mapping.
