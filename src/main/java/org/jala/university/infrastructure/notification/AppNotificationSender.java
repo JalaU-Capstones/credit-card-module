@@ -1,7 +1,9 @@
 package org.jala.university.infrastructure.notification;
 
 import org.jala.university.domain.entity.ResultCardApplication;
+import org.springframework.stereotype.Component;
 
+@Component
 public final class AppNotificationSender implements NotificationSenderStrategy {
 
     /**
