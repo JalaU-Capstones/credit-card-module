@@ -45,30 +45,32 @@ public final class SolicitudViewModel {
         this.id = new SimpleStringProperty(dto.getId());
         this.nombreCliente = new SimpleStringProperty(dto.getNombreCliente());
         this.estado = new SimpleStringProperty(dto.getEstado());
-        this.fechaEnvioFormateada = new SimpleStringProperty(dto.getFechaEnvio().format(formatter));
+        this.fechaEnvioFormateada = new SimpleStringProperty(
+            dto.getFechaEnvio() != null ? dto.getFechaEnvio().format(formatter) : "N/A"
+        );
 
         // Datos personales
-        this.dni = new SimpleStringProperty(dto.getDatosPersonales().getDni());
-        this.email = new SimpleStringProperty(dto.getDatosPersonales().getEmail());
-        this.telefono = new SimpleStringProperty(dto.getDatosPersonales().getTelefono());
-        this.direccion = new SimpleStringProperty(dto.getDatosPersonales().getDireccion());
+        this.dni = new SimpleStringProperty(dto.getDni());
+        this.email = new SimpleStringProperty(dto.getEmail());
+        this.telefono = new SimpleStringProperty(dto.getTelefono());
+        this.direccion = new SimpleStringProperty(dto.getDireccion());
 
         // Información laboral
-        this.empresa = new SimpleStringProperty(dto.getInformacionLaboral().getEmpresa());
-        this.cargo = new SimpleStringProperty(dto.getInformacionLaboral().getCargo());
-        this.antiguedadMeses = new SimpleIntegerProperty(dto.getInformacionLaboral().getAntiguedadMeses());
-        this.tipoContrato = new SimpleStringProperty(dto.getInformacionLaboral().getTipoContrato());
+        this.empresa = new SimpleStringProperty(dto.getEmpresa());
+        this.cargo = new SimpleStringProperty(dto.getCargo());
+        this.antiguedadMeses = new SimpleIntegerProperty(dto.getAntiguedadMeses());
+        this.tipoContrato = new SimpleStringProperty(dto.getTipoContrato());
 
         // Información financiera
-        this.ingresoMensual = new SimpleDoubleProperty(dto.getInformacionFinanciera().getIngresoMensual());
-        this.egresoMensual = new SimpleDoubleProperty(dto.getInformacionFinanciera().getEgresoMensual());
-        this.otrosIngresos = new SimpleDoubleProperty(dto.getInformacionFinanciera().getOtrosIngresos());
-        this.capacidadPago = new SimpleDoubleProperty(dto.getInformacionFinanciera().getCapacidadPago());
+        this.ingresoMensual = new SimpleDoubleProperty(dto.getIngresoMensual());
+        this.egresoMensual = new SimpleDoubleProperty(dto.getEgresoMensual());
+        this.otrosIngresos = new SimpleDoubleProperty(dto.getOtrosIngresos());
+        this.capacidadPago = new SimpleDoubleProperty(dto.getCapacidadPago());
         this.limiteCreditoMaximo = new SimpleDoubleProperty(dto.getLimiteCreditoMaximo());
 
         // Documentos
         this.documentos = dto.getDocumentos().stream()
-                .map(doc -> doc.getTipo() + ": " + doc.getNombreArchivo())
+                .map(doc -> doc.documentType() + ": " + doc.fileName()) // Corrected method calls
                 .collect(Collectors.toList());
     }
 

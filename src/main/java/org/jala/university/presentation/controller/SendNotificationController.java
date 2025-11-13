@@ -4,9 +4,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import org.jala.university.ServiceFactory;
 import org.jala.university.application.service.NotificationService;
-import org.jala.university.domain.entity.CardType;
+import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.entity.ResultCardApplication;
-import org.jala.university.domain.entity.StatusResultCardApplication;
+import org.jala.university.domain.enums.StatusResultCardApplication;
 
 import java.util.UUID;
 

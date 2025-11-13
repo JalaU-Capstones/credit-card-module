@@ -1,71 +1,32 @@
 package org.jala.university.application.service;
 
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import org.jala.university.domain.entity.AuditLog;
-import org.jala.university.domain.entity.OperationType;
-import org.jala.university.infrastructure.persistence.AuditRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jala.university.domain.enums.OperationType; // Import OperationType
+import org.jala.university.domain.repository.AuditRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 /**
- * Service implementation for auditing operations within the application.
- * This service handles the registration of audit logs and prevents duplicate entries.
+ * Implementation of the AuditService.
  */
 @Service
-public final class AuditServiceImpl implements AuditService {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(AuditServiceImpl.class);
-    private static final int DUPLICATE_THRESHOLD_SECONDS = 5;
+public final class AuditServiceImpl implements AuditService { // Made final
 
     private final AuditRepository auditRepository;
 
-    /**
-     * Constructs a new {@code AuditServiceImpl} with the given {@link AuditRepository}.
-     * Spring will inject the {@code AuditRepository} instance.
-     *
-     * @param auditRepository The repository for audit log persistence.
-     */
     public AuditServiceImpl(AuditRepository auditRepository) {
         this.auditRepository = auditRepository;
     }
 
-    /**
-     * Registers a new audit log, preventing duplicates within a short time frame.
-     *
-     * @param userId           The ID of the user performing the action.
-     * @param operationDate    The timestamp of the operation.
-     * @param operationType    The type of operation.
-     * @param requestReference A reference to the related entity or request.
-     */
     @Override
-    public void registerLog(final String userId, final LocalDateTime operationDate,
-                            final OperationType operationType, final String requestReference) {
-        if (isDuplicate(userId, operationType, requestReference)) {
-            LOGGER.warn("Duplicate audit log suppressed for user: {}, operation: {}, reference: {}",
-                    userId, operationType.name(), requestReference);
-            return;
-        }
-
-        try {
-            final AuditLog auditLog = new AuditLog(userId, operationDate, operationType.name(), requestReference);
-            auditRepository.save(auditLog);
-        } catch (final Exception e) {
-            LOGGER.error("Failed to register audit log", e);
-        }
-    }
-
-    /**
-     * Checks if a similar audit log has been registered recently.
-     *
-     * @param userId           The user ID.
-     * @param operationType    The operation type.
-     * @param requestReference The request reference.
-     * @return {@code true} if a duplicate is found, {@code false} otherwise.
-     */
-    private boolean isDuplicate(final String userId, final OperationType operationType, final String requestReference) {
-        final LocalDateTime threshold = LocalDateTime.now().minus(DUPLICATE_THRESHOLD_SECONDS, ChronoUnit.SECONDS);
-        return auditRepository.findRecent(userId, operationType.name(), requestReference, threshold).isPresent();
+    public void registerLog(String userId,
+                            LocalDateTime operationDate,
+                            OperationType operationType,
+                            String requestReference) {
+        // Use the simplified constructor for AuditLog
+        AuditLog auditLog = new AuditLog(userId, operationType.name(), requestReference);
+        // The operationDate is now handled by BaseEntity's createdAt
+        auditRepository.save(auditLog);
     }
 }

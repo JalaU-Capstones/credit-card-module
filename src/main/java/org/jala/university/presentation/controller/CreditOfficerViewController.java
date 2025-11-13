@@ -59,8 +59,8 @@ public final class CreditOfficerViewController {
 
         dateColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(
-                        cellData.getValue().getSubmissionDate() != null
-                                ? cellData.getValue().getSubmissionDate()
+                        cellData.getValue().getCreatedAt() != null // Changed from getSubmissionDate()
+                                ? cellData.getValue().getCreatedAt()
                                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                                 : "—"
                 )
@@ -84,7 +84,7 @@ public final class CreditOfficerViewController {
     private void onApproveApplication() {
         CreditCardApplication selected = applicationsTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
-            dao.updateApplicationStatus(selected.getRequestId(), "APPROVED");
+            dao.updateApplicationStatus(selected.getId(), "APPROVED"); // Changed from getRequestId()
             loadApplications();
         }
     }
@@ -93,7 +93,7 @@ public final class CreditOfficerViewController {
     private void onRejectApplication() {
         CreditCardApplication selected = applicationsTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
-            dao.updateApplicationStatus(selected.getRequestId(), "REJECTED");
+            dao.updateApplicationStatus(selected.getId(), "REJECTED"); // Changed from getRequestId()
             loadApplications();
         }
     }

@@ -1,30 +1,39 @@
 package org.jala.university.application.service;
 
 import jakarta.persistence.EntityManager;
-import org.jala.university.application.dto.UpdateResultDTO;
-import org.jala.university.application.dto.ValidationError;
-import org.jala.university.application.dto.ValidationResult;
-import org.jala.university.domain.entity.AttachedDocument;
-import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.OperationType;
-import org.jala.university.domain.entity.SectionType;
+import org.jala.university.application.dto.AttachedDocumentDto;
+import org.jala.university.application.dto.OperationResult;
+import org.jala.university.application.validation.ValidationError;
+import org.jala.university.application.mapper.AttachedDocumentMapper;
+import org.jala.university.application.validation.DocumentValidationFactory;
+import org.jala.university.application.validation.DocumentValidationStrategy;
+import org.jala.university.domain.entity.*;
+import org.jala.university.domain.enums.DocumentFormat;
+import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.OperationType;
+import org.jala.university.domain.enums.SectionType;
+import org.jala.university.domain.repository.AttachedDocumentRepository;
+import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Service implementation for managing credit card applications.
- * This class provides the business logic for various operations related to credit card applications,
- * including validation, submission, and updates.
+ * Service implementation for credit card operations.
+ * <p>Not intended for manual extension — used by Spring proxy generation.</p>
  */
 @Service
 public class CreditCardServiceImpl implements CreditCardService {
@@ -33,57 +42,64 @@ public class CreditCardServiceImpl implements CreditCardService {
 
     private final EntityManager entityManager;
     private final AuditService auditService;
-    // Inyectar el servicio de almacenamiento
     private final CreditCardService.DocumentStorageService documentStorageService;
+    private final AttachedDocumentRepository attachedDocumentRepository;
+    private final AttachedDocumentMapper attachedDocumentMapper;
+    private final LocalDocumentStorage localDocumentStorage;
+
     private static final double CREDIT_PERCENTAGE = 0.4;
     private static final int UNIQUE_PART_LENGTH = 6;
     private static final long NANOS_TO_MILLIS = 1_000_000L;
+    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
     /**
-     * Constructs a new {@code CreditCardServiceImpl}.
-     *
-     * @param entityManager The JPA {@link EntityManager} for database operations.
-     * @param auditService The {@link AuditService} for logging audit events.
-     * @param documentStorageService The {@link DocumentStorageService} for storing documents.
+     * Constructs a new CreditCardServiceImpl.
+     * @param entityManager the entity manager
+     * @param auditService the audit service
+     * @param documentStorageService the document storage service
+     * @param attachedDocumentRepository the attached document repository
+     * @param attachedDocumentMapper the attached document mapper
+     * @param localDocumentStorage the local document storage
      */
     public CreditCardServiceImpl(
             EntityManager entityManager,
             AuditService auditService,
-            CreditCardService.DocumentStorageService documentStorageService) {
+            CreditCardService.DocumentStorageService documentStorageService,
+            AttachedDocumentRepository attachedDocumentRepository,
+            AttachedDocumentMapper attachedDocumentMapper,
+            LocalDocumentStorage localDocumentStorage) {
         this.entityManager = entityManager;
         this.auditService = auditService;
         this.documentStorageService = documentStorageService;
+        this.attachedDocumentRepository = attachedDocumentRepository;
+        this.attachedDocumentMapper = attachedDocumentMapper;
+        this.localDocumentStorage = localDocumentStorage;
     }
 
     /**
-     * Validates the preliminary steps of a credit card application.
-     * This is typically used for checks before the full submission process.
-     *
-     * @param application The {@link CreditCardApplication} to validate.
-     * @return A {@link ValidationResult} indicating whether the application has been started.
+     * Validates the previous steps of a credit card application.
+     * @param application the credit card application
+     * @return an OperationResult indicating success or failure
      */
     @Override
-    public ValidationResult validatePreviousSteps(CreditCardApplication application) {
+    public OperationResult validatePreviousSteps(CreditCardApplication application) {
         if (application == null || !application.isStarted()) {
-            return ValidationResult.failure("Debe iniciar la solicitud antes de enviarla.");
+            return OperationResult.failure("Debe iniciar la solicitud antes de enviarla.");
         }
-        return ValidationResult.success();
+        return OperationResult.success("Validation successful.");
     }
 
     /**
-     * Submits a credit card application after performing comprehensive validation.
-     * If validation passes, the application is persisted to the database and an audit log is registered.
-     *
-     * @param application The {@link CreditCardApplication} to submit.
-     * @return An {@link UpdateResultDTO} indicating the success or failure of the submission.
+     * Submits a credit card application.
+     * @param application the credit card application
+     * @return an OperationResult indicating success or failure
      */
     @Override
-    public UpdateResultDTO submitRequest(CreditCardApplication application) {
+    public OperationResult submitRequest(CreditCardApplication application) {
         long startTime = System.nanoTime();
         LOGGER.info("Attempting to submit credit card application for requestId: {}",
-                application.getRequestId());
+                application.getId());
 
-        // Validaciones de formulario y estado general
         List<ValidationError> errors = collectValidationErrors(application);
         if (!errors.isEmpty()) {
             String errorMessage = "No se puede enviar la solicitud. "
@@ -93,21 +109,16 @@ public class CreditCardServiceImpl implements CreditCardService {
                           .collect(Collectors.joining("\n- ", "- ", ""));
             long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
             LOGGER.warn("Submit request validation failed for requestId: {}. Duration: {} ms. Errors: {}",
-                    application.getRequestId(), duration, errorMessage);
+                    application.getId(), duration, errorMessage);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APPLICATION_FAILED, application.getRequestId().toString());
-            return new UpdateResultDTO(false, errorMessage);
+                    OperationType.APPLICATION_FAILED, application.getId().toString());
+            return OperationResult.failure(errorMessage);
         }
 
-        // Si todas las validaciones pasan, se prepara la aplicación para guardar
-        application.setSubmissionDate(LocalDateTime.now());
-        application.setRequestNumber(generateRequestNumber(application.getSubmissionDate()));
+        application.setSubmittedAt(LocalDateTime.now());
+        application.setRequestNumber(generateRequestNumber(application.getSubmittedAt()));
         application.setStatus("EN_REVISION");
-        application.setEnviada(true); // Set to true upon successful submission
-
-        // La persistencia se realizará a través de saveWithDocuments,
-        // que será llamado desde FormularioController si submitRequest es exitoso.
-        // Este método solo valida y prepara el objeto.
+        application.setEnviada(true);
 
         String successMessage = String.format(
                 "Solicitud preparada para envío. Su número de solicitud es: %s",
@@ -116,44 +127,34 @@ public class CreditCardServiceImpl implements CreditCardService {
 
         long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
         LOGGER.info("Submit request (validation only) completed successfully for requestId: {}. Duration: {} ms.",
-                application.getRequestId(), duration);
+                application.getId(), duration);
 
-        return new UpdateResultDTO(true, successMessage);
+        return OperationResult.success(successMessage);
     }
 
     /**
-     * Guarda la aplicación junto con sus documentos en una sola transacción.
-     *
-     * @param application La {@link CreditCardApplication} a guardar.
-     * @return La {@link CreditCardApplication} guardada con sus documentos.
+     * Saves a credit card application along with its attached documents.
+     * @param application the credit card application to save
+     * @return the saved credit card application
      */
     @Override
-    @Transactional // Asegura que la operación sea transaccional
+    @Transactional
     public CreditCardApplication saveWithDocuments(CreditCardApplication application) {
         LOGGER.info("Saving application with {} documents for requestId: {}",
                  application.getAttachedDocuments() != null ? application.getAttachedDocuments().size() : 0,
-                 application.getRequestId());
+                 application.getId());
 
-        // Log the userId before saving documents
         LOGGER.info("Before saving documents - Application ID: {}, User ID: {}",
-                application.getRequestId(), application.getUserId());
+                application.getId(), application.getUserId());
 
-        // --- START FIX ---
-        // First, process documents to populate urlStorage before merging the application.
-        // This ensures that when the application is merged, the AttachedDocument entities
-        // already have their non-null urlStorage field set.
         if (application.getAttachedDocuments() != null) {
             for (AttachedDocument document : application.getAttachedDocuments()) {
-                // Set clienteId from the application's userId
                 document.setClienteId(application.getUserId());
-                // Only store if fileContent is present (meaning it's a new upload)
-                // and urlStorage is not already set (to avoid re-storing existing documents)
                 if (document.getFileContent() != null && document.getUrlStorage() == null) {
-                    // Set document size before storing
                     document.setDocumentSize((long) document.getFileContent().length);
                     try {
                         Path storedPath = documentStorageService.store(
-                                application.getRequestId(),
+                                application.getId(),
                                 document.getDocumentType(),
                                 document.getDocumentFormat(),
                                 document.getFileName(),
@@ -161,31 +162,27 @@ public class CreditCardServiceImpl implements CreditCardService {
                                 document.getUploadedAt()
                         );
                         document.setUrlStorage(storedPath.toString());
-                        document.setFileContent(null); // Clear transient content after storing
+                        document.setFileContent(null);
                     } catch (Exception e) {
                         LOGGER.error("Failed to store document {} for application {}: {}",
-                                document.getFileName(), application.getRequestId(), e.getMessage(), e);
+                                document.getFileName(), application.getId(), e.getMessage(), e);
                         throw new RuntimeException("Error al guardar el documento: " + document.getFileName(), e);
                     }
                 }
             }
         }
-        // --- END FIX ---
 
-        // Now, persist/merge the application.
-        // The cascade will handle the AttachedDocuments which now have urlStorage set.
-        if (application.getRequestId() == null) {
+        if (application.getId() == null) {
             entityManager.persist(application);
         } else {
-            // Ensure the managed entity is used for further operations
             application = entityManager.merge(application);
         }
 
         LOGGER.info("Application saved successfully with ID: {} and {} documents.",
-                 application.getRequestId(), application.getAttachedDocuments().size());
+                 application.getId(), application.getAttachedDocuments().size());
 
         auditService.registerLog(
-                "USR-1045", // Mock user ID
+                "USR-1045",
                 application.getSubmittedAt() != null ? application.getSubmittedAt() : LocalDateTime.now(),
                 OperationType.APPLICATION_SUBMITTED,
                 application.getRequestNumber());
@@ -194,10 +191,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Collects all validation errors for a given credit card application by checking various fields.
-     *
-     * @param application The {@link CreditCardApplication} to validate.
-     * @return A list of {@link ValidationError} objects, or an empty list if no errors are found.
+     * Collects validation errors for a given credit card application.
+     * @param application the credit card application
+     * @return a list of validation errors
      */
     @Override
     public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
@@ -239,11 +235,9 @@ public class CreditCardServiceImpl implements CreditCardService {
             errors.add(new ValidationError(SectionType.FORM_DATA,
                     "Debe aceptar el tratamiento de datos personales."));
         }
-
         if (!application.isDocumentsAttached()) {
             errors.add(new ValidationError(SectionType.DOCUMENTS, "Debe adjuntar todos los documentos requeridos."));
         }
-
         if (application.getCreditLimit() == null || application.getCreditLimit() <= 0) {
             errors.add(new ValidationError(SectionType.CREDIT_LIMIT,
                     "Debe calcular y validar el límite de crédito."));
@@ -251,7 +245,7 @@ public class CreditCardServiceImpl implements CreditCardService {
 
         if (!errors.isEmpty()) {
             LOGGER.warn("Validation errors found for requestId {}: {}",
-                    application.getRequestId(),
+                    application.getId(),
                     errors.stream().map(ValidationError::getMessage)
                             .collect(Collectors.joining(", ")));
         }
@@ -260,24 +254,23 @@ public class CreditCardServiceImpl implements CreditCardService {
 
     /**
      * Updates the status of a credit card application to "EN_REVISION".
-     *
-     * @param requestId The unique identifier of the credit card application.
-     * @return An {@link UpdateResultDTO} indicating the success or failure of the status update.
+     * @param requestId the ID of the application to update
+     * @return an OperationResult indicating success or failure
      */
     @Override
     @Transactional
-    public UpdateResultDTO updateRequestStatusToReview(UUID requestId) {
+    public OperationResult updateRequestStatusToReview(UUID requestId) {
         LOGGER.info("Attempting to update request status to review for requestId: {}", requestId);
         CreditCardApplication application = entityManager.find(CreditCardApplication.class, requestId);
         if (application == null) {
             LOGGER.warn("Request not found for status update: {}", requestId);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APPLICATION_FAILED, requestId.toString());
-            return new UpdateResultDTO(false, "Solicitud no encontrada.");
+            return OperationResult.failure("Solicitud no encontrada.");
         }
 
         if (application.isEnviada()) {
-            return new UpdateResultDTO(false, "No se puede actualizar el estado de una solicitud ya enviada.");
+            return OperationResult.failure("No se puede actualizar el estado de una solicitud ya enviada.");
         }
 
         application.setStatus("EN_REVISION");
@@ -286,27 +279,25 @@ public class CreditCardServiceImpl implements CreditCardService {
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.APPLICATION_SUBMITTED, requestId.toString());
 
-        return new UpdateResultDTO(true, "El estado de la solicitud ha sido actualizado a 'En revisión'.");
+        return OperationResult.success("El estado de la solicitud ha sido actualizado a 'En revisión'.");
     }
 
     /**
-     * Updates the details of an existing credit card application.
-     * The update is rejected if the application is already in "EN_REVISION" status.
-     *
-     * @param requestId The unique identifier of the credit card application to update.
-     * @param updatedApplication The {@link CreditCardApplication} object containing the updated details.
-     * @return An {@link UpdateResultDTO} indicating the success or failure of the update operation.
+     * Updates the details of a credit card application.
+     * @param requestId the ID of the application to update
+     * @param updatedApplication the application with updated details
+     * @return an OperationResult indicating success or failure
      */
     @Override
     @Transactional
-    public UpdateResultDTO updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
+    public OperationResult updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
         LOGGER.info("Attempting to update application details for requestId: {}", requestId);
         CreditCardApplication existingApplication = entityManager.find(CreditCardApplication.class, requestId);
         if (existingApplication == null) {
             LOGGER.warn("Application not found for details update: {}", requestId);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APPLICATION_FAILED, requestId.toString());
-            return new UpdateResultDTO(false, "Solicitud no encontrada.");
+            return OperationResult.failure("Solicitud no encontrada.");
         }
 
         if (existingApplication.isEnviada()) {
@@ -314,7 +305,7 @@ public class CreditCardServiceImpl implements CreditCardService {
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APPLICATION_FAILED, requestId.toString());
             String errorMessage = "La solicitud no puede modificarse porque ya fue enviada.";
-            return new UpdateResultDTO(false, errorMessage);
+            return OperationResult.failure(errorMessage);
         }
 
         existingApplication.setDocumentType(updatedApplication.getDocumentType());
@@ -351,21 +342,19 @@ public class CreditCardServiceImpl implements CreditCardService {
         existingApplication.setCreditLimit(updatedApplication.getCreditLimit());
         existingApplication.setStarted(updatedApplication.isStarted());
         existingApplication.setFormComplete(updatedApplication.isFormComplete());
-        // existingApplication.setDocumentsAttached(updatedApplication.isDocumentsAttached()); // Removed this line
 
         entityManager.merge(existingApplication);
         LOGGER.info("Application details updated for requestId: {}", requestId);
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.APPLICATION_SUBMITTED, requestId.toString());
 
-        return new UpdateResultDTO(true, "Solicitud actualizada correctamente.");
+        return OperationResult.success("Solicitud actualizada correctamente.");
     }
 
     /**
-     * Generates a unique request number based on the submission date and a random UUID part.
-     *
-     * @param submissionDate The date and time of the application submission.
-     * @return A formatted string representing the unique request number.
+     * Generates a unique request number for a credit card application.
+     * @param submissionDate the submission date of the application
+     * @return the generated request number
      */
     private String generateRequestNumber(LocalDateTime submissionDate) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
@@ -375,11 +364,10 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Calculates the maximum credit limit based on the provided monthly salary.
-     *
-     * @param salary The monthly income of the applicant.
-     * @return The calculated maximum credit limit.
-     * @throws IllegalArgumentException if the salary is less than or equal to zero.
+     * Calculates the maximum credit limit based on the applicant's salary.
+     * @param salary the applicant's monthly salary
+     * @return the maximum credit limit
+     * @throws IllegalArgumentException if the salary is not positive
      */
     public double calculateMaxLimit(double salary) {
         if (salary <= 0) {
@@ -390,11 +378,10 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Validates if the selected credit limit is within the allowed maximum based on the applicant's salary.
-     *
-     * @param selectedLimit The credit limit selected by the applicant.
-     * @param salary The monthly income of the applicant.
-     * @throws IllegalArgumentException if the selected limit is not positive or exceeds the maximum allowed limit.
+     * Validates a selected credit limit against the applicant's salary.
+     * @param selectedLimit the credit limit selected by the applicant
+     * @param salary the applicant's monthly salary
+     * @throws IllegalArgumentException if the selected limit is not positive or exceeds the maximum allowed
      */
     public void validateCreditLimit(double selectedLimit, double salary) {
         if (selectedLimit <= 0) {
@@ -412,6 +399,185 @@ public class CreditCardServiceImpl implements CreditCardService {
               + ") excede el máximo permitido ("
               + maxLimit
               + ").");
+        }
+    }
+
+    /**
+     * Saves an attached document.
+     * @param documentDto the attached document DTO
+     * @return the saved attached document DTO
+     */
+    @Override
+    public AttachedDocumentDto save(final AttachedDocumentDto documentDto) {
+        LOGGER.info("Attempting to save document: {}", documentDto.documentId());
+        validateDocumentDto(documentDto);
+        final AttachedDocument documentEntity = attachedDocumentMapper.mapFrom(documentDto);
+        final AttachedDocument saveDocumentEntity = attachedDocumentRepository.save(documentEntity);
+        LOGGER.info("Document saved successfully with ID: {}", saveDocumentEntity.getId());
+        return attachedDocumentMapper.mapTo(saveDocumentEntity);
+    }
+
+    /**
+     * Validates an attached document DTO.
+     * @param documentDto the attached document DTO to validate
+     * @throws IllegalArgumentException if the document DTO is invalid
+     */
+    private void validateDocumentDto(final AttachedDocumentDto documentDto) {
+        if (documentDto.documentSize() > MAX_FILE_SIZE) {
+            LOGGER.warn("Document DTO validation failed: file size exceeded for document {}. "
+                            + "Size: {} bytes, Max: {} bytes",
+                    documentDto.documentId(), documentDto.documentSize(), MAX_FILE_SIZE);
+            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 5 MB");
+        }
+        final DocumentFormat format = documentDto.documentFormat();
+        if (format == null
+                || !(format == DocumentFormat.PDF
+                || format == DocumentFormat.JPG
+                || format == DocumentFormat.PNG)) {
+            LOGGER.warn("Document DTO validation failed: invalid format for document {}. Format: {}",
+                    documentDto.documentId(), format);
+            throw new IllegalArgumentException("Formato de documento no permitido. "
+                    + "Solo se acepta PDF, JPG o PNG");
+        }
+    }
+
+    /**
+     * Validates a document file.
+     * @param file the file to validate
+     * @param type the document type
+     * @throws IllegalArgumentException if the file or type is invalid
+     */
+    private void validateDocument(final File file, final DocumentType type) {
+        if (file == null || !file.exists()) {
+            LOGGER.warn("Document file validation failed: file does not exist or is null. File: {}",
+                    (file != null ? file.getName() : "null"));
+            throw new IllegalArgumentException("El archivo no existe o es nulo");
+        }
+        if (file.length() > MAX_FILE_SIZE) {
+            LOGGER.warn("Document file validation failed: file size exceeded. File: {}, "
+                            + "Size: {} bytes, Max: {} bytes",
+                    file.getName(), file.length(), MAX_FILE_SIZE);
+            throw new IllegalArgumentException("El archivo excede el tamaño permitido de 5 MB");
+        }
+        final String nameDocument = file.getName().toLowerCase();
+        if (!(nameDocument.endsWith(".pdf") || nameDocument.endsWith(".jpg")
+                || nameDocument.endsWith(".png"))) {
+            LOGGER.warn("Document file validation failed: invalid format. File: {}", file.getName());
+            throw new IllegalArgumentException("Formato de archivo no permitido. "
+                    + "Solo se acepta PDF, JPG o PNG");
+        }
+        if (type == null) {
+            LOGGER.warn("Document file validation failed: document type not specified for file: {}",
+                    file.getName());
+            throw new IllegalArgumentException("Debe especificarse el tipo de documento a adjuntar");
+        }
+    }
+
+    /**
+     * Finds attached documents by application ID.
+     * @param solicitudId the application ID
+     * @return a list of attached document DTOs
+     */
+    @Override
+    public List<AttachedDocumentDto> findBySolicitudId(final UUID solicitudId) {
+        return attachedDocumentRepository
+                .findBySolicitudId(solicitudId)
+                .stream()
+                .map(attachedDocumentMapper::mapTo)
+                .toList();
+    }
+
+    /**
+     * Finds an attached document by its ID.
+     * @param documentId the document ID
+     * @return the attached document DTO
+     * @throws NoSuchElementException if the document is not found
+     */
+    @Override
+    public AttachedDocumentDto findByDocumentId(final UUID documentId) {
+        final AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId);
+        if (attachedDocument == null) {
+            LOGGER.warn("Document not found for ID: {}", documentId);
+            throw new NoSuchElementException("Document not found");
+        }
+        return attachedDocumentMapper.mapTo(attachedDocument);
+    }
+
+    /**
+     * Uploads a document for a client.
+     * @param clienteId the client ID
+     * @param type the document type
+     * @param file the document file
+     * @return the uploaded attached document DTO
+     * @throws RuntimeException if there is an error reading or storing the file
+     */
+    @Override
+    public AttachedDocumentDto uploadDocument(final UUID clienteId, final DocumentType type, final File file) {
+        LOGGER.info("Uploading document for client: {}, type: {}, file: {}",
+                clienteId, type, file.getName());
+        validateDocument(file, type);
+
+        final DocumentFormat format = findFormatFromFileName(file.getName());
+        final LocalDateTime uploadedAt = LocalDateTime.now();
+
+        try {
+            final byte[] fileBytes = Files.readAllBytes(file.toPath());
+            final Path filePath = localDocumentStorage
+                    .store(clienteId, type, format, file.getName(), fileBytes, uploadedAt);
+
+            final AttachedDocument documentEntity = new AttachedDocument();
+            documentEntity.setClienteId(clienteId);
+            documentEntity.setDocumentType(type);
+            documentEntity.setDocumentFormat(format);
+            documentEntity.setFileName(file.getName());
+            documentEntity.setUrlStorage(filePath.toString());
+            documentEntity.setDocumentSize(file.length());
+            documentEntity.setUploadedAt(uploadedAt);
+
+            final AttachedDocument saved = attachedDocumentRepository.save(documentEntity);
+            LOGGER.info("Document uploaded and saved successfully with ID: {}", saved.getId());
+            return attachedDocumentMapper.mapTo(saved);
+        } catch (final IOException e) {
+            LOGGER.error("Error uploading document for client {} and file {}: {}",
+                    clienteId, file.getName(), e.getMessage(), e);
+            throw new RuntimeException("Error al leer o almacenar el archivo: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Validates the documents attached to a credit card application.
+     * @param application the credit card application
+     * @return a list of error messages if validation fails, an empty list otherwise
+     */
+    @Override
+    public List<String> validateApplicationDocuments(final CreditCardApplication application) {
+        LOGGER.info("Validating application documents for application ID: {}", application.getId());
+        final DocumentValidationStrategy strategy = DocumentValidationFactory.getStrategy(application);
+        final List<String> errors = strategy.validate(application);
+
+        if (!errors.isEmpty()) {
+            LOGGER.warn("Document validation failed for application ID {}. Errors: {}",
+                    application.getId(), String.join("; ", errors));
+        } else {
+            LOGGER.info("Document validation successful for application ID: {}", application.getId());
+        }
+        return errors;
+    }
+
+    /**
+     * Finds the document format from a given file name.
+     * @param fileName the name of the file
+     * @return the DocumentFormat, or UNKNOWN if the format cannot be determined
+     */
+    private DocumentFormat findFormatFromFileName(String fileName) {
+        if (fileName == null || !fileName.contains(".")) {
+            return DocumentFormat.UNKNOWN;
+        }
+        String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toUpperCase();
+        try {
+            return DocumentFormat.valueOf(extension);
+        } catch (IllegalArgumentException e) {
+            return DocumentFormat.UNKNOWN;
         }
     }
 }

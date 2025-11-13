@@ -1,7 +1,8 @@
 package org.jala.university.domain.entity;
 
 import jakarta.persistence.*;
-import org.jala.university.commons.domain.entity.BaseEntity;
+import org.jala.university.domain.enums.CardType;
+import org.jala.university.domain.enums.StatusResultCardApplication;
 
 import java.util.UUID;
 
@@ -11,15 +12,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "result_card_applications")
-public final class ResultCardApplication implements BaseEntity<UUID> {
-
-    /**
-     * The unique identifier for this notification record.
-     */
-    @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    @Column(name = "notification_id")
-    private UUID notificationId;
+public final class ResultCardApplication extends BaseEntity { // Extend BaseEntity
 
     /**
      * The unique identifier of the user who submitted the application.
@@ -74,12 +67,8 @@ public final class ResultCardApplication implements BaseEntity<UUID> {
         this.status = status;
     }
 
-    public UUID getNotificationId() {
-        return notificationId;
-    }
-
-    public void setNotificationId(UUID notificationId) {
-        this.notificationId = notificationId;
+    // Default constructor for JPA
+    public ResultCardApplication() {
     }
 
     public UUID getUserId() {
@@ -128,9 +117,5 @@ public final class ResultCardApplication implements BaseEntity<UUID> {
 
     public void setStatus(StatusResultCardApplication status) {
         this.status = status;
-    }
-    @Override
-    public UUID getId() {
-        return notificationId;
     }
 }

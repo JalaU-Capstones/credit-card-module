@@ -25,11 +25,11 @@ import javafx.stage.Stage;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.commons.presentation.BaseController;
-import org.jala.university.domain.entity.CardType;
+import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.DocumentType;
+import org.jala.university.domain.enums.DocumentType;
 import org.jala.university.domain.entity.AttachedDocument;
-import org.jala.university.domain.entity.DocumentFormat; // Import DocumentFormat
+import org.jala.university.domain.enums.DocumentFormat; // Import DocumentFormat
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -99,7 +99,7 @@ public final class AttachedDocumentController extends BaseController implements 
 
     public void initData(CreditCardApplication application) {
         this.tempApplication = application;
-        LOGGER.info("Received temporary application with ID: {}", application.getRequestId());
+        LOGGER.info("Received temporary application with ID: {}", application.getId()); // Changed from getRequestId()
         // Si ya hay documentos cargados previamente, cargarlos en la memoria
         if (application.getAttachedDocuments() != null) {
             for (AttachedDocument doc : application.getAttachedDocuments()) {
@@ -349,13 +349,13 @@ public final class AttachedDocumentController extends BaseController implements 
         for (Map.Entry<DocumentType, DocumentData> entry : uploadedDocuments.entrySet()) {
             DocumentData docData = entry.getValue();
             AttachedDocument doc = new AttachedDocument();
-            doc.setDocumentId(UUID.randomUUID());
+            doc.setId(UUID.randomUUID()); // Changed from setDocumentId()
             doc.setDocumentType(docData.documentType);
             doc.setFileName(docData.fileName);
             doc.setFileContent(docData.fileData);
             doc.setDocumentFormat(docData.documentFormat);
             doc.setUploadedAt(docData.uploadedAt);
-            doc.setSolicitudId(tempApplication.getRequestId());
+            doc.setSolicitudId(tempApplication.getId()); // Changed from getRequestId()
             doc.setClienteId(tempApplication.getUserId()); // Set the clienteId here
             // Establecer el tamaño del documento aquí
             if (docData.fileData != null) {

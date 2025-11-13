@@ -1,61 +1,62 @@
 package org.jala.university.application.mapper;
 
 import org.jala.university.application.dto.AttachedDocumentDto;
-import org.jala.university.commons.application.mapper.Mapper;
 import org.jala.university.domain.entity.AttachedDocument;
 import org.springframework.stereotype.Component;
 
 /**
- * Mapper for converting between {@link AttachedDocument} entity and {@link AttachedDocumentDto} DTO.
+ * Mapper for converting between {@link AttachedDocument} entities and {@link AttachedDocumentDto} DTOs.
  */
 @Component
-public final class AttachedDocumentMapper implements Mapper<AttachedDocument, AttachedDocumentDto> {
+public class AttachedDocumentMapper {
 
     /**
-     * Maps an {@link AttachedDocument} entity to an {@link AttachedDocumentDto}.
-     * @param document The entity to map.
-     * @return The mapped DTO, or null if the input entity is null.
+     * Maps an {@link AttachedDocument} entity to an {@link AttachedDocumentDto} DTO.
+     *
+     * @param document The {@link AttachedDocument} entity to map.
+     * @return A new {@link AttachedDocumentDto} instance.
      */
-    @Override
-    public AttachedDocumentDto mapTo(AttachedDocument document) {
+    public AttachedDocumentDto mapTo(final AttachedDocument document) {
         if (document == null) {
             return null;
         }
         return new AttachedDocumentDto(
-                document.getDocumentId(),
+                document.getId(),
                 document.getSolicitudId(),
+                document.getClienteId(), // Added clienteId
                 document.getDocumentType(),
                 document.getDocumentFormat(),
-                document.getFileName(), // Added fileName
+                document.getFileName(),
                 document.getUrlStorage(),
                 document.getDocumentSize(),
-                document.getCreated(),
-                document.getUpdated(),
-                document.getUploadedAt() // Added uploadedAt
+                document.getCreatedAt(),
+                document.getUpdatedAt(),
+                document.getUploadedAt()
         );
     }
 
     /**
-     * Maps an {@link AttachedDocumentDto} to an {@link AttachedDocument} entity.
-     * @param documentDto The DTO to map.
-     * @return The mapped entity, or null if the input DTO is null.
+     * Maps an {@link AttachedDocumentDto} DTO to an {@link AttachedDocument} entity.
+     *
+     * @param documentDto The {@link AttachedDocumentDto} DTO to map.
+     * @return A new {@link AttachedDocument} instance.
      */
-    @Override
-    public AttachedDocument mapFrom(AttachedDocumentDto documentDto) {
+    public AttachedDocument mapFrom(final AttachedDocumentDto documentDto) {
         if (documentDto == null) {
             return null;
         }
         AttachedDocument entity = new AttachedDocument();
-        entity.setDocumentId(documentDto.documentId());
+        entity.setId(documentDto.documentId());
         entity.setSolicitudId(documentDto.solicitudId());
+        entity.setClienteId(documentDto.clienteId());
         entity.setDocumentType(documentDto.documentType());
         entity.setDocumentFormat(documentDto.documentFormat());
-        entity.setFileName(documentDto.fileName()); // Added fileName
+        entity.setFileName(documentDto.fileName());
         entity.setUrlStorage(documentDto.urlStorage());
         entity.setDocumentSize(documentDto.documentSize());
-        entity.setCreated(documentDto.created());
-        entity.setUpdated(documentDto.updated());
-        entity.setUploadedAt(documentDto.uploadedAt()); // Added uploadedAt
+        entity.setCreatedAt(documentDto.created());
+        entity.setUpdatedAt(documentDto.updated());
+        entity.setUploadedAt(documentDto.uploadedAt());
         return entity;
     }
 }

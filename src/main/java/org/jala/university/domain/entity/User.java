@@ -4,11 +4,9 @@ import java.util.UUID;
 
 /**
  * Represents a user in the system.
- * This class is final to prevent extension.
  */
-public final class User {
+public final class User extends BaseEntity { // Extend BaseEntity
 
-    private final UUID id;
     private final String name;
     private final String email;
 
@@ -20,17 +18,9 @@ public final class User {
      * @param email The email of the user.
      */
     public User(final UUID id, final String name, final String email) {
-        this.id = id;
+        super.setId(id); // Set ID using BaseEntity's setter
         this.name = name;
         this.email = email;
-    }
-
-    /**
-     * Returns the ID of the user.
-     * @return The user ID.
-     */
-    public UUID getId() {
-        return id;
     }
 
     /**

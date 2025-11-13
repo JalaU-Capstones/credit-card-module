@@ -1,8 +1,8 @@
 package org.jala.university.infrastructure.persistence.storage;
 
 import org.jala.university.application.service.CreditCardService;
-import org.jala.university.domain.entity.DocumentFormat;
-import org.jala.university.domain.entity.DocumentType;
+import org.jala.university.domain.enums.DocumentFormat;
+import org.jala.university.domain.enums.DocumentType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;

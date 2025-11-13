@@ -1,7 +1,7 @@
 package org.jala.university.presentation;
 
-import org.jala.university.infrastructure.config.DependencyInjection;
-import org.jala.university.presentation.controllers.EvaluacionSolicitudesController;
+import org.jala.university.config.DependencyInjection;
+import org.jala.university.presentation.controller.EvaluacionSolicitudesController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;

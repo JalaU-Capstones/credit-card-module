@@ -2,21 +2,21 @@ package org.jala.university.application.usecases;
 
 import org.jala.university.application.dto.EvaluacionRequestDto;
 import org.jala.university.application.dto.SolicitudDto;
-import org.jala.university.application.services.NotificationService;
-import org.jala.university.application.services.SecurityService;
-import org.jala.university.domain.entities.Solicitud;
+import org.jala.university.application.service.NotificationService;
+import org.jala.university.application.service.SecurityService;
+import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.entity.ResultCardApplication;
+import org.jala.university.domain.enums.StatusResultCardApplication;
 import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.domain.exceptions.AccesoDenegadoException;
 import org.jala.university.domain.exceptions.SolicitudNoEncontradaException;
-import org.jala.university.domain.repositories.SolicitudRepository;
-import org.jala.university.domain.valueobjects.Money;
-import org.jala.university.domain.valueobjects.OficialId;
-import org.jala.university.domain.valueobjects.SolicitudId;
-import org.jala.university.infrastructure.mappers.SolicitudMapper;
+import org.jala.university.domain.repository.SolicitudRepository;
+import org.jala.university.application.mapper.SolicitudMapper;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID; // Added UUID import
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -55,11 +55,13 @@ public class EvaluarSolicitudUseCase {
                 throw new AccesoDenegadoException("No tiene permisos para evaluar solicitudes");
             }
 
-            List<Solicitud> solicitudes = solicitudRepository.findByEstado(EstadoSolicitud.EN_REVISION);
+            List<CreditCardApplication> applications = solicitudRepository.findAll().stream()
+                    .filter(app -> app.getStatus().equalsIgnoreCase(EstadoSolicitud.EN_REVISION.name()))
+                    .collect(Collectors.toList());
 
             verificarTiempoRespuesta(inicio);
 
-            return solicitudes.stream()
+            return applications.stream()
                     .map(mapper::toDto)
                     .collect(Collectors.toList());
         });
@@ -78,20 +80,29 @@ public class EvaluarSolicitudUseCase {
                 throw new AccesoDenegadoException("No tiene permisos para aprobar solicitudes");
             }
 
-            Solicitud solicitud = solicitudRepository
-                    .findById(new SolicitudId(request.getSolicitudId()))
+            CreditCardApplication application = solicitudRepository
+                    .findById(UUID.fromString(request.getSolicitudId())) // Converted String to UUID
                     .orElseThrow(() -> new SolicitudNoEncontradaException(request.getSolicitudId()));
 
-            Money limiteCredito = new Money(request.getLimiteCredito());
-            OficialId oficialId = new OficialId(request.getOficialId());
-            solicitud.aprobar(limiteCredito, oficialId);
+            application.setCreditLimit(request.getLimiteCredito());
+            application.setStatus(EstadoSolicitud.APROBADA.name());
 
-            solicitudRepository.save(solicitud);
-            notificationService.notificarAprobacion(solicitud);
+            solicitudRepository.save(application);
+
+            // Create ResultCardApplication for notification
+            ResultCardApplication result = new ResultCardApplication(
+                    application.getUserId(),
+                    application.getFullName(),
+                    application.getDocumentNumber(),
+                    application.getRequestNumber(),
+                    application.getCardTypeRequested(),
+                    StatusResultCardApplication.APROBADA
+            );
+            notificationService.notifyCardApplicationDecision(result);
 
             verificarTiempoRespuesta(inicio);
 
-            return mapper.toDto(solicitud);
+            return mapper.toDto(application);
         });
     }
 
@@ -108,19 +119,28 @@ public class EvaluarSolicitudUseCase {
                 throw new AccesoDenegadoException("No tiene permisos para rechazar solicitudes");
             }
 
-            Solicitud solicitud = solicitudRepository
-                    .findById(new SolicitudId(request.getSolicitudId()))
+            CreditCardApplication application = solicitudRepository
+                    .findById(UUID.fromString(request.getSolicitudId())) // Converted String to UUID
                     .orElseThrow(() -> new SolicitudNoEncontradaException(request.getSolicitudId()));
 
-            OficialId oficialId = new OficialId(request.getOficialId());
-            solicitud.rechazar(request.getComentarios(), oficialId);
+            application.setStatus(EstadoSolicitud.RECHAZADA.name());
 
-            solicitudRepository.save(solicitud);
-            notificationService.notificarRechazo(solicitud);
+            solicitudRepository.save(application);
+
+            // Create ResultCardApplication for notification
+            ResultCardApplication result = new ResultCardApplication(
+                    application.getUserId(),
+                    application.getFullName(),
+                    application.getDocumentNumber(),
+                    application.getRequestNumber(),
+                    application.getCardTypeRequested(),
+                    StatusResultCardApplication.RECHAZADA
+            );
+            notificationService.notifyCardApplicationDecision(result);
 
             verificarTiempoRespuesta(inicio);
 
-            return mapper.toDto(solicitud);
+            return mapper.toDto(application);
         });
     }
 

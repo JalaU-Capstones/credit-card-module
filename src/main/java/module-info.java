@@ -36,18 +36,16 @@ module org.example.hu5default {
     // Spring needs to reflectively access constructors and fields of beans (@Component, @Service, etc.).
     opens org.jala.university to spring.core;
     opens org.jala.university.config to spring.core, spring.context;
+    opens org.jala.university.application to spring.core, spring.beans, spring.context; // Added for SessionManager
     opens org.jala.university.application.service to spring.core, spring.beans, spring.context;
     opens org.jala.university.application.mapper to spring.beans;
-    opens org.jala.university.infrastructure.persistence to spring.beans, spring.context, spring.core;
     opens org.jala.university.infrastructure.persistence.dao to spring.beans, spring.context, spring.core;
 
     // FIX: The 'storage' sub-package was not opened. 'opens' is not recursive.
     // This grants Spring reflective access to LocalDocumentStorage.
     opens org.jala.university.infrastructure.persistence.storage to spring.beans, spring.context, spring.core;
-    // Open the new storage package for FileSystemDocumentStorageService
-    opens org.jala.university.infrastructure.storage to spring.beans, spring.context, spring.core;
-    // Open the notification package for Spring to access AppNotificationSender
-    opens org.jala.university.infrastructure.notification to spring.beans, spring.context, spring.core;
+    // Removed incorrect opens statement: opens org.jala.university.infrastructure.storage to spring.beans, spring.context, spring.core;
+    // Removed incorrect opens statement: opens org.jala.university.infrastructure.notification to spring.beans, spring.context, spring.core;
 
 
     // Open domain entities to Hibernate for reflection-based persistence mapping.
@@ -66,7 +64,10 @@ module org.example.hu5default {
     exports org.jala.university.config;
     exports org.jala.university.presentation.util;
     exports org.jala.university.presentation.state;
-    exports org.jala.university.infrastructure.persistence;
     exports org.jala.university.infrastructure.persistence.dao; // Added this line
     exports org.jala.university.application.mapper;
+    exports org.jala.university.application.validation;
+    exports org.jala.university.domain.enums;
+    opens org.jala.university.domain.enums to org.hibernate.orm.core;
+    opens org.jala.university.domain.repository to spring.beans, spring.context, spring.core;
 }

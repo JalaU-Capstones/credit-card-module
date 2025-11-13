@@ -1,7 +1,7 @@
 package org.jala.university.application.service;
 
 import java.time.LocalDateTime;
-import org.jala.university.domain.entity.OperationType;
+import org.jala.university.domain.enums.OperationType;
 
 /**
  * Defines the contract for auditing operations within the application.

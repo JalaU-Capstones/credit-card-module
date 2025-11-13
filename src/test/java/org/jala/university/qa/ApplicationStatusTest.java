@@ -4,9 +4,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.jala.university.application.ApplicationService;
-import org.jala.university.domain.entity.Application;
+import org.jala.university.application.service.ApplicationService;
+import org.jala.university.domain.entity.CreditCardApplication; // Corrected import
 import org.jala.university.domain.entity.User;
+import org.jala.university.domain.enums.CardType; // Import CardType enum
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -43,12 +44,20 @@ public final class ApplicationStatusTest {
      */
     @Test
     void testGetApplicationsForUser() throws SQLException {
-        final Application app = new Application(UUID.randomUUID(), LocalDate.now(), "Gold", "Approved", "");
+        // Create a CreditCardApplication instance and set its properties
+        final CreditCardApplication app = new CreditCardApplication();
+        app.setId(UUID.randomUUID());
+        app.setCreatedAt(LocalDate.now().atStartOfDay());
+        app.setCardTypeRequested(CardType.CREDIT);
+        app.setStatus("Approved");
+        // The last parameter "" in the original constructor is not directly mapped,
+        // so we omit it or set a relevant property if it exists in CreditCardApplication.
+
         when(applicationService.getApplicationsByUserId(testUser.getId())).thenReturn(Collections.singletonList(app));
 
-        final List<Application> applications = applicationService.getApplicationsByUserId(testUser.getId());
+        final List<CreditCardApplication> applications = applicationService.getApplicationsByUserId(testUser.getId());
         assertEquals(1, applications.size());
-        assertEquals("Gold", applications.get(0).getCardType());
+        assertEquals(CardType.CREDIT, applications.get(0).getCardTypeRequested());
     }
 
     /**
@@ -59,7 +68,7 @@ public final class ApplicationStatusTest {
     void testNoApplicationsFound() throws SQLException {
         when(applicationService.getApplicationsByUserId(testUser.getId())).thenReturn(Collections.emptyList());
 
-        final List<Application> applications = applicationService.getApplicationsByUserId(testUser.getId());
+        final List<CreditCardApplication> applications = applicationService.getApplicationsByUserId(testUser.getId());
         assertEquals(0, applications.size());
     }
 }

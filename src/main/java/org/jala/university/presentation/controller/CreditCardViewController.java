@@ -72,7 +72,7 @@ public final class CreditCardViewController implements Initializable {
         }
 
         LOGGER.info("Validate Credit Limit button clicked for application ID: {}",
-                creditCardApplication.getRequestId());
+                creditCardApplication.getId()); // Changed from getRequestId()
         try {
             double income = Optional.ofNullable(creditCardApplication.getMonthlyIncome())
                     .orElseThrow(() -> new IllegalArgumentException("El ingreso mensual es requerido."));

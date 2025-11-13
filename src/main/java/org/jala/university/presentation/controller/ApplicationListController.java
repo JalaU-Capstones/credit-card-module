@@ -8,9 +8,9 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.cell.PropertyValueFactory;
-import org.jala.university.application.ApplicationService;
+import org.jala.university.application.service.ApplicationService;
 import org.jala.university.application.SessionManager;
-import org.jala.university.domain.entity.Application;
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.infrastructure.util.LoggerUtil;
 
 import java.sql.SQLException;
@@ -25,15 +25,15 @@ import java.util.UUID;
 public final class ApplicationListController {
 
     @FXML
-    private TableView<Application> applicationsTable;
+    private TableView<CreditCardApplication> applicationsTable;
     @FXML
-    private TableColumn<Application, UUID> idColumn;
+    private TableColumn<CreditCardApplication, UUID> idColumn;
     @FXML
-    private TableColumn<Application, LocalDate> dateColumn;
+    private TableColumn<CreditCardApplication, LocalDate> dateColumn;
     @FXML
-    private TableColumn<Application, String> cardTypeColumn;
+    private TableColumn<CreditCardApplication, String> cardTypeColumn;
     @FXML
-    private TableColumn<Application, String> statusColumn;
+    private TableColumn<CreditCardApplication, String> statusColumn;
     @FXML
     private DatePicker dateFilter;
     @FXML
@@ -42,7 +42,7 @@ public final class ApplicationListController {
     private ApplicationService applicationService;
     private SessionManager sessionManager;
 
-    private final ObservableList<Application> applications = FXCollections.observableArrayList();
+    private final ObservableList<CreditCardApplication> applications = FXCollections.observableArrayList();
 
     /**
      * Initializes the controller.
@@ -50,8 +50,8 @@ public final class ApplicationListController {
      */
     public void initialize() {
         idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
-        dateColumn.setCellValueFactory(new PropertyValueFactory<>("submissionDate"));
-        cardTypeColumn.setCellValueFactory(new PropertyValueFactory<>("cardType"));
+        dateColumn.setCellValueFactory(new PropertyValueFactory<>("createdAt"));
+        cardTypeColumn.setCellValueFactory(new PropertyValueFactory<>("cardTypeRequested"));
         statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
         applicationsTable.setItems(applications);
     }
@@ -78,7 +78,7 @@ public final class ApplicationListController {
     public void loadApplications() {
         if (sessionManager.isUserAuthenticated()) {
             try {
-                final List<Application> userApplications = applicationService.getApplicationsByUserId(
+                final List<CreditCardApplication> userApplications = applicationService.getApplicationsByUserId(
                         sessionManager.getCurrentUser().getId());
                 applications.setAll(userApplications);
                 LoggerUtil.logInfo("Loaded applications for user: " + sessionManager.getCurrentUser().getId());
@@ -86,5 +86,37 @@ public final class ApplicationListController {
                 LoggerUtil.logSevere("Failed to load applications", e);
             }
         }
+    }
+
+    /**
+     * Handles the filter action.
+     */
+    @FXML
+    private void handleFilter() {
+        if (sessionManager.isUserAuthenticated()) {
+            try {
+                List<CreditCardApplication> allApplications = applicationService.getApplicationsByUserId(
+                        sessionManager.getCurrentUser().getId());
+
+                String selectedStatus = statusFilter.getSelectionModel().getSelectedItem();
+                LocalDate selectedDate = dateFilter.getValue();
+
+                List<CreditCardApplication> filteredApplications = applicationService.filterApplications(
+                        allApplications, selectedStatus, selectedDate);
+                applications.setAll(filteredApplications);
+            } catch (SQLException e) {
+                LoggerUtil.logSevere("Failed to filter applications", e);
+            }
+        }
+    }
+
+    /**
+     * Handles the clear filter action.
+     */
+    @FXML
+    private void handleClearFilter() {
+        statusFilter.getSelectionModel().clearSelection();
+        dateFilter.setValue(null);
+        loadApplications();
     }
 }

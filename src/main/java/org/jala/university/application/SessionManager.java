@@ -1,31 +1,17 @@
 package org.jala.university.application;
 
 import org.jala.university.domain.entity.User;
+import org.springframework.stereotype.Component;
+// import org.springframework.web.context.annotation.SessionScope; // Removed as per instructions
 
 /**
- * Manages the user session using a Singleton pattern.
- * This class is final to prevent extension.
+ * Manages the user session.
  */
-public final class SessionManager {
+@Component
+// @SessionScope // Commented out as per instructions
+public class SessionManager {
 
-    private static SessionManager instance;
     private User currentUser;
-
-    private SessionManager() {
-        // Private constructor to prevent instantiation
-    }
-
-    /**
-     * Returns the single instance of SessionManager.
-     *
-     * @return The SessionManager instance.
-     */
-    public static SessionManager getInstance() {
-        if (instance == null) {
-            instance = new SessionManager();
-        }
-        return instance;
-    }
 
     /**
      * Returns the current user.

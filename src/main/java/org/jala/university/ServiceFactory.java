@@ -8,15 +8,12 @@ import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
-import org.jala.university.infrastructure.notification.AppNotificationSender;
-import org.jala.university.infrastructure.notification.NotificationGatewayImpl;
-import org.jala.university.infrastructure.notification.NotificationSenderStrategy;
-import org.jala.university.infrastructure.notification.*;
-import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
-import org.jala.university.infrastructure.persistence.AuditRepositoryImpl;
-import org.jala.university.infrastructure.persistence.ResultCardApplicationRepositoryImpl;
+import org.jala.university.domain.repository.AttachedDocumentRepository; // Added import
+import org.jala.university.domain.repository.AttachedDocumentRepositoryImpl;
+import org.jala.university.domain.repository.AuditRepositoryImpl;
+import org.jala.university.domain.repository.ResultCardApplicationRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
-import org.jala.university.infrastructure.storage.FileSystemDocumentStorageService; // Import the new service
+import org.jala.university.infrastructure.persistence.storage.FileSystemDocumentStorageService;
 
 import java.util.Arrays;
 import java.util.List;
@@ -38,6 +35,7 @@ public final class ServiceFactory {
     private static NotificationService notificationService;
     private static ResultCardApplicationRepository resultCardApplicationRepository;
     private static CreditCardService.DocumentStorageService documentStorageService;
+    private static AttachedDocumentRepository attachedDocumentRepository; // Added
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -64,6 +62,17 @@ public final class ServiceFactory {
     }
 
     /**
+     * Provides a singleton instance of {@link AttachedDocumentRepository}.
+     * @return A singleton instance of {@link AttachedDocumentRepository}.
+     */
+    public static AttachedDocumentRepository getAttachedDocumentRepository() {
+        if (attachedDocumentRepository == null) {
+            attachedDocumentRepository = new AttachedDocumentRepositoryImpl(getEntityManager());
+        }
+        return attachedDocumentRepository;
+    }
+
+    /**
      * Provides a singleton instance of {@link AttachedDocumentService}.
      *
      * @return A singleton instance of {@link AttachedDocumentService}.
@@ -71,7 +80,7 @@ public final class ServiceFactory {
     public static AttachedDocumentService getAttachedDocumentService() {
         if (attachedDocumentService == null) {
             EntityManager em = getEntityManager();
-            AttachedDocumentRepositoryImpl repository = new AttachedDocumentRepositoryImpl(em);
+            AttachedDocumentRepository repository = getAttachedDocumentRepository(); // Use the new getter
             AttachedDocumentMapper mapper = new AttachedDocumentMapper();
             LocalDocumentStorage storage = new LocalDocumentStorage();
 
@@ -134,7 +143,10 @@ public final class ServiceFactory {
             creditCardService = new CreditCardServiceImpl(
                     getEntityManager(),
                     getAuditService(),
-                    getDocumentStorageService() // Pass the document storage service
+                    getDocumentStorageService(),
+                    getAttachedDocumentRepository(), // Added
+                    new AttachedDocumentMapper(),    // Added
+                    new LocalDocumentStorage()       // Added
             );
         }
         return creditCardService;
@@ -158,7 +170,7 @@ public final class ServiceFactory {
     public static NotificationGateway getNotificationGateway() {
         if (notificationGateway == null) {
             NotificationSenderStrategy appSender = new AppNotificationSender();
-            NotificationSenderStrategy emailSender = new EmailNotificationSender(); // ¡NUEVO!
+            NotificationSenderStrategy emailSender = new EmailNotificationSender();
             NotificationSenderStrategy smsSender = new SmsNotificationSender();
 
             List<NotificationSenderStrategy> strategies = Arrays.asList(

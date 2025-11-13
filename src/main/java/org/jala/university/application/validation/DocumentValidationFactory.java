@@ -1,6 +1,6 @@
 package org.jala.university.application.validation;
 
-import org.jala.university.domain.entity.CardType;
+import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.entity.CreditCardApplication;
 
 /**
