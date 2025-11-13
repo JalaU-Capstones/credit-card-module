@@ -1,14 +1,20 @@
 package org.jala.university.presentation.controller;
 
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
-import org.jala.university.domain.entity.CreditCardApplication; // Corrected import
+import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.presentation.util.SceneSwitcher;
+import org.springframework.stereotype.Controller;
+
+import java.io.IOException;
 
 /**
  * Controller for the application detail view.
  * This class is final to prevent extension.
  */
-public final class ApplicationDetailController {
+@Controller
+public final class ApplicationDetailViewController {
 
     @FXML
     private Label idLabel;
@@ -20,6 +26,18 @@ public final class ApplicationDetailController {
     private Label statusLabel;
     @FXML
     private Label commentsLabel;
+
+    private final SceneSwitcher sceneSwitcher;
+
+    /**
+     * Constructor for ApplicationDetailViewController.
+     * Spring will inject dependencies.
+     *
+     * @param sceneSwitcher The utility for switching scenes.
+     */
+    public ApplicationDetailViewController(SceneSwitcher sceneSwitcher) {
+        this.sceneSwitcher = sceneSwitcher;
+    }
 
     /**
      * Sets the application details to be displayed.
@@ -47,5 +65,19 @@ public final class ApplicationDetailController {
                 statusLabel.setStyle("-fx-text-fill: black;"); // Default color
                 break;
         }
+    }
+
+    /**
+     * Handles the action of returning to the user applications view.
+     * This method is triggered when the "Volver" button is clicked.
+     *
+     * @param event The ActionEvent that triggered this method.
+     * @throws IOException if the FXML file for the user applications view cannot be loaded.
+     */
+    @FXML
+    private void handleVolver(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
+                "/user_applications.fxml", "Mis Solicitudes");
+        // Removed programmatic app.css application as it's handled in FXML
     }
 }

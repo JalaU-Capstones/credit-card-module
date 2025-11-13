@@ -65,4 +65,17 @@ public final class MainViewController extends BaseController {
     private void onShowInbox(ActionEvent event) throws IOException {
         sceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
     }
+
+    /**
+     * Handles the action of navigating to the "My Applications" view.
+     * This method is triggered when the "Mis Solicitudes" button is clicked.
+     *
+     * @param event The ActionEvent that triggered this method.
+     * @throws IOException if the FXML file for the my applications view cannot be loaded.
+     */
+    @FXML
+    private void handleMisSolicitudes(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
+                "/user_applications.fxml", "Mis Solicitudes"); // Updated FXML path
+    }
 }

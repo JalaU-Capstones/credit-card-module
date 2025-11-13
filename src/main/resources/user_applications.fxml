@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.Button?>
+<?import javafx.geometry.Insets?>
+<?import java.lang.String?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.jala.university.presentation.controller.UserApplicationsController"
+      spacing="10"
+      alignment="CENTER"
+      styleClass="root">
+    <stylesheets>
+        <String fx:value="/app.css" />
+    </stylesheets>
+
+    <Label text="Mis Solicitudes" styleClass="header"/>
+
+    <HBox spacing="10" alignment="CENTER">
+        <DatePicker fx:id="dateFilter" promptText="Filtrar por fecha"/>
+        <ComboBox fx:id="statusFilter" promptText="Filtrar por estado"/>
+    </HBox>
+
+    <TableView fx:id="applicationsTable">
+        <columns>
+            <TableColumn fx:id="idColumn" text="ID de Solicitud" style="-fx-alignment: CENTER;"/>
+            <TableColumn fx:id="dateColumn" text="Fecha" style="-fx-alignment: CENTER;"/>
+            <TableColumn fx:id="cardTypeColumn" text="Tipo de Tarjeta" style="-fx-alignment: CENTER;"/>
+            <TableColumn fx:id="statusColumn" text="Estado" style="-fx-alignment: CENTER;"/>
+        </columns>
+        <placeholder>
+            <Label text="No se encontraron solicitudes registradas."/>
+        </placeholder>
+    </TableView>
+
+    <HBox alignment="CENTER" spacing="10">
+        <padding>
+            <Insets top="10" right="0" bottom="0" left="0"/>
+        </padding>
+        <Button text="Volver" onAction="#handleVolver" styleClass="button-secondary"/>
+    </HBox>
+
+</VBox>

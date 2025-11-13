@@ -17,6 +17,7 @@
     <children>
         <Button onAction="#onCardApplication" text="Solicitar tarjeta" styleClass="button-primary" />
         <Button onAction="#onOfficialCreditAccess" text="Entrar como Oficial de Credito" styleClass="button-primary" />
+        <Button onAction="#handleMisSolicitudes" text="Mis Solicitudes" styleClass="button-primary" />
     </children>
     <children>
         <Button onAction="#onShowInbox" text="Notificacion app" styleClass="button-primary" />
