@@ -20,4 +20,14 @@ public final class SmsNotificationSender implements NotificationSenderStrategy {
                 result.getNombre(), result.getStatus());
         LOGGER.debug("Cuerpo del SMS: {}", message);
     }
+
+    /**
+     * Sends a notification via SMS.
+     * @param recipient The recipient's phone number or identifier.
+     * @param message The message content.
+     */
+    public void sendNotification(String recipient, String message) {
+        LOGGER.info("[SMS SENDER SIMULATOR]: Enviando notificación SMS a {}. Mensaje: {}",
+                recipient, message);
+    }
 }

@@ -5,8 +5,6 @@ import org.jala.university.application.dto.SolicitudDto;
 import org.jala.university.application.service.NotificationService;
 import org.jala.university.application.service.SecurityService;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.ResultCardApplication;
-import org.jala.university.domain.enums.StatusResultCardApplication;
 import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.domain.exceptions.AccesoDenegadoException;
 import org.jala.university.domain.exceptions.SolicitudNoEncontradaException;
@@ -16,7 +14,7 @@ import org.jala.university.application.mapper.SolicitudMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID; // Added UUID import
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -89,16 +87,8 @@ public class EvaluarSolicitudUseCase {
 
             solicitudRepository.save(application);
 
-            // Create ResultCardApplication for notification
-            ResultCardApplication result = new ResultCardApplication(
-                    application.getUserId(),
-                    application.getFullName(),
-                    application.getDocumentNumber(),
-                    application.getRequestNumber(),
-                    application.getCardTypeRequested(),
-                    StatusResultCardApplication.APROBADA
-            );
-            notificationService.notifyCardApplicationDecision(result);
+            // Notify about the status change
+            notificationService.notifyChange(application);
 
             verificarTiempoRespuesta(inicio);
 
@@ -127,16 +117,8 @@ public class EvaluarSolicitudUseCase {
 
             solicitudRepository.save(application);
 
-            // Create ResultCardApplication for notification
-            ResultCardApplication result = new ResultCardApplication(
-                    application.getUserId(),
-                    application.getFullName(),
-                    application.getDocumentNumber(),
-                    application.getRequestNumber(),
-                    application.getCardTypeRequested(),
-                    StatusResultCardApplication.RECHAZADA
-            );
-            notificationService.notifyCardApplicationDecision(result);
+            // Notify about the status change
+            notificationService.notifyChange(application);
 
             verificarTiempoRespuesta(inicio);
 

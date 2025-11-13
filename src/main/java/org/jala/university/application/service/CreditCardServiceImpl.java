@@ -46,6 +46,7 @@ public class CreditCardServiceImpl implements CreditCardService {
     private final AttachedDocumentRepository attachedDocumentRepository;
     private final AttachedDocumentMapper attachedDocumentMapper;
     private final LocalDocumentStorage localDocumentStorage;
+    private final NotificationService notificationService; // Inyectar NotificationService
 
     private static final double CREDIT_PERCENTAGE = 0.4;
     private static final int UNIQUE_PART_LENGTH = 6;
@@ -60,6 +61,7 @@ public class CreditCardServiceImpl implements CreditCardService {
      * @param attachedDocumentRepository the attached document repository
      * @param attachedDocumentMapper the attached document mapper
      * @param localDocumentStorage the local document storage
+     * @param notificationService the notification service
      */
     public CreditCardServiceImpl(
             EntityManager entityManager,
@@ -67,13 +69,15 @@ public class CreditCardServiceImpl implements CreditCardService {
             CreditCardService.DocumentStorageService documentStorageService,
             AttachedDocumentRepository attachedDocumentRepository,
             AttachedDocumentMapper attachedDocumentMapper,
-            LocalDocumentStorage localDocumentStorage) {
+            LocalDocumentStorage localDocumentStorage,
+            NotificationService notificationService) {
         this.entityManager = entityManager;
         this.auditService = auditService;
         this.documentStorageService = documentStorageService;
         this.attachedDocumentRepository = attachedDocumentRepository;
         this.attachedDocumentMapper = attachedDocumentMapper;
         this.localDocumentStorage = localDocumentStorage;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -117,8 +121,11 @@ public class CreditCardServiceImpl implements CreditCardService {
 
         application.setSubmittedAt(LocalDateTime.now());
         application.setRequestNumber(generateRequestNumber(application.getSubmittedAt()));
-        application.setStatus("EN_REVISION");
+        application.setStatus("ENVIADA"); // Cambiado a ENVIADA
         application.setEnviada(true);
+
+        // Notificar el cambio de estado a ENVIADA
+        notificationService.notifyChange(application);
 
         String successMessage = String.format(
                 "Solicitud preparada para envío. Su número de solicitud es: %s",

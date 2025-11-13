@@ -26,4 +26,20 @@ public final class AppNotificationSender implements NotificationSenderStrategy {
                 message
         );
     }
+
+    /**
+     * Sends a notification via the app.
+     * @param recipient The recipient's user ID or identifier.
+     * @param message The message content.
+     */
+    public void sendNotification(String recipient, String message) {
+        System.out.printf(
+                "--- SIMULATING IN-APP NOTIFICATION ---\n"
+                + "Recipient: %s\n"
+                + "Message: %s\n"
+                + "---------------------------------------\n",
+                recipient,
+                message
+        );
+    }
 }

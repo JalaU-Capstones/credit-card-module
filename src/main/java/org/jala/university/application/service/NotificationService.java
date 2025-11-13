@@ -1,5 +1,6 @@
 package org.jala.university.application.service;
 
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.ResultCardApplication;
 
 import java.util.List;
@@ -18,6 +19,13 @@ public interface NotificationService {
      * @param result The data object containing all necessary details for the notification.
      */
     void notifyCardApplicationDecision(ResultCardApplication result);
+
+    /**
+     * Notifies about a change in the status of a credit card application.
+     *
+     * @param solicitud The CreditCardApplication object whose status has changed.
+     */
+    void notifyChange(CreditCardApplication solicitud);
 
     /**
      * Retrieve a user's notification history.

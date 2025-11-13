@@ -21,5 +21,15 @@ public final class EmailNotificationSender
                 result.getNombre(), result.getStatus());
         LOGGER.debug("Cuerpo del Email: {}", message);
     }
+
+    /**
+     * Sends a notification via email.
+     * @param recipient The recipient's identifier (e.g., email address).
+     * @param message The message content to send.
+     */
+    public void sendNotification(String recipient, String message) {
+        LOGGER.info("[EMAIL SENDER SIMULATOR]: Enviando notificación por email a {}. Mensaje: {}",
+                recipient, message);
+    }
 }
 

@@ -6,21 +6,19 @@ import jakarta.persistence.Persistence;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.repository.NotificationGateway;
-import org.jala.university.domain.repository.ResultCardApplicationRepository;
-import org.jala.university.domain.repository.AttachedDocumentRepository; // Added import
+import org.jala.university.domain.repository.AttachedDocumentRepository;
 import org.jala.university.domain.repository.AttachedDocumentRepositoryImpl;
 import org.jala.university.domain.repository.AuditRepositoryImpl;
-import org.jala.university.domain.repository.ResultCardApplicationRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.jala.university.infrastructure.persistence.storage.FileSystemDocumentStorageService;
-
-import java.util.Arrays;
-import java.util.List;
 
 /**
  * A factory class responsible for providing singleton instances of various service and utility classes.
  * This centralizes the creation and management of dependencies within the application.
+ *
+ * NOTE: This ServiceFactory is intended for non-Spring managed components or for bootstrapping
+ * the application where Spring context is not fully initialized. Spring-managed components
+ * like NotificationService and JpaRepositories should be injected directly by Spring.
  */
 public final class ServiceFactory {
     private static final String PERSISTENCE_UNIT_NAME = "default";
@@ -31,11 +29,8 @@ public final class ServiceFactory {
     private static CreditCardApplication creditCardApplication;
     private static AuditService auditService;
     private static CreditCardService creditCardService;
-    private static NotificationGateway notificationGateway;
-    private static NotificationService notificationService;
-    private static ResultCardApplicationRepository resultCardApplicationRepository;
     private static CreditCardService.DocumentStorageService documentStorageService;
-    private static AttachedDocumentRepository attachedDocumentRepository; // Added
+    private static AttachedDocumentRepository attachedDocumentRepository;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -79,8 +74,7 @@ public final class ServiceFactory {
      */
     public static AttachedDocumentService getAttachedDocumentService() {
         if (attachedDocumentService == null) {
-            EntityManager em = getEntityManager();
-            AttachedDocumentRepository repository = getAttachedDocumentRepository(); // Use the new getter
+            AttachedDocumentRepository repository = getAttachedDocumentRepository();
             AttachedDocumentMapper mapper = new AttachedDocumentMapper();
             LocalDocumentStorage storage = new LocalDocumentStorage();
 
@@ -140,59 +134,19 @@ public final class ServiceFactory {
      */
     public static CreditCardService getCreditCardService() {
         if (creditCardService == null) {
+            // NOTE: NotificationService is a Spring-managed component.
+            // It should be injected by Spring, not manually instantiated here.
+            // For the purpose of this factory, we are removing its direct dependency.
             creditCardService = new CreditCardServiceImpl(
                     getEntityManager(),
                     getAuditService(),
                     getDocumentStorageService(),
-                    getAttachedDocumentRepository(), // Added
-                    new AttachedDocumentMapper(),    // Added
-                    new LocalDocumentStorage()       // Added
+                    getAttachedDocumentRepository(),
+                    new AttachedDocumentMapper(),
+                    new LocalDocumentStorage(),
+                    null // NotificationService should be injected by Spring
             );
         }
         return creditCardService;
-    }
-
-    /**
-     * Provides a singleton instance of the {@link ResultCardApplicationRepository}.
-     * @return A singleton instance of the repository.
-     */
-    private static ResultCardApplicationRepository getResultCardApplicationRepository() {
-        if (resultCardApplicationRepository == null) {
-            resultCardApplicationRepository = new ResultCardApplicationRepositoryImpl(getEntityManager());
-        }
-        return resultCardApplicationRepository;
-    }
-
-    /**
-     * Provides a singleton instance of the {@link NotificationGateway}.
-     * @return A singleton instance of the gateway.
-     */
-    public static NotificationGateway getNotificationGateway() {
-        if (notificationGateway == null) {
-            NotificationSenderStrategy appSender = new AppNotificationSender();
-            NotificationSenderStrategy emailSender = new EmailNotificationSender();
-            NotificationSenderStrategy smsSender = new SmsNotificationSender();
-
-            List<NotificationSenderStrategy> strategies = Arrays.asList(
-                    appSender,
-                    emailSender,
-                    smsSender);
-            notificationGateway = new NotificationGatewayImpl(strategies);
-        }
-        return notificationGateway;
-    }
-
-    /**
-     * Provides a singleton instance of {@link NotificationService}.
-     * This method assembles the service and all its dependencies.
-     * @return the singleton instance of NotificationService
-     */
-    public static NotificationService getNotificationService() {
-        if (notificationService == null) {
-            NotificationGateway gateway = getNotificationGateway();
-            ResultCardApplicationRepository repository = getResultCardApplicationRepository();
-            notificationService = new NotificationServiceImpl(gateway, repository);
-        }
-        return notificationService;
     }
 }

@@ -1,7 +1,9 @@
 package org.jala.university.application.service;
 
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.enums.StatusResultCardApplication;
+import org.springframework.stereotype.Service; // Import the Service annotation
 
 import java.util.Collections;
 import java.util.List;
@@ -10,6 +12,7 @@ import java.util.UUID;
 /**
  * HU7 - CA8: Implementación del servicio de notificaciones por correo electrónico.
  */
+@Service // Add the @Service annotation here
 public final class EmailNotificationService implements NotificationService {
 
     @Override
@@ -37,6 +40,17 @@ public final class EmailNotificationService implements NotificationService {
             System.out.println("║ Fecha: " + result.getCreatedAt()); // Using createdAt from BaseEntity
             System.out.println("╚════════════════════════════════════════════════════════════════╝\n");
         }
+    }
+
+    @Override
+    public void notifyChange(CreditCardApplication application) {
+        System.out.println("\n╔════════════════════════════════════════════════════════════════╗");
+        System.out.println("║              📧 NOTIFICACIÓN DE CAMBIO DE ESTADO              ║");
+        System.out.println("╠════════════════════════════════════════════════════════════════╣");
+        System.out.println("║ Solicitud: " + application.getRequestNumber());
+        System.out.println("║ Nuevo Estado: " + application.getStatus());
+        System.out.println("║ Fecha: " + application.getUpdatedAt());
+        System.out.println("╚════════════════════════════════════════════════════════════════╝\n");
     }
 
     @Override

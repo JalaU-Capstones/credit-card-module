@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.StatusResultCardApplication;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -18,6 +19,11 @@ public final class ResultCardApplication extends BaseEntity { // Extend BaseEnti
      * The unique identifier of the user who submitted the application.
      */
     private UUID userId;
+
+    /**
+     * The unique identifier of the credit card application.
+     */
+    private UUID applicationId; // Added field
 
     /**
      * The full name of the applicant.
@@ -47,25 +53,14 @@ public final class ResultCardApplication extends BaseEntity { // Extend BaseEnti
     private StatusResultCardApplication status;
 
     /**
-     * Constructs a new ResultCardApplication.
-     *
-     * @param userId         The unique identifier of the user.
-     * @param nombre         The full name of the applicant.
-     * @param identificacion The identification number of the applicant.
-     * @param requestNumber  The unique tracking number of the application.
-     * @param cardType       The type of card requested.
-     * @param status         The final result of the application.
+     * The message associated with the notification.
      */
-    public ResultCardApplication(UUID userId, String nombre, String identificacion,
-                                 String requestNumber, CardType cardType,
-                                 StatusResultCardApplication status) {
-        this.userId = userId;
-        this.nombre = nombre;
-        this.identificacion = identificacion;
-        this.requestNumber = requestNumber;
-        this.cardType = cardType;
-        this.status = status;
-    }
+    private String message; // Added field
+
+    /**
+     * The timestamp when the notification was created.
+     */
+    private LocalDateTime createdAt; // Added field
 
     // Default constructor for JPA
     public ResultCardApplication() {
@@ -77,6 +72,14 @@ public final class ResultCardApplication extends BaseEntity { // Extend BaseEnti
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public UUID getApplicationId() {
+        return applicationId;
+    }
+
+    public void setApplicationId(UUID applicationId) {
+        this.applicationId = applicationId;
     }
 
     public String getNombre() {
@@ -117,5 +120,21 @@ public final class ResultCardApplication extends BaseEntity { // Extend BaseEnti
 
     public void setStatus(StatusResultCardApplication status) {
         this.status = status;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }

@@ -4,10 +4,11 @@ package org.jala.university.domain.enums;
  * HU7 - CA1: Estados posibles de una solicitud.
  */
 public enum EstadoSolicitud {
-    EN_REVISION("En Revisión"),
     APROBADA("Aprobada"),
-    RECHAZADA("Rechazada"),
-    PENDIENTE("Pendiente");
+    EN_REVISION("En Revisión"),
+    ENVIADA("Enviada"), // Added ENVIADA
+    PENDIENTE("Pendiente"),
+    RECHAZADA("Rechazada");
 
     private final String descripcion;
 

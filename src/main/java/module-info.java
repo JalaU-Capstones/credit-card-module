@@ -16,6 +16,7 @@ module org.example.hu5default {
     requires spring.beans;
     requires spring.core;
     requires spring.data.commons;
+    requires spring.data.jpa; // Added this line
     requires spring.tx;
     requires spring.aop;
 
@@ -29,28 +30,21 @@ module org.example.hu5default {
     // Open presentation layer to JavaFX and Spring.
     // javafx.fxml needs to reflectively access controllers and their fields (@FXML).
     // spring.beans needs to manage controllers as Spring beans.
-    opens org.jala.university.presentation to javafx.fxml, spring.core; // Corrected line
-    opens org.jala.university.presentation.controller to javafx.fxml, spring.beans, spring.core;
+    opens org.jala.university.presentation to javafx.fxml, spring.core;
 
     // Open application and infrastructure layers to Spring for dependency injection.
     // Spring needs to reflectively access constructors and fields of beans (@Component, @Service, etc.).
     opens org.jala.university to spring.core;
     opens org.jala.university.config to spring.core, spring.context;
     opens org.jala.university.application to spring.core, spring.beans, spring.context; // Added for SessionManager
-    opens org.jala.university.application.service to spring.core, spring.beans, spring.context;
     opens org.jala.university.application.mapper to spring.beans;
     opens org.jala.university.infrastructure.persistence.dao to spring.beans, spring.context, spring.core;
 
     // FIX: The 'storage' sub-package was not opened. 'opens' is not recursive.
     // This grants Spring reflective access to LocalDocumentStorage.
     opens org.jala.university.infrastructure.persistence.storage to spring.beans, spring.context, spring.core;
-    // Removed incorrect opens statement: opens org.jala.university.infrastructure.storage to spring.beans, spring.context, spring.core;
-    // Removed incorrect opens statement: opens org.jala.university.infrastructure.notification to spring.beans, spring.context, spring.core;
-
-
-    // Open domain entities to Hibernate for reflection-based persistence mapping.
-    opens org.jala.university.domain.entity to org.hibernate.orm.core;
-
+    opens org.jala.university.application.service to spring.core, spring.beans, spring.context;
+    opens org.jala.university.presentation.controller to spring.core, spring.beans, spring.context, javafx.fxml;
 
     // --- Public API of this Module ---
 
@@ -68,6 +62,7 @@ module org.example.hu5default {
     exports org.jala.university.application.mapper;
     exports org.jala.university.application.validation;
     exports org.jala.university.domain.enums;
+    opens org.jala.university.domain.entity to spring.core, spring.beans, spring.data.jpa, org.hibernate.orm.core;
     opens org.jala.university.domain.enums to org.hibernate.orm.core;
     opens org.jala.university.domain.repository to spring.beans, spring.context, spring.core;
 }
