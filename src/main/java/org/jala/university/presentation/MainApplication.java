@@ -1,53 +1,93 @@
 package org.jala.university.presentation;
 
-import org.jala.university.config.DependencyInjection;
-import org.jala.university.presentation.controller.EvaluacionSolicitudesController;
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
+import org.jala.university.presentation.util.SceneSwitcher;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
 
 /**
- * Clase principal de JavaFX.
+ * Main entry point for the JavaFX + Spring Boot application.
+ * <p>
+ * This class must not be declared as final because Spring Boot uses dynamic
+ * subclassing (CGLIB) to create configuration proxies. It is not intended
+ * for inheritance by developers.
  */
-public final class MainApplication extends Application {
+@Configuration
+@SpringBootApplication(scanBasePackages = "org.jala.university")
+public class MainApplication extends Application {
 
-    private static final double DEFAULT_WIDTH = 1400;
-    private static final double DEFAULT_HEIGHT = 800;
-    private static final double MIN_WIDTH = 1200;
-    private static final double MIN_HEIGHT = 700;
+    private ConfigurableApplicationContext applicationContext;
+    private SceneSwitcher sceneSwitcher;
+    private CreditCardApplicationDAO creditCardApplicationDAO;
 
+    public MainApplication() {
+        // Default constructor for Spring Boot
+    }
+
+    // Spring will use this constructor for dependency injection
+    public MainApplication(SceneSwitcher sceneSwitcher,
+                           CreditCardApplicationDAO creditCardApplicationDAO) {
+        this.sceneSwitcher = sceneSwitcher;
+        this.creditCardApplicationDAO = creditCardApplicationDAO;
+    }
+
+    /**
+     * Initializes the Spring context before launching the JavaFX application.
+     * <p>
+     * This method is part of the JavaFX lifecycle and should not be overridden.
+     * It is kept non-final to maintain compatibility with Spring Boot's proxy mechanism.
+     */
+    @Override
+    public void init() {
+        String[] args = getParameters().getRaw().toArray(new String[0]);
+        this.applicationContext = SpringApplication.run(MainApplication.class, args);
+        // Retrieve SceneSwitcher and CreditCardApplicationDAO from the context if not injected
+        if (this.sceneSwitcher == null) {
+            this.sceneSwitcher = applicationContext.getBean(SceneSwitcher.class);
+        }
+        if (this.creditCardApplicationDAO == null) {
+            this.creditCardApplicationDAO = applicationContext.getBean(CreditCardApplicationDAO.class);
+        }
+    }
+
+    /**
+     * The main entry point for all JavaFX applications.
+     * The start method is called after the init method has returned,
+     * and after the system is ready for the application to begin running.
+     * <p>
+     * This method is part of the JavaFX lifecycle and should not be overridden.
+     * It is kept non-final to maintain compatibility with Spring Boot's proxy mechanism.
+     *
+     * @param primaryStage the primary stage for this application, onto which
+     *                     the application scene can be set.
+     *                     Applications may create other stages, if needed, but they will not be
+     *                     the primary stage.
+     * @throws Exception if something goes wrong
+     */
     @Override
     public void start(Stage primaryStage) throws Exception {
-        // Obtener dependencias
-        DependencyInjection di = DependencyInjection.getInstance();
-
-        // Crear controlador con dependencias
-        EvaluacionSolicitudesController controller = new EvaluacionSolicitudesController(
-                di.getEvaluarSolicitudUseCase(),
-                di.getSecurityService().getOficialActual()
-        );
-
-        // Cargar FXML
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/evaluacion-solicitudes.fxml")
-        );
-        loader.setController(controller);
-        Parent root = loader.load();
-
-        // Configurar escena
-        Scene scene = new Scene(root, DEFAULT_WIDTH, DEFAULT_HEIGHT);
-        scene.getStylesheets().add(
-                getClass().getResource("/css/styles.css").toExternalForm()
-        );
-
-        // Configurar ventana
-        primaryStage.setTitle("HU7: Sistema de Evaluación de Solicitudes - Tarjetas de Crédito");
-        primaryStage.setScene(scene);
-        primaryStage.setMinWidth(MIN_WIDTH);
-        primaryStage.setMinHeight(MIN_HEIGHT);
+        primaryStage.setTitle("Bank System - Credit Card Module");
+        // Initial scene switch to the credit officer view
+        sceneSwitcher.switchScene(primaryStage, "credit-officer-view.fxml",
+                "Panel del Oficial de Crédito");
         primaryStage.show();
+    }
+
+    /**
+     * This method is called when the application should stop, and provides a
+     * convenient place to prepare for application exit and destroy any
+     * resources that were allocated.
+     * <p>
+     * This method is part of the JavaFX lifecycle and should not be overridden.
+     * It is kept non-final to maintain compatibility with Spring Boot's proxy mechanism.
+     */
+    @Override
+    public void stop() {
+        this.applicationContext.close();
     }
 
     public static void main(String[] args) {

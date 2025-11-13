@@ -29,7 +29,7 @@ module org.example.hu5default {
     // Open presentation layer to JavaFX and Spring.
     // javafx.fxml needs to reflectively access controllers and their fields (@FXML).
     // spring.beans needs to manage controllers as Spring beans.
-    opens org.jala.university.presentation to javafx.fxml;
+    opens org.jala.university.presentation to javafx.fxml, spring.core; // Corrected line
     opens org.jala.university.presentation.controller to javafx.fxml, spring.beans, spring.core;
 
     // Open application and infrastructure layers to Spring for dependency injection.

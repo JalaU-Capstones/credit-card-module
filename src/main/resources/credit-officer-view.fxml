@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.VBox?>
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="org.jala.university.presentation.controller.CreditOfficerViewController"
@@ -13,7 +18,7 @@
     <Label text="Panel del Oficial de Crédito"
            style="-fx-font-size: 20px; -fx-font-weight: bold;" />
 
-    <TableView fx:id="applicationsTable" prefHeight="300" prefWidth="600">
+    <TableView fx:id="applicationsTable" prefHeight="300" prefWidth="600" onMouseClicked="#handleTableClick">
         <columns>
             <TableColumn fx:id="requestNumberColumn" text="Número de Solicitud" prefWidth="200" />
             <TableColumn fx:id="fullNameColumn" text="Nombre Completo" prefWidth="250" />
@@ -23,11 +28,9 @@
         </columns>
     </TableView>
 
-    <VBox spacing="15" alignment="CENTER">
-        <Button fx:id="approveButton" text="Aprobar" onAction="#onApproveApplication"
-                style="-fx-background-color: #4CAF50; -fx-text-fill: white;" />
-        <Button fx:id="rejectButton" text="Rechazar" onAction="#onRejectApplication"
-                style="-fx-background-color: #E74C3C; -fx-text-fill: white;" />
-    </VBox>
+    <HBox alignment="CENTER" spacing="10">
+        <Button text="Volver al Menú Principal" onAction="#handleVolverAlMenuPrincipal"
+                styleClass="button-secondary" />
+    </HBox>
 
 </VBox>

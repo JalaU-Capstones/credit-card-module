@@ -31,9 +31,9 @@ public final class SceneSwitcher {
     }
 
     /**
-     * Switches the scene.
+     * Switches the scene using an ActionEvent.
      *
-     * @param event                  The event that triggered the scene switch.
+     * @param event                  The ActionEvent that triggered the scene switch.
      * @param fxmlPath               The path to the FXML file.
      * @param title                  The title of the new scene.
      * @param controllerConfigurator A consumer to configure the controller.
@@ -42,6 +42,23 @@ public final class SceneSwitcher {
      */
     @SuppressWarnings("unchecked")
     public <T> void switchScene(ActionEvent event, String fxmlPath, String title,
+                                Consumer<T> controllerConfigurator) throws IOException {
+        switchScene((Node) event.getSource(), fxmlPath, title, controllerConfigurator);
+    }
+
+    /**
+     * Switches the scene using a Node as the event source.
+     * This overload is useful when the event is not an ActionEvent (e.g., MouseEvent).
+     *
+     * @param eventSource            The Node that triggered the scene switch.
+     * @param fxmlPath               The path to the FXML file.
+     * @param title                  The title of the new scene.
+     * @param controllerConfigurator A consumer to configure the controller.
+     * @param <T>                    The type of the controller.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
+    @SuppressWarnings("unchecked")
+    public <T> void switchScene(Node eventSource, String fxmlPath, String title,
                                 Consumer<T> controllerConfigurator) throws IOException {
         Scene scene = sceneCache.get(fxmlPath);
         Parent root;
@@ -76,16 +93,16 @@ public final class SceneSwitcher {
             controllerConfigurator.accept(controller);
         }
 
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        Stage stage = (Stage) eventSource.getScene().getWindow();
         stage.setScene(scene);
         stage.setTitle(title);
         stage.show();
     }
 
     /**
-     * Switches the scene.
+     * Switches the scene using an ActionEvent.
      *
-     * @param event    The event that triggered the scene switch.
+     * @param event    The ActionEvent that triggered the scene switch.
      * @param fxmlPath The path to the FXML file.
      * @param title    The title of the new scene.
      * @throws IOException If the FXML file cannot be loaded.
@@ -95,9 +112,65 @@ public final class SceneSwitcher {
     }
 
     /**
+     * Switches the scene using a Node as the event source.
+     *
+     * @param eventSource The Node that triggered the scene switch.
+     * @param fxmlPath    The path to the FXML file.
+     * @param title       The title of the new scene.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
+    public void switchScene(Node eventSource, String fxmlPath, String title) throws IOException {
+        switchScene(eventSource, fxmlPath, title, null);
+    }
+
+    /**
+     * Switches the scene using a Stage directly.
+     * This overload is useful for initial scene setup where no event has occurred yet.
+     *
+     * @param stage    The primary Stage.
+     * @param fxmlPath The path to the FXML file.
+     * @param title    The title of the new scene.
+     * @param <T>      The type of the controller.
+     * @throws IOException If the FXML file cannot be loaded.
+     */
+    @SuppressWarnings("unchecked")
+    public <T> void switchScene(Stage stage, String fxmlPath, String title) throws IOException {
+        Scene scene = sceneCache.get(fxmlPath);
+        Parent root;
+        T controller;
+
+        if (scene == null) {
+            SpringFXMLLoader.LoadResult loadResult = springFXMLLoader.load(fxmlPath);
+            root = loadResult.getRoot();
+            controller = (T) loadResult.getController();
+            scene = new Scene(root);
+            sceneCache.put(fxmlPath, scene);
+            controllerCache.put(fxmlPath, controller);
+        } else {
+            root = scene.getRoot();
+            controller = (T) controllerCache.get(fxmlPath);
+            if (controller != null) {
+                try {
+                    java.lang.reflect.Method refreshMethod = controller.getClass().getMethod("refreshForm");
+                    refreshMethod.invoke(controller);
+                } catch (NoSuchMethodException e) {
+                    // Method not found, ignore
+                } catch (IllegalAccessException | InvocationTargetException e) {
+                    System.err.println("Error invoking refreshForm on controller: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            }
+        }
+
+        stage.setScene(scene);
+        stage.setTitle(title);
+        stage.show();
+    }
+
+    /**
      * Opens a modal and runs a callback on close.
      *
-     * @param event                  The event that triggered the modal opening.
+     * @param event                  The ActionEvent that triggered the modal opening.
      * @param fxmlPath               The path to the FXML file.
      * @param title                  The title of the modal.
      * @param controllerConfigurator A consumer to configure the controller.
