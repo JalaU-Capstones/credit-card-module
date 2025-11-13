@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -125,6 +126,12 @@ public final class FormularioController extends BaseController {
             LOGGER.error("CreditCardApplication is null in FormularioState. This should not happen.");
             throw new IllegalStateException("No CreditCardApplication found in FormularioState.");
         }
+        // Ensure the application has an ID for UI operations and logging
+        if (app.getId() == null) {
+            app.setId(UUID.randomUUID());
+            LOGGER.info("Assigned a new UUID to a newly created "
+                   + "CreditCardApplication for UI purposes: {}", app.getId());
+        }
         return app;
     }
 
@@ -171,8 +178,10 @@ public final class FormularioController extends BaseController {
 
     public void refreshForm() {
         CreditCardApplication application = getCurrentApplication();
+        // Use Optional to safely get the ID for logging
+        String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_INITIALIZED, application.getId().toString());
+                OperationType.FORM_INITIALIZED, applicationIdForLog);
 
         if (timeline != null) {
             timeline.stop();
@@ -257,7 +266,7 @@ public final class FormularioController extends BaseController {
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMER_STARTED,
-                getCurrentApplication().getId().toString());
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
     private void onTimeout() {
@@ -267,8 +276,9 @@ public final class FormularioController extends BaseController {
         verifyAndSubmitButton.setDisable(true);
         disableAll(true);
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMEOUT,
-                getCurrentApplication().getId().toString());
-        LOGGER.warn("Form timeout for application ID: {}", getCurrentApplication().getId());
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+        LOGGER.warn("Form timeout for application ID: {}",
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
     private void disableAll(final boolean value) {
@@ -349,7 +359,8 @@ public final class FormularioController extends BaseController {
                 ? cbMoneda.getValue() : "";
         tfTotalIngresos.setText(String.format("%.2f %s", total, currency));
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.TOTAL_INCOME_RECALCULATED, getCurrentApplication().getId().toString());
+                OperationType.TOTAL_INCOME_RECALCULATED,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
     private double parseDoubleSafe(final String s) {
@@ -361,7 +372,7 @@ public final class FormularioController extends BaseController {
         } catch (final NumberFormatException e) {
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.DOUBLE_PARSE_ERROR,
-                    getCurrentApplication().getId().toString());
+                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
             LOGGER.error("Error parsing string to double: '{}'. Returning 0.0. Error: {}",
                     s, e.getMessage(), e);
             return 0.0;
@@ -624,7 +635,7 @@ public final class FormularioController extends BaseController {
             verifyAndSubmitButton.setDisable(true);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED_VALIDATION,
-                    getCurrentApplication().getId().toString());
+                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
             String finalStatus = validationStatusMessages.toString();
             if (finalStatus.endsWith(", ")) {
                 finalStatus = finalStatus.substring(0, finalStatus.length() - 2);
@@ -640,7 +651,8 @@ public final class FormularioController extends BaseController {
         validationStatusLabel.setStyle("-fx-text-fill: #008000; -fx-font-weight: bold;"
                 + " -fx-font-size: 14px; -fx-padding: 10;");
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_VALIDATION_SUCCESSFUL, getCurrentApplication().getId().toString());
+                OperationType.FORM_VALIDATION_SUCCESSFUL,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
         return true;
     }
 
@@ -692,15 +704,18 @@ public final class FormularioController extends BaseController {
         if (application.getUserId() == null) {
             application.setUserId(UUID.randomUUID());
             LOGGER.warn("Assigned a new UUID to userId for application {}. "
-                   + "This is a temporary fix.", application.getId());
+                   + "This is a temporary fix.",
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
         }
         if (application.getAccountId() == null) {
             application.setAccountId(UUID.randomUUID());
             LOGGER.warn("Assigned a new UUID to accountId for application {}. "
-                   + "This is a temporary fix.", application.getId());
+                   + "This is a temporary fix.",
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
         }
         LOGGER.info("After updateApplicationFromForm - Application ID: {}, User ID: {}, Account ID: {}",
-                application.getId(), application.getUserId(), application.getAccountId());
+                Optional.ofNullable(application.getId())
+                        .map(UUID::toString).orElse("N/A"), application.getUserId(), application.getAccountId());
 
         formularioState.setSolicitudActual(application);
     }
@@ -709,7 +724,8 @@ public final class FormularioController extends BaseController {
     private void onVerifyAndSubmit(final ActionEvent event) throws IOException {
         CreditCardApplication application = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED, application.getId().toString());
+                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED,
+                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
         if (timeline != null) {
             timeline.stop();
@@ -722,7 +738,7 @@ public final class FormularioController extends BaseController {
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED_VALIDATION,
-                    application.getId().toString());
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
             return;
         }
 
@@ -734,7 +750,7 @@ public final class FormularioController extends BaseController {
 
                 auditService.registerLog("SYSTEM", LocalDateTime.now(),
                         OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
-                        application.getId().toString());
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
                 mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
                 resetFormState();
@@ -743,24 +759,25 @@ public final class FormularioController extends BaseController {
                         "Módulo de Tarjeta de Crédito");
                 auditService.registerLog("USER", LocalDateTime.now(),
                         OperationType.NAVIGATED_TO_MAIN_VIEW,
-                        application.getId().toString());
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
             } catch (Exception e) {
                 LOGGER.error("Error saving application with documents for ID: {}. Reason: {}",
-                        application.getId(), e.getMessage(), e);
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"), e.getMessage(), e);
                 mostrarAlerta("Error al guardar la solicitud y documentos: " + e.getMessage(),
                         Alert.AlertType.ERROR);
                 auditService.registerLog("SYSTEM", LocalDateTime.now(),
                         OperationType.APP_SUBMISSION_FAILED,
-                        application.getId().toString());
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
             }
         } else {
             mostrarAlerta("Error al enviar la solicitud: " + validationResult.message(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED,
-                    application.getId().toString());
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
             LOGGER.error("Application submission failed for ID: {}. Reason: {}",
-                    application.getId(), validationResult.message());
+                    Optional.ofNullable(application.getId())
+                            .map(UUID::toString).orElse("N/A"), validationResult.message());
         }
     }
 
@@ -772,7 +789,8 @@ public final class FormularioController extends BaseController {
     private void onCalculateCreditLimit(final ActionEvent event) throws IOException {
         CreditCardApplication application = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.CREDIT_LIMIT_CONTROL_BUTTON_CLICKED, application.getId().toString());
+                OperationType.CREDIT_LIMIT_CONTROL_BUTTON_CLICKED,
+                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
         updateApplicationFromForm();
 
@@ -788,7 +806,8 @@ public final class FormularioController extends BaseController {
     private void onUploadDocuments(final ActionEvent event) throws IOException {
         CreditCardApplication application = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED, application.getId().toString());
+                OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED,
+                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
         updateApplicationFromForm();
 
@@ -803,7 +822,8 @@ public final class FormularioController extends BaseController {
     @FXML
     private void onCancel(final ActionEvent event) throws IOException {
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.FORM_CANCELLED, getCurrentApplication().getId().toString());
+                OperationType.FORM_CANCELLED,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
         if (timeline != null) {
             timeline.stop();
         }
@@ -819,7 +839,8 @@ public final class FormularioController extends BaseController {
         alert.setContentText(message);
         alert.showAndWait();
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.VALIDATION_ALERT_DISPLAYED, getCurrentApplication().getId().toString());
+                OperationType.VALIDATION_ALERT_DISPLAYED,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
     public void updateCreditLimitLabel() {
