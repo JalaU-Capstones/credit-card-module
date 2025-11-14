@@ -19,9 +19,11 @@ import java.util.UUID;
  */
 public interface CreditCardService {
 
+  //EMITIR
   CreditCard emitirTarjeta(UUID requestId);
 
   CreditCard activarTarjeta(UUID cardId);
+
 
   /**
      * Validates the previous steps of a credit card application.
