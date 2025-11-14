@@ -1,13 +1,7 @@
 package org.jala.university.presentation.controller;
 
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.Period;
-import java.util.regex.Pattern;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -25,14 +19,18 @@ import org.jala.university.application.dto.UpdateResultDTO;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.commons.presentation.BaseController;
-import org.jala.university.domain.entity.CardType;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.OperationType;
 import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Period;
+import java.util.regex.Pattern;
 
 /**
  * Controller for the credit card application form (Formulario.fxml).
@@ -84,7 +82,7 @@ public final class FormularioController extends BaseController {
     // Financial Data FXML fields
     @FXML private TextField tfSaldoCuenta;
     @FXML private ComboBox<String> cbMonedaSaldo;
-    @FXML private ComboBox<CardType> cbTipoTarjeta; // Changed to CardType enum
+    @FXML private ComboBox<String> cbTipoTarjeta;
     @FXML private CheckBox chkTerminos;
     @FXML private CheckBox chkCentrales;
 
@@ -127,7 +125,9 @@ public final class FormularioController extends BaseController {
         this.application = ServiceFactory.getCreditCardApplication();
         this.creditCardService = ServiceFactory.getCreditCardService();
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_INITIALIZED, application.getRequestId().toString());
+                "FormularioController initialized", application.getRequestId().toString());
+        LOGGER.info("FormularioController initialized for application ID: {}",
+                application.getRequestId());
 
         // Initialize spinners
         spAntiguedad.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0,
@@ -141,10 +141,7 @@ public final class FormularioController extends BaseController {
         setDefaultComboBoxSelection(cbContrato);
         setDefaultComboBoxSelection(cbMoneda);
         setDefaultComboBoxSelection(cbMonedaSaldo);
-
-        // Populate cbTipoTarjeta with CardType enum values
-        cbTipoTarjeta.setItems(FXCollections.observableArrayList(CardType.values()));
-        setDefaultComboBoxSelection(cbTipoTarjeta); // Set default selection for card type
+        setDefaultComboBoxSelection(cbTipoTarjeta);
 
         // Add listeners for real-time validation and calculations
         tfNumDoc.textProperty().addListener((o, oldV, newV) -> validateForm());
@@ -163,12 +160,6 @@ public final class FormularioController extends BaseController {
         });
         chkTerminos.selectedProperty().addListener((o, oldV, newV) -> validateForm());
         chkCentrales.selectedProperty().addListener((o, oldV, newV) -> validateForm());
-        cbTipoTarjeta.valueProperty().addListener((o, oldV, newV) -> {
-            if (application != null) {
-                application.setCardTypeRequested(newV);
-                FormularioState.getInstance().setSolicitudActual(application);
-            }
-        });
 
         // Start inactivity timer
         startTimer();
@@ -210,7 +201,7 @@ public final class FormularioController extends BaseController {
 
             tfSaldoCuenta.setText(String.valueOf(application.getAccountBalance()));
             cbMonedaSaldo.setValue(String.valueOf(application.getAccountBalanceCurrency()));
-            cbTipoTarjeta.setValue(application.getCardTypeRequested()); // Set CardType enum value
+            cbTipoTarjeta.setValue(String.valueOf(application.getCardTypeRequested()));
             chkTerminos.setSelected(application.isTermsAccepted());
             chkCentrales.setSelected(application.isDataProcessingConsent());
         }
@@ -218,22 +209,13 @@ public final class FormularioController extends BaseController {
         // Perform initial calculations and validation
         recalcTotal();
         validateForm();
-
-        // Check if the application is already submitted and disable fields if so
-        if (application.isEnviada()) {
-            setFormEditable(false);
-            mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.INFORMATION);
-        } else {
-            setFormEditable(true);
-        }
     }
 
     /**
      * Sets the first item as selected in a ComboBox if it's not null.
-     * @param <T> The type of the items in the ComboBox.
      * @param comboBox The ComboBox to set the default selection for.
      */
-    private <T> void setDefaultComboBoxSelection(final ComboBox<T> comboBox) {
+    private void setDefaultComboBoxSelection(ComboBox<String> comboBox) {
         if (comboBox != null && !comboBox.getItems().isEmpty()) {
             comboBox.getSelectionModel().selectFirst();
         }
@@ -251,14 +233,15 @@ public final class FormularioController extends BaseController {
                 timeline.stop();
                 onTimeout();
             }
-            final int m = secondsLeft / SECONDS_PER_MINUTE;
-            final int s = secondsLeft % SECONDS_PER_MINUTE;
+            int m = secondsLeft / SECONDS_PER_MINUTE;
+            int s = secondsLeft % SECONDS_PER_MINUTE;
             lblTimer.setText(String.format("Tiempo restante: %02d:%02d", m, s));
         }));
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
-        auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMER_STARTED,
+        auditService.registerLog("SYSTEM", LocalDateTime.now(), "Form timer started",
                 application.getRequestId().toString());
+        LOGGER.debug("Form timer started for application ID: {}", application.getRequestId());
     }
 
     /**
@@ -268,7 +251,7 @@ public final class FormularioController extends BaseController {
         lblMensaje.setText("Tiempo agotado. Solicitud marcada como inatendida.");
         btnGuardar.setDisable(true);
         disableAll(true);
-        auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMEOUT,
+        auditService.registerLog("SYSTEM", LocalDateTime.now(), "Form timeout",
                 application.getRequestId().toString());
         LOGGER.warn("Form timeout for application ID: {}", application.getRequestId());
     }
@@ -311,42 +294,9 @@ public final class FormularioController extends BaseController {
         chkTerminos.setDisable(value);
         chkCentrales.setDisable(value);
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_FIELDS_DISABLED, application.getRequestId().toString());
-    }
-
-    private void setFormEditable(boolean editable) {
-        cbTipoDoc.setDisable(!editable);
-        tfNumDoc.setDisable(!editable);
-        tfNombre.setDisable(!editable);
-        dpFechaNac.setDisable(!editable);
-        tfPaisNac.setDisable(!editable);
-        cbEstadoCivil.setDisable(!editable);
-        tfTelefono.setDisable(!editable);
-        tfRefNombre.setDisable(!editable);
-        tfRefParentesco.setDisable(!editable);
-        tfTelefonoRef.setDisable(!editable);
-        tfDirPais.setDisable(!editable);
-        tfDirCiudad.setDisable(!editable);
-        tfDirCp.setDisable(!editable);
-        tfDirCalle.setDisable(!editable);
-        tfDirNumero.setDisable(!editable);
-        tfDirZona.setDisable(!editable);
-        cbVivienda.setDisable(!editable);
-        cbSituacion.setDisable(!editable);
-        tfEmpresa.setDisable(!editable);
-        tfCargo.setDisable(!editable);
-        spAntiguedad.setDisable(!editable);
-        cbContrato.setDisable(!editable);
-        tfIngreso.setDisable(!editable);
-        cbMoneda.setDisable(!editable);
-        tfOtrosIngresos.setDisable(!editable);
-        tfTotalIngresos.setDisable(!editable);
-        tfSaldoCuenta.setDisable(!editable);
-        cbMonedaSaldo.setDisable(!editable);
-        cbTipoTarjeta.setDisable(!editable);
-        chkTerminos.setDisable(!editable);
-        chkCentrales.setDisable(!editable);
-        btnGuardar.setDisable(!editable);
+                "Form fields disabled: " + value, application.getRequestId().toString());
+        LOGGER.debug("Form fields disabled status set to {} for application ID: {}",
+                value, application.getRequestId());
     }
 
     /**
@@ -354,14 +304,16 @@ public final class FormularioController extends BaseController {
      * The result is displayed in the {@code tfTotalIngresos} field.
      */
     private void recalcTotal() {
-        final double monthlyIncome = parseDoubleSafe(tfIngreso.getText());
-        final double otherIncome = parseDoubleSafe(tfOtrosIngresos.getText());
-        final double total = monthlyIncome + otherIncome;
-        final String currency = (cbMoneda != null && cbMoneda.getValue() != null)
+        double monthlyIncome = parseDoubleSafe(tfIngreso.getText());
+        double otherIncome = parseDoubleSafe(tfOtrosIngresos.getText());
+        double total = monthlyIncome + otherIncome;
+        String currency = (cbMoneda != null && cbMoneda.getValue() != null)
                 ? cbMoneda.getValue() : "";
         tfTotalIngresos.setText(String.format("%.2f %s", total, currency));
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.TOTAL_INCOME_RECALCULATED, application.getRequestId().toString());
+                "Total income recalculated", application.getRequestId().toString());
+        LOGGER.debug("Total income recalculated to {} {} for application ID: {}",
+                total, currency, application.getRequestId());
     }
 
     /**
@@ -376,9 +328,9 @@ public final class FormularioController extends BaseController {
                 return 0.0;
             }
             return Double.parseDouble(s.trim().replace("null", "0"));
-        } catch (final NumberFormatException e) {
+        } catch (NumberFormatException e) {
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.DOUBLE_PARSE_ERROR,
+                    "Error parsing double: " + s + ", Error: " + e.getMessage(),
                     application.getRequestId().toString());
             LOGGER.error("Error parsing string to double: '{}'. Returning 0.0. Error: {}",
                     s, e.getMessage(), e);
@@ -393,37 +345,39 @@ public final class FormularioController extends BaseController {
      */
     private boolean validateForm() {
         lblMensaje.setText("");
-        final StringBuilder errors = new StringBuilder();
+        StringBuilder errors = new StringBuilder();
 
         validatePersonalData(errors);
         validateAddressData(errors);
         validateEmploymentData(errors);
         validateFinancialData(errors);
-        validateDocumentAndCreditLimitData(errors); // This now only validates the credit limit
+        validateDocumentAndCreditLimitData(errors);
 
         if (errors.length() > 0) {
             lblMensaje.setText(errors.toString());
             btnGuardar.setDisable(true);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED_VALIDATION,
+                    "Form validation failed: " + errors.toString(),
                     application.getRequestId().toString());
-            // LOGGER.warn("Form validation failed for application ID {}. Errors: \n{}",
-            //        application.getRequestId(), errors.toString().trim());
+            LOGGER.warn("Form validation failed for application ID {}. Errors: \n{}",
+                    application.getRequestId(), errors.toString().trim());
             return false;
         }
 
         lblMensaje.setText("");
         btnGuardar.setDisable(false);
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_VALIDATION_SUCCESSFUL, application.getRequestId().toString());
+                "Form validation successful", application.getRequestId().toString());
+        LOGGER.debug("Form validation successful for application ID: {}",
+                application.getRequestId());
         return true;
     }
 
-    private void validatePersonalData(final StringBuilder errors) {
+    private void validatePersonalData(StringBuilder errors) {
         if (cbTipoDoc.getValue() == null || cbTipoDoc.getValue().isEmpty()) {
             errors.append("Tipo de documento es obligatorio.\n");
         }
-        final String numDoc = String.valueOf(tfNumDoc.getText());
+        String numDoc = String.valueOf(tfNumDoc.getText());
         if (numDoc.trim().isEmpty() || !reNumDoc.matcher(numDoc.trim()).matches()) {
             errors.append("Número de documento inválido (solo dígitos, máx 10).\n");
         }
@@ -431,7 +385,7 @@ public final class FormularioController extends BaseController {
                 || !reOnlyLetters.matcher(tfNombre.getText().trim()).matches()) {
             errors.append("Nombre inválido (solo letras y espacios).\n");
         }
-        final LocalDate nac = dpFechaNac.getValue();
+        LocalDate nac = dpFechaNac.getValue();
         if (nac == null || !validAge(nac)) {
             errors.append("Fecha de nacimiento inválida: debe tener entre 18 y 100 años.\n");
         }
@@ -441,7 +395,7 @@ public final class FormularioController extends BaseController {
         if (cbEstadoCivil.getValue() == null || cbEstadoCivil.getValue().isEmpty()) {
             errors.append("Estado civil es obligatorio.\n");
         }
-        final String telefono = String.valueOf(tfTelefono.getText());
+        String telefono = String.valueOf(tfTelefono.getText());
         if (telefono.trim().isEmpty() || !rePhone.matcher(telefono.trim()).matches()) {
             errors.append("Teléfono móvil inválido. Debe incluir '+' y prefijo (ej. +5917...).\n");
         }
@@ -451,14 +405,14 @@ public final class FormularioController extends BaseController {
         if (String.valueOf(tfRefParentesco.getText()).trim().isEmpty()) {
             errors.append("Parentesco de referencia es obligatorio.\n");
         }
-        final String telefonoRef = String.valueOf(tfTelefonoRef.getText());
+        String telefonoRef = String.valueOf(tfTelefonoRef.getText());
         if (telefonoRef.trim().isEmpty()
                 || !rePhone.matcher(telefonoRef.trim()).matches()) {
             errors.append("Teléfono de referencia inválido. Debe incluir '+' y prefijo.\n");
         }
     }
 
-    private void validateAddressData(final StringBuilder errors) {
+    private void validateAddressData(StringBuilder errors) {
         if (tfDirPais.getText().trim().isEmpty()) {
             errors.append("País de dirección es obligatorio.\n");
         }
@@ -483,7 +437,7 @@ public final class FormularioController extends BaseController {
         }
     }
 
-    private void validateEmploymentData(final StringBuilder errors) {
+    private void validateEmploymentData(StringBuilder errors) {
         if (cbSituacion.getValue() == null || cbSituacion.getValue().isEmpty()) {
             errors.append("Situación laboral es obligatoria.\n");
         }
@@ -517,7 +471,7 @@ public final class FormularioController extends BaseController {
         }
     }
 
-    private void validateFinancialData(final StringBuilder errors) {
+    private void validateFinancialData(StringBuilder errors) {
         if (tfSaldoCuenta.getText().trim().isEmpty()
                 || !reDecimal.matcher(tfSaldoCuenta.getText().trim()).matches()
                 || parseDoubleSafe(tfSaldoCuenta.getText()) < 0) {
@@ -526,7 +480,7 @@ public final class FormularioController extends BaseController {
         if (cbMonedaSaldo.getValue() == null || cbMonedaSaldo.getValue().isEmpty()) {
             errors.append("Moneda del balance es obligatoria.\n");
         }
-        if (cbTipoTarjeta.getValue() == null) { // Check for null CardType enum
+        if (cbTipoTarjeta.getValue() == null || cbTipoTarjeta.getValue().isEmpty()) {
             errors.append("Tipo de tarjeta solicitada es obligatoria.\n");
         }
         if (!chkTerminos.isSelected()) {
@@ -537,11 +491,16 @@ public final class FormularioController extends BaseController {
         }
     }
 
-    private void validateDocumentAndCreditLimitData(final StringBuilder errors) {
-        // This validation is now handled in the AttachedDocumentController
-        // and the CreditCardViewController, so this method is intentionally left empty.
-
-        // We only validate the credit limit here, as it is part of this form's responsibility.
+    private void validateDocumentAndCreditLimitData(StringBuilder errors) {
+        if (application.getIdentificationDocumentId() == null) {
+            errors.append("Falta adjuntar el documento de identificación.\n");
+        }
+        if (application.getProofOfIncomeDocumentId() == null) {
+            errors.append("Falta adjuntar el comprobante de ingresos.\n");
+        }
+        if (application.getCreditReportDocumentId() == null) {
+            errors.append("Falta adjuntar el reporte central de riesgo.\n");
+        }
         if (application.getCreditLimit() <= 0) {
             errors.append("Debe calcular y validar el límite de crédito.\n");
         }
@@ -580,12 +539,13 @@ public final class FormularioController extends BaseController {
 
         application.setAccountBalance(parseDoubleSafe(tfSaldoCuenta.getText()));
         application.setAccountBalanceCurrency(cbMonedaSaldo.getValue());
-        application.setCardTypeRequested(cbTipoTarjeta.getValue()); // Set CardType enum value
+        application.setCardTypeRequested(cbTipoTarjeta.getValue());
         application.setTermsAccepted(chkTerminos.isSelected());
         application.setDataProcessingConsent(chkCentrales.isSelected());
 
         // Save the updated application state
         FormularioState.getInstance().setSolicitudActual(application);
+        LOGGER.info("Application state saved for ID: {}", application.getRequestId());
     }
 
     /**
@@ -598,7 +558,7 @@ public final class FormularioController extends BaseController {
         if (birthDate == null) {
             return false;
         }
-        final int years = Period.between(birthDate, LocalDate.now()).getYears();
+        int years = Period.between(birthDate, LocalDate.now()).getYears();
         return years >= MIN_AGE && years <= MAX_AGE;
     }
 
@@ -611,12 +571,15 @@ public final class FormularioController extends BaseController {
      * @throws IOException If the FXML file for the main view cannot be loaded.
      */
     @FXML
-    private void onGuardar(final ActionEvent event) throws IOException {
+    private void onGuardar(ActionEvent event) throws IOException {
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED, application.getRequestId().toString());
+                "Verificar y Enviar button clicked", application.getRequestId().toString());
+        LOGGER.info("'Verificar y Enviar' button clicked for application ID: {}",
+                application.getRequestId());
 
         if (timeline != null) {
             timeline.stop();
+            LOGGER.debug("Form timer stopped.");
         }
 
         updateApplicationFromForm();
@@ -625,42 +588,40 @@ public final class FormularioController extends BaseController {
             mostrarAlerta("Por favor, corrija los siguientes errores:\n" + lblMensaje.getText(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED_VALIDATION,
+                    "Application submission failed due to validation errors",
                     application.getRequestId().toString());
-            // LOGGER.warn("Application submission failed due to validation errors for application ID: {}",
-            //        application.getRequestId(), errors.toString().trim());
+            LOGGER.warn("Application submission failed due to validation errors for application ID: {}",
+                    application.getRequestId());
             return;
         }
 
-        final UpdateResultDTO submissionResult = creditCardService.submitRequest(application);
+        UpdateResultDTO submissionResult = creditCardService.submitRequest(application);
 
         if (submissionResult.success()) {
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
+                    "Application data submitted successfully",
                     application.getRequestId().toString());
+            LOGGER.info("Application data submitted successfully for application ID: {}",
+                    application.getRequestId());
 
             mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
-            resetFormState();
 
             SceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(),
                     "Módulo de Tarjeta de Crédito");
             auditService.registerLog("USER", LocalDateTime.now(),
-                    OperationType.NAVIGATED_TO_MAIN_VIEW,
+                    "Navigated to Main View after successful submission",
                     application.getRequestId().toString());
+            LOGGER.info("Navigated to Main View after successful submission for application ID: {}",
+                    application.getRequestId());
         } else {
             mostrarAlerta("Error al enviar la solicitud: " + submissionResult.message(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED,
+                    "Application submission failed: " + submissionResult.message(),
                     application.getRequestId().toString());
             LOGGER.error("Application submission failed for ID: {}. Reason: {}",
                     application.getRequestId(), submissionResult.message());
         }
-    }
-
-    private void resetFormState() {
-        FormularioState.getInstance().reset();
-        ServiceFactory.resetCreditCardApplication();
     }
 
     /**
@@ -671,9 +632,11 @@ public final class FormularioController extends BaseController {
      * @throws IOException If the FXML file for the credit limit control view cannot be loaded.
      */
     @FXML
-    private void onCreditLimitControl(final ActionEvent event) throws IOException {
+    private void onCreditLimitControl(ActionEvent event) throws IOException {
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.CREDIT_LIMIT_CONTROL_BUTTON_CLICKED, application.getRequestId().toString());
+                "Credit Limit Control button clicked", application.getRequestId().toString());
+        LOGGER.info("'Credit Limit Control' button clicked for application ID: {}",
+                application.getRequestId());
 
         // Save current application state before switching scene
         updateApplicationFromForm();
@@ -690,9 +653,11 @@ public final class FormularioController extends BaseController {
      * @throws IOException If the FXML file for the attached documents view cannot be loaded.
      */
     @FXML
-    private void onAdjuntarDocumentos(final ActionEvent event) throws IOException {
+    private void onAdjuntarDocumentos(ActionEvent event) throws IOException {
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED, application.getRequestId().toString());
+                "Adjuntar Documentos button clicked", application.getRequestId().toString());
+        LOGGER.info("'Adjuntar Documentos' button clicked for application ID: {}",
+                application.getRequestId());
 
         updateApplicationFromForm();
 
@@ -706,13 +671,15 @@ public final class FormularioController extends BaseController {
      * @param message The message to display in the alert.
      * @param type The {@link Alert.AlertType} of the alert (e.g., ERROR, INFORMATION).
      */
-    private void mostrarAlerta(final String message, final Alert.AlertType type) {
-        final Alert alert = new Alert(type);
+    private void mostrarAlerta(String message, Alert.AlertType type) {
+        Alert alert = new Alert(type);
         alert.setTitle("Validación de Formulario");
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.VALIDATION_ALERT_DISPLAYED, application.getRequestId().toString());
+                "Displayed validation alert: " + message, application.getRequestId().toString());
+        LOGGER.debug("Displayed validation alert of type {} with message: '{}' for application ID: {}",
+                type, message, application.getRequestId());
     }
 }

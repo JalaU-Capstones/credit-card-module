@@ -42,7 +42,7 @@ public final class ServiceFactory {
      *
      * @return A singleton instance of {@link EntityManager}.
      */
-    public static EntityManager getEntityManager() {
+    private static EntityManager getEntityManager() {
         if (emf == null) {
             emf = Persistence.createEntityManagerFactory(PERSISTENCE_UNIT_NAME);
         }
@@ -83,20 +83,13 @@ public final class ServiceFactory {
     }
 
     /**
-     * Resets the current {@link CreditCardApplication} instance.
-     */
-    public static void resetCreditCardApplication() {
-        creditCardApplication = new CreditCardApplication();
-    }
-
-    /**
      * Provides a singleton instance of {@link AuditService}.
      *
      * @return A singleton instance of {@link AuditService}.
      */
     public static AuditService getAuditService() {
         if (auditService == null) {
-            auditService = AuditServiceImpl.getInstance();
+            auditService = new AuditServiceImpl();
         }
         return auditService;
     }

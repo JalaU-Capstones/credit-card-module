@@ -29,6 +29,7 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
     public LocalDocumentStorage() {
         try {
             Files.createDirectories(Paths.get(STORAGE_ROOT));
+            LOGGER.info("Document storage initialized at: {}", Paths.get(STORAGE_ROOT).toAbsolutePath());
         } catch (IOException e) {
             LOGGER.error("Failed to initialize document storage directory at {}: {}",
                     STORAGE_ROOT, e.getMessage(), e);
@@ -72,6 +73,7 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
 
             Path filePath = solicitudDir.resolve(newFileName);
             Files.write(filePath, fileBytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            LOGGER.info("Document stored successfully at: {}", filePath);
             return filePath;
         } catch (IOException e) {
             LOGGER.error("Error storing document '{}' for client {} and type {}: {}",
@@ -90,7 +92,10 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
     @Override
     public byte[] read(Path filePath) {
         try {
-            return Files.readAllBytes(filePath);
+            LOGGER.debug("Attempting to read document from: {}", filePath);
+            byte[] bytes = Files.readAllBytes(filePath);
+            LOGGER.debug("Successfully read document from: {}", filePath);
+            return bytes;
         } catch (IOException e) {
             LOGGER.error("Error reading document from {}: {}", filePath, e.getMessage(), e);
             throw new RuntimeException("Error leyendo el documento: " + filePath, e);
@@ -106,7 +111,9 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
     @Override
     public void delete(Path filePath) {
         try {
+            LOGGER.debug("Attempting to delete document from: {}", filePath);
             Files.deleteIfExists(filePath);
+            LOGGER.info("Document deleted successfully from: {}", filePath);
         } catch (IOException e) {
             LOGGER.error("Error deleting document from {}: {}", filePath, e.getMessage(), e);
             throw new RuntimeException("Error eliminando el documento: " + filePath, e);
