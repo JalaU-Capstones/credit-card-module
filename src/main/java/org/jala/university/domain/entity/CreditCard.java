@@ -11,6 +11,7 @@ import java.util.UUID;
 @Entity
 @Table(name = "credit_card")
 public final class CreditCard {
+//CAMBIO MINIMO
 
   private static final int CARD_NUMBER_LENGTH = 16;
   private static final int SECURITY_CODE_LENGTH = 4;
