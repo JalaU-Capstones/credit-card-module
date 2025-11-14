@@ -1,4 +1,5 @@
 package org.jala.university.domain.entity;
+//CAMBIO MINIMO
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
