@@ -1,7 +1,6 @@
 package org.jala.university.application.service;
 
 import org.jala.university.application.dto.AttachedDocumentDto;
-import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.DocumentType;
 
 import java.io.File;
@@ -48,12 +47,4 @@ public interface AttachedDocumentService {
      * @return The {@link AttachedDocumentDto} representing the uploaded document.
      */
     AttachedDocumentDto uploadDocument(UUID clienteId, DocumentType type, File file);
-
-    /**
-     * Validates that all required documents for the given credit card application are present.
-     *
-     * @param application The credit card application to validate.
-     * @return A list of error messages, or an empty list if all documents are valid.
-     */
-    List<String> validateApplicationDocuments(CreditCardApplication application);
 }

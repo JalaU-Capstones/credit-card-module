@@ -54,12 +54,16 @@ public final class CreditCardViewController implements Initializable {
     public void initialize(URL url, ResourceBundle resourceBundle) {
         this.creditCardService = ServiceFactory.getCreditCardService();
         this.creditCardApplication = ServiceFactory.getCreditCardApplication();
+        LOGGER.debug("CreditCardViewController initialized for application ID: {}",
+                creditCardApplication.getRequestId());
 
         // Pre-fill fields if data exists in the application object
         if (creditCardApplication.getCreditLimit() > 0) {
             txtLimit.setText(String.valueOf(creditCardApplication.getCreditLimit()));
             lblResult.setText("Límite actual: " + creditCardApplication.getCreditLimit());
             lblResult.setStyle("-fx-text-fill: blue;");
+            LOGGER.debug("Pre-filled credit limit field with: {}",
+                    creditCardApplication.getCreditLimit());
         }
     }
 
@@ -126,6 +130,4 @@ public final class CreditCardViewController implements Initializable {
         SceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
                 "Formulario de Solicitud de Tarjeta");
     }
-
-
 }

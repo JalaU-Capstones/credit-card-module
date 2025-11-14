@@ -16,9 +16,5 @@ public enum DocumentFormat {
     /**
      * Represents the Portable Network Graphics format.
      */
-    PNG,
-    /**
-     * Represents an unknown or unsupported format.
-     */
-    UNKNOWN
+    PNG
 }

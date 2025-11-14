@@ -27,5 +27,6 @@ public final class InMemorySolicitudRepository implements SolicitudRepository {
     @Override
     public void save(final Solicitud solicitud) {
         solicitudes.add(solicitud);
+        LOGGER.info("Solicitud guardada en memoria: {}", solicitud.nombre());
     }
 }
