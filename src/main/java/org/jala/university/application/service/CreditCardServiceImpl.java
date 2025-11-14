@@ -37,6 +37,7 @@ public final class CreditCardServiceImpl implements CreditCardService {
   private final AuditService auditService;
   private static final double CREDIT_PERCENTAGE = 0.4;
 
+  //NUMEROS MAGICOS
   // Constants for card and security code generation
   private static final int CARD_NUMBER_LENGTH = 16;
   private static final int SECURITY_CODE_LENGTH = 4;
@@ -45,6 +46,7 @@ public final class CreditCardServiceImpl implements CreditCardService {
   private static final int CARD_EXPIRY_YEARS = 5;
   private static final int RANDOM_DIGIT_BOUND = 10;
 
+  //EMITI
   @Override
   public CreditCard emitirTarjeta(UUID requestId) {
     EntityManager em = JpaUtil.getEntityManager();
@@ -82,6 +84,7 @@ public final class CreditCardServiceImpl implements CreditCardService {
     }
   }
 
+  //ACTIVAR
   @Override
   public CreditCard activarTarjeta(UUID cardId) {
     EntityManager em = JpaUtil.getEntityManager();
@@ -111,6 +114,8 @@ public final class CreditCardServiceImpl implements CreditCardService {
       em.close();
     }
   }
+
+
 
   /**
    * Generates a random credit card number.
