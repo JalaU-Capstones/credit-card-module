@@ -1,5 +1,5 @@
 package org.jala.university.presentation.controller;
-//CAMBIO MINIMO
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
