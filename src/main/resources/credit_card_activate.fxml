@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--CAMBIO MINIMO-->
+  <?import javafx.scene.control.*?>
+  <?import javafx.scene.layout.*?>
+
+<?import java.lang.String?>
+<AnchorPane xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="org.jala.university.presentation.controller.CreditCardActivateController"
+    prefWidth="400" prefHeight="300">
+
+    <stylesheets>
+      <String fx:value="/app.css" />
+    </stylesheets>
+
+    <children>
+      <VBox alignment="CENTER" spacing="15" styleClass="vbox-main" AnchorPane.topAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20">
+        <Label text="Activar Tarjeta de Crédito" styleClass="label-section-title"/>
+
+        <!-- Detalles de la tarjeta -->
+        <HBox spacing="10" alignment="CENTER">
+          <Label text="Número de Tarjeta:"/>
+          <Label fx:id="lblCardNumber" text="---" styleClass="label-card-data"/>
+        </HBox>
+
+        <HBox spacing="10" alignment="CENTER">
+          <Label text="Fecha de Vencimiento:"/>
+          <Label fx:id="lblExpirationDate" text="---" styleClass="label-card-data"/>
+        </HBox>
+
+        <HBox spacing="10" alignment="CENTER">
+          <Label text="Código de Seguridad:"/>
+          <Label fx:id="lblSecurityCode" text="---" styleClass="label-card-data"/>
+        </HBox>
+
+        <!-- Mensaje de activación -->
+        <Label fx:id="lblStatus" text="---" styleClass="label-status"/>
+
+        <!-- Botón de activación -->
+        <Button fx:id="btnActivateCard" text="Activar Tarjeta" onAction="#onActivateCard" styleClass="button-primary"/>
+
+        <!-- Botón de regreso -->
+        <Button text="Volver al Formulario" onAction="#onReturnToForm" styleClass="button-secondary"/>
+      </VBox>
+    </children>
+  </AnchorPane>
