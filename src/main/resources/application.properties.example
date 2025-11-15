@@ -1,0 +1,19 @@
+spring.datasource.url=jdbc:mysql://127.0.0.1:3307/bank_system
+spring.datasource.username=admin
+spring.datasource.password=PASSWORD
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA/Hibernate settings
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+spring.jpa.properties.hibernate.format_sql=true
+
+# Configuración de HikariCP (pool de conexiones)
+spring.datasource.hikari.maximum-pool-size=5
+spring.datasource.hikari.minimum-idle=2
+spring.datasource.hikari.connection-timeout=20000
+
+# Spring Boot settings
+spring.main.banner-mode=off
+

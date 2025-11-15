@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -20,24 +22,24 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
-import org.jala.university.ServiceFactory;
-import org.jala.university.application.dto.UpdateResultDTO;
+import org.jala.university.application.dto.OperationResult;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.commons.presentation.BaseController;
-import org.jala.university.domain.entity.CardType;
+import org.jala.university.domain.enums.CardType;
+import org.jala.university.domain.enums.DocumentType;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.OperationType;
+import org.jala.university.domain.enums.OperationType;
 import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
 
-/**
- * Controller for the credit card application form (Formulario.fxml).
- * This class manages user input, form validation, and navigation for the credit card application process.
- */
+import java.util.UUID;
+
+@Controller
 public final class FormularioController extends BaseController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FormularioController.class);
@@ -49,7 +51,6 @@ public final class FormularioController extends BaseController {
     private static final int MIN_AGE = 18;
     private static final int MAX_AGE = 100;
 
-    // Personal Data FXML fields
     @FXML private ComboBox<String> cbTipoDoc;
     @FXML private TextField tfNumDoc;
     @FXML private TextField tfNombre;
@@ -61,7 +62,6 @@ public final class FormularioController extends BaseController {
     @FXML private TextField tfRefParentesco;
     @FXML private TextField tfTelefonoRef;
 
-    // Address Data FXML fields
     @FXML private TextField tfDirPais;
     @FXML private TextField tfDirCiudad;
     @FXML private TextField tfDirCp;
@@ -70,7 +70,6 @@ public final class FormularioController extends BaseController {
     @FXML private TextField tfDirZona;
     @FXML private ComboBox<String> cbVivienda;
 
-    // Employment Data FXML fields
     @FXML private ComboBox<String> cbSituacion;
     @FXML private TextField tfEmpresa;
     @FXML private TextField tfCargo;
@@ -81,59 +80,66 @@ public final class FormularioController extends BaseController {
     @FXML private TextField tfOtrosIngresos;
     @FXML private TextField tfTotalIngresos;
 
-    // Financial Data FXML fields
-    @FXML private TextField tfSaldoCuenta;
     @FXML private ComboBox<String> cbMonedaSaldo;
-    @FXML private ComboBox<CardType> cbTipoTarjeta; // Changed to CardType enum
+    @FXML private ComboBox<CardType> cbTipoTarjeta;
     @FXML private CheckBox chkTerminos;
     @FXML private CheckBox chkCentrales;
+    @FXML private TextField tfSaldoCuenta;
 
-    // Control Buttons and Labels
-    @FXML private Button btnGuardar;
+    @FXML private Button verifyAndSubmitButton;
     @FXML private Label lblTimer;
-    @FXML private Label lblMensaje;
     @FXML private Label lblStatus;
+    @FXML private Label creditLimitLabel;
+    @FXML private Label documentsStatusLabel;
+    @FXML private Label validationStatusLabel;
 
-    // Timer related fields
     private Timeline timeline;
     private int secondsLeft = TIMER_SECONDS;
 
-    // Regex patterns for validation
     private final Pattern reOnlyLetters = Pattern.compile("^[A-Za-zÀ-ÿ\\s]+$");
     private final Pattern reNumDoc = Pattern.compile("^\\d{1,10}$");
     private final Pattern rePhone = Pattern.compile("^\\+\\d{4,15}$");
     private final Pattern reCp = Pattern.compile("^\\d{4,11}$");
     private final Pattern reDecimal = Pattern.compile("^\\d+(\\.\\d+)?$");
 
-    private CreditCardApplication application;
     private final AuditService auditService;
-    private CreditCardService creditCardService;
+    private final CreditCardService creditCardService;
+    private final SceneSwitcher sceneSwitcher;
+    private final FormularioState formularioState;
 
-    /**
-     * Constructs a {@code FormularioController}.
-     * Initializes the {@link AuditService} using the {@link ServiceFactory}.
-     */
-    public FormularioController() {
-        this.auditService = ServiceFactory.getAuditService();
+    private StringBuilder currentErrors = new StringBuilder();
+
+    public FormularioController(
+            AuditService auditService,
+            CreditCardService creditCardService,
+            SceneSwitcher sceneSwitcher,
+            FormularioState formularioState) {
+        this.auditService = auditService;
+        this.creditCardService = creditCardService;
+        this.sceneSwitcher = sceneSwitcher;
+        this.formularioState = formularioState;
     }
 
-    /**
-     * Initializes the controller. This method is automatically called after the FXML file has been loaded.
-     * It sets up spinner value factories, default selections for combo boxes, adds listeners for validation,
-     * starts the inactivity timer, and performs initial calculations and form validation.
-     */
+    private CreditCardApplication getCurrentApplication() {
+        CreditCardApplication app = formularioState.getSolicitudActual();
+        if (app == null) {
+            LOGGER.error("CreditCardApplication is null in FormularioState. This should not happen.");
+            throw new IllegalStateException("No CreditCardApplication found in FormularioState.");
+        }
+        // Ensure the application has an ID for UI operations and logging
+        if (app.getId() == null) {
+            app.setId(UUID.randomUUID());
+            LOGGER.info("Assigned a new UUID to a newly created "
+                   + "CreditCardApplication for UI purposes: {}", app.getId());
+        }
+        return app;
+    }
+
     @FXML
     public void initialize() {
-        this.application = ServiceFactory.getCreditCardApplication();
-        this.creditCardService = ServiceFactory.getCreditCardService();
-        auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_INITIALIZED, application.getRequestId().toString());
-
-        // Initialize spinners
         spAntiguedad.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0,
                 SPINNER_MAX_ANTIQUITY, 0));
 
-        // Set default selections for ComboBoxes if they are not null
         setDefaultComboBoxSelection(cbTipoDoc);
         setDefaultComboBoxSelection(cbEstadoCivil);
         setDefaultComboBoxSelection(cbVivienda);
@@ -142,11 +148,9 @@ public final class FormularioController extends BaseController {
         setDefaultComboBoxSelection(cbMoneda);
         setDefaultComboBoxSelection(cbMonedaSaldo);
 
-        // Populate cbTipoTarjeta with CardType enum values
         cbTipoTarjeta.setItems(FXCollections.observableArrayList(CardType.values()));
-        setDefaultComboBoxSelection(cbTipoTarjeta); // Set default selection for card type
+        setDefaultComboBoxSelection(cbTipoTarjeta);
 
-        // Add listeners for real-time validation and calculations
         tfNumDoc.textProperty().addListener((o, oldV, newV) -> validateForm());
         tfNombre.textProperty().addListener((o, oldV, newV) -> validateForm());
         dpFechaNac.valueProperty().addListener((o, oldV, newV) -> validateForm());
@@ -164,62 +168,75 @@ public final class FormularioController extends BaseController {
         chkTerminos.selectedProperty().addListener((o, oldV, newV) -> validateForm());
         chkCentrales.selectedProperty().addListener((o, oldV, newV) -> validateForm());
         cbTipoTarjeta.valueProperty().addListener((o, oldV, newV) -> {
-            if (application != null) {
-                application.setCardTypeRequested(newV);
-                FormularioState.getInstance().setSolicitudActual(application);
-            }
+            getCurrentApplication().setCardTypeRequested(newV);
+            formularioState.setSolicitudActual(getCurrentApplication());
+            validateForm();
         });
 
-        // Start inactivity timer
+        refreshForm();
+    }
+
+    public void refreshForm() {
+        CreditCardApplication application = getCurrentApplication();
+        // Use Optional to safely get the ID for logging
+        String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                OperationType.FORM_INITIALIZED, applicationIdForLog);
+
+        if (timeline != null) {
+            timeline.stop();
+        }
+        secondsLeft = TIMER_SECONDS;
         startTimer();
 
-        // Load state if available
-        CreditCardApplication savedApplication = FormularioState.getInstance().getSolicitudActual();
-        if (savedApplication != null) {
-            application = savedApplication;
-            // Populate fields from savedApplication
-            cbTipoDoc.setValue(String.valueOf(application.getDocumentType()));
-            tfNumDoc.setText(String.valueOf(application.getDocumentNumber()));
-            tfNombre.setText(String.valueOf(application.getFullName()));
-            dpFechaNac.setValue(application.getDateOfBirth());
-            tfPaisNac.setText(String.valueOf(application.getCountryOfBirth()));
-            cbEstadoCivil.setValue(String.valueOf(application.getMaritalStatus()));
-            tfTelefono.setText(String.valueOf(application.getPhoneNumber()));
-            tfRefNombre.setText(String.valueOf(application.getReferenceName()));
-            tfRefParentesco.setText(String.valueOf(application.getReferenceRelationship()));
-            tfTelefonoRef.setText(String.valueOf(application.getReferencePhoneNumber()));
+        cbTipoDoc.setValue(application.getDocumentType());
+        tfNumDoc.setText(application.getDocumentNumber() != null ? application.getDocumentNumber() : "");
+        tfNombre.setText(application.getFullName() != null ? application.getFullName() : "");
+        dpFechaNac.setValue(application.getDateOfBirth());
+        tfPaisNac.setText(application.getCountryOfBirth() != null ? application.getCountryOfBirth() : "");
+        cbEstadoCivil.setValue(application.getMaritalStatus());
+        tfTelefono.setText(application.getPhoneNumber() != null ? application.getPhoneNumber() : "");
+        tfRefNombre.setText(application.getReferenceName() != null ? application.getReferenceName() : "");
+        tfRefParentesco.setText(application.getReferenceRelationship()
+                != null ? application.getReferenceRelationship() : "");
+        tfTelefonoRef.setText(application.getReferencePhoneNumber()
+                != null ? application.getReferencePhoneNumber() : "");
 
-            tfDirPais.setText(String.valueOf(application.getAddressCountry()));
-            tfDirCiudad.setText(String.valueOf(application.getAddressCity()));
-            tfDirCp.setText(String.valueOf(application.getAddressZipCode()));
-            tfDirCalle.setText(String.valueOf(application.getAddressStreet()));
-            tfDirNumero.setText(String.valueOf(application.getAddressNumber()));
-            tfDirZona.setText(String.valueOf(application.getAddressZone()));
-            cbVivienda.setValue(String.valueOf(application.getHousingType()));
+        tfDirPais.setText(application.getAddressCountry() != null ? application.getAddressCountry() : "");
+        tfDirCiudad.setText(application.getAddressCity() != null ? application.getAddressCity() : "");
+        tfDirCp.setText(application.getAddressZipCode() != null ? application.getAddressZipCode() : "");
+        tfDirCalle.setText(application.getAddressStreet() != null ? application.getAddressStreet() : "");
+        tfDirNumero.setText(application.getAddressNumber() != null ? application.getAddressNumber() : "");
+        tfDirZona.setText(application.getAddressZone() != null ? application.getAddressZone() : "");
+        cbVivienda.setValue(application.getHousingType());
 
-            cbSituacion.setValue(String.valueOf(application.getEmploymentStatus()));
-            tfEmpresa.setText(String.valueOf(application.getCompanyName()));
-            tfCargo.setText(String.valueOf(application.getPosition()));
-            spAntiguedad.getValueFactory().setValue(application.getEmploymentTenureMonths());
-            cbContrato.setValue(String.valueOf(application.getContractType()));
-            tfIngreso.setText(String.valueOf(application.getMonthlyIncome()));
-            String incomeCurrency = application.getIncomeCurrency();
-            cbMoneda.setValue(incomeCurrency);
-            tfOtrosIngresos.setText(String.valueOf(application.getOtherIncome()));
-            tfTotalIngresos.setText(String.format("%.2f %s", application.getTotalIncome(), incomeCurrency));
+        cbSituacion.setValue(application.getEmploymentStatus());
+        tfEmpresa.setText(application.getCompanyName() != null ? application.getCompanyName() : "");
+        tfCargo.setText(application.getPosition() != null ? application.getPosition() : "");
+        spAntiguedad.getValueFactory().setValue(application.getEmploymentTenureMonths()
+                != null ? application.getEmploymentTenureMonths() : 0);
+        cbContrato.setValue(application.getContractType());
+        tfIngreso.setText(application.getMonthlyIncome() != null ? String.valueOf(application.getMonthlyIncome()) : "");
+        String incomeCurrency = application.getIncomeCurrency();
+        cbMoneda.setValue(incomeCurrency);
+        tfOtrosIngresos.setText(application.getOtherIncome()
+                != null ? String.valueOf(application.getOtherIncome()) : "");
+        tfTotalIngresos.setText(String.format("%.2f %s", application.getTotalIncome()
+                != null ? application.getTotalIncome() : 0.0, incomeCurrency != null ? incomeCurrency : ""));
 
-            tfSaldoCuenta.setText(String.valueOf(application.getAccountBalance()));
-            cbMonedaSaldo.setValue(String.valueOf(application.getAccountBalanceCurrency()));
-            cbTipoTarjeta.setValue(application.getCardTypeRequested()); // Set CardType enum value
-            chkTerminos.setSelected(application.isTermsAccepted());
-            chkCentrales.setSelected(application.isDataProcessingConsent());
-        }
+        tfSaldoCuenta.setText(application.getAccountBalance()
+                != null ? String.valueOf(application.getAccountBalance()) : "");
+        cbMonedaSaldo.setValue(application.getAccountBalanceCurrency());
+        cbTipoTarjeta.setValue(application.getCardTypeRequested());
+        chkTerminos.setSelected(application.isTermsAccepted());
+        chkCentrales.setSelected(application.isDataProcessingConsent());
 
-        // Perform initial calculations and validation
+        updateCreditLimitLabel();
+        updateDocumentsStatusLabel();
+
         recalcTotal();
         validateForm();
 
-        // Check if the application is already submitted and disable fields if so
         if (application.isEnviada()) {
             setFormEditable(false);
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.INFORMATION);
@@ -228,21 +245,12 @@ public final class FormularioController extends BaseController {
         }
     }
 
-    /**
-     * Sets the first item as selected in a ComboBox if it's not null.
-     * @param <T> The type of the items in the ComboBox.
-     * @param comboBox The ComboBox to set the default selection for.
-     */
     private <T> void setDefaultComboBoxSelection(final ComboBox<T> comboBox) {
         if (comboBox != null && !comboBox.getItems().isEmpty()) {
             comboBox.getSelectionModel().selectFirst();
         }
     }
 
-    /**
-     * Starts a countdown timer for form completion. If the timer runs out,
-     * the form fields are disabled, and a timeout message is displayed.
-     */
     private void startTimer() {
         lblStatus.setText("Completa en " + TIMER_MINUTES + " minutos");
         timeline = new Timeline(new KeyFrame(Duration.seconds(1), ev -> {
@@ -258,26 +266,21 @@ public final class FormularioController extends BaseController {
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMER_STARTED,
-                application.getRequestId().toString());
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
-    /**
-     * Handles the event when the form timer runs out. Disables form fields and displays a message.
-     */
     private void onTimeout() {
-        lblMensaje.setText("Tiempo agotado. Solicitud marcada como inatendida.");
-        btnGuardar.setDisable(true);
+        validationStatusLabel.setText("Tiempo agotado. Solicitud marcada como inatendida.");
+        validationStatusLabel.setStyle("-fx-text-fill: #FF0000; -fx-font-weight: bold;"
+                + " -fx-font-size: 14px; -fx-padding: 10;");
+        verifyAndSubmitButton.setDisable(true);
         disableAll(true);
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMEOUT,
-                application.getRequestId().toString());
-        LOGGER.warn("Form timeout for application ID: {}", application.getRequestId());
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+        LOGGER.warn("Form timeout for application ID: {}",
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
-    /**
-     * Disables or enables all input fields and controls on the form.
-     *
-     * @param value {@code true} to disable all fields, {@code false} to enable them.
-     */
     private void disableAll(final boolean value) {
         cbTipoDoc.setDisable(value);
         tfNumDoc.setDisable(value);
@@ -310,8 +313,7 @@ public final class FormularioController extends BaseController {
         cbTipoTarjeta.setDisable(value);
         chkTerminos.setDisable(value);
         chkCentrales.setDisable(value);
-        auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_FIELDS_DISABLED, application.getRequestId().toString());
+        verifyAndSubmitButton.setDisable(value);
     }
 
     private void setFormEditable(boolean editable) {
@@ -346,13 +348,9 @@ public final class FormularioController extends BaseController {
         cbTipoTarjeta.setDisable(!editable);
         chkTerminos.setDisable(!editable);
         chkCentrales.setDisable(!editable);
-        btnGuardar.setDisable(!editable);
+        verifyAndSubmitButton.setDisable(!editable);
     }
 
-    /**
-     * Recalculates the total income based on monthly income and other incomes.
-     * The result is displayed in the {@code tfTotalIngresos} field.
-     */
     private void recalcTotal() {
         final double monthlyIncome = parseDoubleSafe(tfIngreso.getText());
         final double otherIncome = parseDoubleSafe(tfOtrosIngresos.getText());
@@ -361,15 +359,10 @@ public final class FormularioController extends BaseController {
                 ? cbMoneda.getValue() : "";
         tfTotalIngresos.setText(String.format("%.2f %s", total, currency));
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.TOTAL_INCOME_RECALCULATED, application.getRequestId().toString());
+                OperationType.TOTAL_INCOME_RECALCULATED,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
-    /**
-     * Safely parses a string to a double. Returns 0.0 if parsing fails or the string is empty/null.
-     *
-     * @param s The string to parse.
-     * @return The parsed double value, or 0.0 if parsing is unsuccessful.
-     */
     private double parseDoubleSafe(final String s) {
         try {
             if (s == null || s.isBlank()) {
@@ -379,176 +372,300 @@ public final class FormularioController extends BaseController {
         } catch (final NumberFormatException e) {
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.DOUBLE_PARSE_ERROR,
-                    application.getRequestId().toString());
+                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
             LOGGER.error("Error parsing string to double: '{}'. Returning 0.0. Error: {}",
                     s, e.getMessage(), e);
             return 0.0;
         }
     }
 
-    /**
-     * Validates all fields in the form and updates the UI with error messages if any.
-     *
-     * @return {@code true} if the form is valid, {@code false} otherwise.
-     */
-    private boolean validateForm() {
-        lblMensaje.setText("");
-        final StringBuilder errors = new StringBuilder();
-
-        validatePersonalData(errors);
-        validateAddressData(errors);
-        validateEmploymentData(errors);
-        validateFinancialData(errors);
-        validateDocumentAndCreditLimitData(errors); // This now only validates the credit limit
-
-        if (errors.length() > 0) {
-            lblMensaje.setText(errors.toString());
-            btnGuardar.setDisable(true);
-            auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED_VALIDATION,
-                    application.getRequestId().toString());
-            // LOGGER.warn("Form validation failed for application ID {}. Errors: \n{}",
-            //        application.getRequestId(), errors.toString().trim());
-            return false;
-        }
-
-        lblMensaje.setText("");
-        btnGuardar.setDisable(false);
-        auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.FORM_VALIDATION_SUCCESSFUL, application.getRequestId().toString());
-        return true;
-    }
-
-    private void validatePersonalData(final StringBuilder errors) {
+    private boolean validatePersonalData(StringBuilder errors, StringBuilder validationStatusMessages) {
+        boolean isValid = true;
         if (cbTipoDoc.getValue() == null || cbTipoDoc.getValue().isEmpty()) {
             errors.append("Tipo de documento es obligatorio.\n");
+            validationStatusMessages.append("Tipo de documento, ");
+            isValid = false;
         }
-        final String numDoc = String.valueOf(tfNumDoc.getText());
+        final String numDoc = tfNumDoc.getText();
         if (numDoc.trim().isEmpty() || !reNumDoc.matcher(numDoc.trim()).matches()) {
             errors.append("Número de documento inválido (solo dígitos, máx 10).\n");
+            validationStatusMessages.append("Número de documento, ");
+            isValid = false;
         }
-        if (String.valueOf(tfNombre.getText()).trim().isEmpty()
+        if (tfNombre.getText().trim().isEmpty()
                 || !reOnlyLetters.matcher(tfNombre.getText().trim()).matches()) {
             errors.append("Nombre inválido (solo letras y espacios).\n");
+            validationStatusMessages.append("Nombre, ");
+            isValid = false;
         }
         final LocalDate nac = dpFechaNac.getValue();
         if (nac == null || !validAge(nac)) {
             errors.append("Fecha de nacimiento inválida: debe tener entre 18 y 100 años.\n");
+            validationStatusMessages.append("Fecha de nacimiento, ");
+            isValid = false;
         }
-        if (String.valueOf(tfPaisNac.getText()).trim().isEmpty()) {
+        if (tfPaisNac.getText().trim().isEmpty()) {
             errors.append("País de nacimiento es obligatorio.\n");
+            validationStatusMessages.append("País de nacimiento, ");
+            isValid = false;
         }
         if (cbEstadoCivil.getValue() == null || cbEstadoCivil.getValue().isEmpty()) {
             errors.append("Estado civil es obligatorio.\n");
+            validationStatusMessages.append("Estado civil, ");
+            isValid = false;
         }
-        final String telefono = String.valueOf(tfTelefono.getText());
+        final String telefono = tfTelefono.getText();
         if (telefono.trim().isEmpty() || !rePhone.matcher(telefono.trim()).matches()) {
             errors.append("Teléfono móvil inválido. Debe incluir '+' y prefijo (ej. +5917...).\n");
+            validationStatusMessages.append("Teléfono móvil, ");
+            isValid = false;
         }
-        if (String.valueOf(tfRefNombre.getText()).trim().isEmpty()) {
+        if (tfRefNombre.getText().trim().isEmpty()) {
             errors.append("Nombre de referencia es obligatorio.\n");
+            validationStatusMessages.append("Nombre referencia, ");
+            isValid = false;
         }
-        if (String.valueOf(tfRefParentesco.getText()).trim().isEmpty()) {
+        if (tfRefParentesco.getText().trim().isEmpty()) {
             errors.append("Parentesco de referencia es obligatorio.\n");
+            validationStatusMessages.append("Parentesco, ");
+            isValid = false;
         }
-        final String telefonoRef = String.valueOf(tfTelefonoRef.getText());
+        final String telefonoRef = tfTelefonoRef.getText();
         if (telefonoRef.trim().isEmpty()
                 || !rePhone.matcher(telefonoRef.trim()).matches()) {
             errors.append("Teléfono de referencia inválido. Debe incluir '+' y prefijo.\n");
+            validationStatusMessages.append("Teléfono referencia, ");
+            isValid = false;
         }
+        return isValid;
     }
 
-    private void validateAddressData(final StringBuilder errors) {
+    private boolean validateAddressData(StringBuilder errors, StringBuilder validationStatusMessages) {
+        boolean isValid = true;
         if (tfDirPais.getText().trim().isEmpty()) {
             errors.append("País de dirección es obligatorio.\n");
+            validationStatusMessages.append("País dirección, ");
+            isValid = false;
         }
         if (tfDirCiudad.getText().trim().isEmpty()) {
             errors.append("Ciudad de dirección es obligatoria.\n");
+            validationStatusMessages.append("Ciudad dirección, ");
+            isValid = false;
         }
         if (tfDirCp.getText().trim().isEmpty()
                 || !reCp.matcher(tfDirCp.getText().trim()).matches()) {
             errors.append("Código postal inválido (4-11 dígitos).\n");
+            validationStatusMessages.append("Código postal, ");
+            isValid = false;
         }
         if (tfDirCalle.getText().trim().isEmpty()) {
             errors.append("Calle de dirección es obligatoria.\n");
+            validationStatusMessages.append("Calle dirección, ");
+            isValid = false;
         }
         if (tfDirNumero.getText().trim().isEmpty()) {
             errors.append("Número de dirección es obligatorio.\n");
+            validationStatusMessages.append("Número dirección, ");
+            isValid = false;
         }
         if (tfDirZona.getText().trim().isEmpty()) {
             errors.append("Zona de dirección es obligatoria.\n");
+            validationStatusMessages.append("Zona dirección, ");
+            isValid = false;
         }
         if (cbVivienda.getValue() == null || cbVivienda.getValue().isEmpty()) {
             errors.append("Tipo de vivienda es obligatorio.\n");
+            validationStatusMessages.append("Tipo de vivienda, ");
+            isValid = false;
         }
+        return isValid;
     }
 
-    private void validateEmploymentData(final StringBuilder errors) {
+    private boolean validateEmploymentData(StringBuilder errors, StringBuilder validationStatusMessages) {
+        boolean isValid = true;
         if (cbSituacion.getValue() == null || cbSituacion.getValue().isEmpty()) {
             errors.append("Situación laboral es obligatoria.\n");
+            validationStatusMessages.append("Situación laboral, ");
+            isValid = false;
         }
         if (tfEmpresa.getText().trim().isEmpty()) {
             errors.append("Nombre de empresa es obligatorio.\n");
+            validationStatusMessages.append("Nombre empresa, ");
+            isValid = false;
         }
         if (tfCargo.getText().trim().isEmpty()) {
             errors.append("Cargo actual es obligatorio.\n");
+            validationStatusMessages.append("Cargo, ");
+            isValid = false;
         }
         if (spAntiguedad.getValue() == null || spAntiguedad.getValue() < 0) {
             errors.append("Antigüedad laboral inválida.\n");
+            validationStatusMessages.append("Antigüedad laboral, ");
+            isValid = false;
         }
         if (cbContrato.getValue() == null || cbContrato.getValue().isEmpty()) {
             errors.append("Tipo de contrato es obligatorio.\n");
+            validationStatusMessages.append("Tipo de contrato, ");
+            isValid = false;
         }
         if (tfIngreso.getText().trim().isEmpty()
                 || !reDecimal.matcher(tfIngreso.getText().trim()).matches()
                 || parseDoubleSafe(tfIngreso.getText()) < 0) {
             errors.append("Ingreso mensual inválido (debe ser >= 0).\n");
+            validationStatusMessages.append("Ingreso mensual, ");
+            isValid = false;
         }
         if (cbMoneda.getValue() == null || cbMoneda.getValue().isEmpty()) {
             errors.append("Moneda de ingreso es obligatoria.\n");
+            validationStatusMessages.append("Moneda de ingreso, ");
+            isValid = false;
         }
         if (!tfOtrosIngresos.getText().trim().isBlank()
                 && (!reDecimal.matcher(tfOtrosIngresos.getText().trim()).matches()
                 || parseDoubleSafe(tfOtrosIngresos.getText()) < 0)) {
             errors.append("Otros ingresos inválidos.\n");
+            validationStatusMessages.append("Otros ingresos, ");
+            isValid = false;
         }
         if (tfTotalIngresos.getText().trim().isEmpty()) {
             errors.append("Total ingresos es obligatorio.\n");
+            validationStatusMessages.append("Total ingresos, ");
+            isValid = false;
         }
+        return isValid;
     }
 
-    private void validateFinancialData(final StringBuilder errors) {
+    private boolean validateFinancialData(StringBuilder errors, StringBuilder validationStatusMessages) {
+        boolean isValid = true;
         if (tfSaldoCuenta.getText().trim().isEmpty()
                 || !reDecimal.matcher(tfSaldoCuenta.getText().trim()).matches()
                 || parseDoubleSafe(tfSaldoCuenta.getText()) < 0) {
             errors.append("Saldo de cuenta inválido (debe ser >= 0).\n");
+            validationStatusMessages.append("Saldo de cuenta, ");
+            isValid = false;
         }
         if (cbMonedaSaldo.getValue() == null || cbMonedaSaldo.getValue().isEmpty()) {
             errors.append("Moneda del balance es obligatoria.\n");
+            validationStatusMessages.append("Moneda del balance, ");
+            isValid = false;
         }
-        if (cbTipoTarjeta.getValue() == null) { // Check for null CardType enum
+        if (cbTipoTarjeta.getValue() == null) {
             errors.append("Tipo de tarjeta solicitada es obligatoria.\n");
+            validationStatusMessages.append("Tipo de tarjeta, ");
+            isValid = false;
         }
         if (!chkTerminos.isSelected()) {
             errors.append("Debe aceptar los términos y condiciones del crédito.\n");
+            validationStatusMessages.append("Aceptar términos, ");
+            isValid = false;
         }
         if (!chkCentrales.isSelected()) {
-            errors.append("Debe autorizar la consulta de centrales de riesgo y tratamiento de datos personales.\n");
+            errors.append("Debe autorizar la consulta de centrales de riesgo y tratamiento ");
+            errors.append("de datos personales.\n");
+            validationStatusMessages.append("Autorizar tratamiento de datos, ");
+            isValid = false;
         }
+        return isValid;
     }
 
-    private void validateDocumentAndCreditLimitData(final StringBuilder errors) {
-        // This validation is now handled in the AttachedDocumentController
-        // and the CreditCardViewController, so this method is intentionally left empty.
-
-        // We only validate the credit limit here, as it is part of this form's responsibility.
-        if (application.getCreditLimit() <= 0) {
+    private boolean validateCreditAndDocuments(StringBuilder errors, StringBuilder validationStatusMessages) {
+        CreditCardApplication application = getCurrentApplication();
+        boolean isValid = true;
+        if (application.getCreditLimit() == null || application.getCreditLimit() <= 0) {
             errors.append("Debe calcular y validar el límite de crédito.\n");
+            validationStatusMessages.append("Calcular límite de crédito, ");
+            isValid = false;
+            creditLimitLabel.setText("Pendiente");
+        } else {
+            creditLimitLabel.setText(String.format("%.2f %s", application.getCreditLimit(),
+                    application.getIncomeCurrency()));
         }
+
+        if (!areAllRequiredDocumentsAttached(application)) {
+            errors.append("Debe adjuntar los documentos requeridos.\n");
+            validationStatusMessages.append("Adjuntar documentos, ");
+            isValid = false;
+            documentsStatusLabel.setText("Pendiente");
+        } else {
+            documentsStatusLabel.setText("Cargados ("
+                    + application.getAttachedDocuments().size() + ")");
+        }
+        return isValid;
+    }
+
+    private boolean areAllRequiredDocumentsAttached(CreditCardApplication app) {
+        if (app.getAttachedDocuments() == null || app.getAttachedDocuments().isEmpty()) {
+            return false;
+        }
+
+        final CardType cardType = app.getCardTypeRequested();
+        final List<DocumentType> requiredDocs;
+
+        if (cardType == CardType.DEBIT) {
+            requiredDocs = List.of(DocumentType.IDENTIFICACION);
+        } else {
+            requiredDocs = List.of(DocumentType.IDENTIFICACION, DocumentType.COMPROBANTE_INGRESOS,
+                DocumentType.REPORTE_CENTRAL_RIESGO);
+        }
+
+        final var attachedDocTypes = app.getAttachedDocuments().stream()
+            .map(org.jala.university.domain.entity.AttachedDocument::getDocumentType)
+            .collect(java.util.stream.Collectors.toSet());
+
+        boolean allDocsHaveSize = app.getAttachedDocuments().stream()
+            .allMatch(doc -> doc.getDocumentSize() != null && doc.getDocumentSize() > 0);
+        if (!allDocsHaveSize) {
+            return false;
+        }
+        return attachedDocTypes.containsAll(requiredDocs);
+    }
+
+    private boolean validateForm() {
+        currentErrors.setLength(0);
+        final StringBuilder validationStatusMessages = new StringBuilder("⚠ Falta: ");
+        boolean formIsValid = true;
+
+        formIsValid &= validatePersonalData(currentErrors, validationStatusMessages);
+        formIsValid &= validateAddressData(currentErrors, validationStatusMessages);
+        formIsValid &= validateEmploymentData(currentErrors, validationStatusMessages);
+        formIsValid &= validateFinancialData(currentErrors, validationStatusMessages);
+        formIsValid &= validateCreditAndDocuments(currentErrors, validationStatusMessages);
+
+        if (currentErrors.length() > 0) {
+            verifyAndSubmitButton.setDisable(true);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    OperationType.APP_SUBMISSION_FAILED_VALIDATION,
+                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+            String finalStatus = validationStatusMessages.toString();
+            if (finalStatus.endsWith(", ")) {
+                finalStatus = finalStatus.substring(0, finalStatus.length() - 2);
+            }
+            validationStatusLabel.setText(finalStatus);
+            validationStatusLabel.setStyle("-fx-text-fill: #FF6B00; -fx-font-weight: bold;"
+                    + " -fx-font-size: 14px; -fx-padding: 10;");
+            return false;
+        }
+
+        verifyAndSubmitButton.setDisable(false);
+        validationStatusLabel.setText("✅ Formulario completo y listo para enviar.");
+        validationStatusLabel.setStyle("-fx-text-fill: #008000; -fx-font-weight: bold;"
+                + " -fx-font-size: 14px; -fx-padding: 10;");
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                OperationType.FORM_VALIDATION_SUCCESSFUL,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+        return true;
+    }
+
+    private boolean validAge(final LocalDate birthDate) {
+        if (birthDate == null) {
+            return false;
+        }
+        final int years = Period.between(birthDate, LocalDate.now()).getYears();
+        return years >= MIN_AGE && years <= MAX_AGE;
     }
 
     private void updateApplicationFromForm() {
-        // Populate CreditCardApplication with form data
+        CreditCardApplication application = getCurrentApplication();
         application.setDocumentType(cbTipoDoc.getValue());
         application.setDocumentNumber(tfNumDoc.getText());
         application.setFullName(tfNombre.getText());
@@ -580,40 +697,35 @@ public final class FormularioController extends BaseController {
 
         application.setAccountBalance(parseDoubleSafe(tfSaldoCuenta.getText()));
         application.setAccountBalanceCurrency(cbMonedaSaldo.getValue());
-        application.setCardTypeRequested(cbTipoTarjeta.getValue()); // Set CardType enum value
+        application.setCardTypeRequested(cbTipoTarjeta.getValue());
         application.setTermsAccepted(chkTerminos.isSelected());
         application.setDataProcessingConsent(chkCentrales.isSelected());
 
-        // Save the updated application state
-        FormularioState.getInstance().setSolicitudActual(application);
-    }
-
-    /**
-     * Validates if the given birth date results in an age within the acceptable range (18-100 years).
-     *
-     * @param birthDate The {@link LocalDate} representing the date of birth.
-     * @return {@code true} if the age is valid, {@code false} otherwise.
-     */
-    private boolean validAge(final LocalDate birthDate) {
-        if (birthDate == null) {
-            return false;
+        if (application.getUserId() == null) {
+            application.setUserId(UUID.randomUUID());
+            LOGGER.warn("Assigned a new UUID to userId for application {}. "
+                   + "This is a temporary fix.",
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
         }
-        final int years = Period.between(birthDate, LocalDate.now()).getYears();
-        return years >= MIN_AGE && years <= MAX_AGE;
+        if (application.getAccountId() == null) {
+            application.setAccountId(UUID.randomUUID());
+            LOGGER.warn("Assigned a new UUID to accountId for application {}. "
+                   + "This is a temporary fix.",
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+        }
+        LOGGER.info("After updateApplicationFromForm - Application ID: {}, User ID: {}, Account ID: {}",
+                Optional.ofNullable(application.getId())
+                        .map(UUID::toString).orElse("N/A"), application.getUserId(), application.getAccountId());
+
+        formularioState.setSolicitudActual(application);
     }
 
-    /**
-     * Handles the action when the "Guardar" (Save) button is clicked.
-     * Populates the {@link CreditCardApplication} object with current form data,
-     * performs final validation, and then navigates to the main view.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the main view cannot be loaded.
-     */
     @FXML
-    private void onGuardar(final ActionEvent event) throws IOException {
+    private void onVerifyAndSubmit(final ActionEvent event) throws IOException {
+        CreditCardApplication application = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED, application.getRequestId().toString());
+                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED,
+                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
         if (timeline != null) {
             timeline.stop();
@@ -622,90 +734,104 @@ public final class FormularioController extends BaseController {
         updateApplicationFromForm();
 
         if (!validateForm()) {
-            mostrarAlerta("Por favor, corrija los siguientes errores:\n" + lblMensaje.getText(),
+            mostrarAlerta("Por favor, corrija los siguientes errores:\n" + currentErrors.toString(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED_VALIDATION,
-                    application.getRequestId().toString());
-            // LOGGER.warn("Application submission failed due to validation errors for application ID: {}",
-            //        application.getRequestId(), errors.toString().trim());
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
             return;
         }
 
-        final UpdateResultDTO submissionResult = creditCardService.submitRequest(application);
+        final OperationResult validationResult = creditCardService.submitRequest(application);
 
-        if (submissionResult.success()) {
-            auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
-                    application.getRequestId().toString());
+        if (validationResult.success()) {
+            try {
+                creditCardService.saveWithDocuments(application);
 
-            mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
-            resetFormState();
+                auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                        OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
-            SceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(),
-                    "Módulo de Tarjeta de Crédito");
-            auditService.registerLog("USER", LocalDateTime.now(),
-                    OperationType.NAVIGATED_TO_MAIN_VIEW,
-                    application.getRequestId().toString());
+                mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
+                resetFormState();
+
+                sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(),
+                        "Módulo de Tarjeta de Crédito");
+                auditService.registerLog("USER", LocalDateTime.now(),
+                        OperationType.NAVIGATED_TO_MAIN_VIEW,
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+            } catch (Exception e) {
+                LOGGER.error("Error saving application with documents for ID: {}. Reason: {}",
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"), e.getMessage(), e);
+                mostrarAlerta("Error al guardar la solicitud y documentos: " + e.getMessage(),
+                        Alert.AlertType.ERROR);
+                auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                        OperationType.APP_SUBMISSION_FAILED,
+                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+            }
         } else {
-            mostrarAlerta("Error al enviar la solicitud: " + submissionResult.message(),
+            mostrarAlerta("Error al enviar la solicitud: " + validationResult.message(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED,
-                    application.getRequestId().toString());
+                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
             LOGGER.error("Application submission failed for ID: {}. Reason: {}",
-                    application.getRequestId(), submissionResult.message());
+                    Optional.ofNullable(application.getId())
+                            .map(UUID::toString).orElse("N/A"), validationResult.message());
         }
     }
 
     private void resetFormState() {
-        FormularioState.getInstance().reset();
-        ServiceFactory.resetCreditCardApplication();
+        formularioState.reset();
     }
 
-    /**
-     * Handles the action when the "Credit Limit Control" button is clicked.
-     * Switches the scene to the credit limit control view.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the credit limit control view cannot be loaded.
-     */
     @FXML
-    private void onCreditLimitControl(final ActionEvent event) throws IOException {
+    private void onCalculateCreditLimit(final ActionEvent event) throws IOException {
+        CreditCardApplication application = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.CREDIT_LIMIT_CONTROL_BUTTON_CLICKED, application.getRequestId().toString());
-
-        // Save current application state before switching scene
-        updateApplicationFromForm();
-
-        SceneSwitcher.switchScene(event, CreditCardView.CREDIT_CARD.getView().getFileName(),
-                "Control de Límite de Crédito");
-    }
-
-    /**
-     * Handles the action when the "Adjuntar Documentos" (Attach Documents) button is clicked.
-     * Switches the scene to the attached documents view.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the attached documents view cannot be loaded.
-     */
-    @FXML
-    private void onAdjuntarDocumentos(final ActionEvent event) throws IOException {
-        auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED, application.getRequestId().toString());
+                OperationType.CREDIT_LIMIT_CONTROL_BUTTON_CLICKED,
+                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
         updateApplicationFromForm();
 
-        SceneSwitcher.switchScene(event, CreditCardView.ATTACHED_DOCUMENT.getView().getFileName(),
-                "Adjuntar Documentos");
+        sceneSwitcher.openModalAndRunCallback(event,
+                CreditCardView.CREDIT_CARD.getView().getFileName(),
+                "Control de Límite de Crédito",
+                (CreditCardViewController controller) ->
+                        controller.setCreditCardApplication(application),
+                this::updateCreditLimitLabel);
     }
 
-    /**
-     * Displays an alert dialog to the user.
-     *
-     * @param message The message to display in the alert.
-     * @param type The {@link Alert.AlertType} of the alert (e.g., ERROR, INFORMATION).
-     */
+    @FXML
+    private void onUploadDocuments(final ActionEvent event) throws IOException {
+        CreditCardApplication application = getCurrentApplication();
+        auditService.registerLog("USER", LocalDateTime.now(),
+                OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED,
+                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+
+        updateApplicationFromForm();
+
+        sceneSwitcher.openModalAndRunCallback(event,
+                CreditCardView.ATTACHED_DOCUMENT.getView().getFileName(),
+                "Adjuntar Documentos",
+                (AttachedDocumentController controller) ->
+                        controller.initData(application),
+                this::updateDocumentsStatusLabel);
+    }
+
+    @FXML
+    private void onCancel(final ActionEvent event) throws IOException {
+        auditService.registerLog("USER", LocalDateTime.now(),
+                OperationType.FORM_CANCELLED,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+        if (timeline != null) {
+            timeline.stop();
+        }
+        resetFormState();
+        sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(),
+                "Módulo de Tarjeta de Crédito");
+    }
+
     private void mostrarAlerta(final String message, final Alert.AlertType type) {
         final Alert alert = new Alert(type);
         alert.setTitle("Validación de Formulario");
@@ -713,6 +839,30 @@ public final class FormularioController extends BaseController {
         alert.setContentText(message);
         alert.showAndWait();
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.VALIDATION_ALERT_DISPLAYED, application.getRequestId().toString());
+                OperationType.VALIDATION_ALERT_DISPLAYED,
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+    }
+
+    public void updateCreditLimitLabel() {
+        CreditCardApplication application = getCurrentApplication();
+        if (application.getCreditLimit() != null && application.getCreditLimit() > 0) {
+            creditLimitLabel.setText(String.format("%.2f %s", application.getCreditLimit(),
+                    application.getIncomeCurrency()));
+        } else {
+            creditLimitLabel.setText("Pendiente");
+        }
+        validateForm();
+    }
+
+    public void updateDocumentsStatusLabel() {
+        CreditCardApplication application = getCurrentApplication();
+        if (application.getAttachedDocuments() != null
+                && !application.getAttachedDocuments().isEmpty()) {
+            documentsStatusLabel.setText("Cargados ("
+                    + application.getAttachedDocuments().size() + ")");
+        } else {
+            documentsStatusLabel.setText("Pendiente");
+        }
+        validateForm();
     }
 }

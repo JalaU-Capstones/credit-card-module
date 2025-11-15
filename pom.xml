@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>org.jala.university</groupId>
-    <artifactId>credit-card-module</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <groupId>org.jala.university.</groupId>
+    <artifactId>sistema-tarjetas-credito</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
 
-    <name>credit-card-module</name>
+    <name>Sistema de Tarjetas de Crédito - HU7</name>
+    <description>
+        Sistema de evaluación de solicitudes de tarjetas de crédito
+        implementado con JavaFX y Arquitectura Onion (Clean Architecture)
+    </description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -19,7 +26,7 @@
         <lombok.version>1.18.28</lombok.version>
         <javafx.version>22</javafx.version>
         <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
-        <mysql.connector.version>8.0.33</mysql.connector.version>
+        <mysql.connector.version>8.3.0</mysql.connector.version>
     </properties>
 
     <dependencies>
@@ -62,10 +69,16 @@
             <version>${jakarta.persistence.version}</version>
         </dependency>
         <dependency>
+            <groupId>jakarta.enterprise</groupId>
+            <artifactId>jakarta.enterprise.cdi-api</artifactId>
+            <version>4.1.0</version>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <version>${lombok.version}</version>
         </dependency>
+        <!-- JavaFX Controls -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
@@ -112,6 +125,10 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
+                    <compilerArgs>
+                        <arg>--add-modules</arg>
+                        <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction,jakarta.cdi,spring.data.jpa</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
             <plugin>
@@ -138,6 +155,36 @@
                 <version>${javafx.maven.plugin.version}</version>
                 <configuration>
                     <mainClass>org.jala.university.presentation.MainView</mainClass>
+                    <options>
+                        <option>--add-opens=java.base/java.lang=spring.core</option>
+                        <option>--add-opens=java.base/java.lang.reflect=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/java.io=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/java.net=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/java.util=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/java.util.concurrent=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/java.util.concurrent.locks=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/jdk.internal.reflect=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/sun.security.action=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/sun.net.www.protocol.http=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/sun.net.www.protocol.https=ALL-UNNAMED</option>
+                        <option>--add-opens=java.base/sun.net.www.protocol.jar=ALL-UNNAMED</option>
+                        <option>--add-opens=java.xml/com.sun.org.apache.xerces.internal.jaxp=ALL-UNNAMED</option>
+                        <option>--add-opens=java.xml/com.sun.xml.internal.stream.XMLInputFactory=ALL-UNNAMED</option>
+                        <option>--add-opens=java.xml/com.sun.xml.internal.stream.XMLOutputFactory=ALL-UNNAMED</option>
+                        <option>--add-opens=java.xml/com.sun.xml.internal.stream.events=ALL-UNNAMED</option>
+                        <option>--add-opens=jdk.unsupported/sun.misc=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.graphics/com.sun.javafx.application=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.graphics/com.sun.javafx.stage=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.graphics/com.sun.javafx.scene=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx.collections=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx.event=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx.binding=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx.css=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx.property=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx.util=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.fxml/javafx.fxml=ALL-UNNAMED</option>
+                    </options>
                 </configuration>
             </plugin>
         </plugins>

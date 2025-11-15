@@ -1,14 +1,17 @@
 package org.jala.university.infrastructure.persistence.storage;
 
 import org.jala.university.application.service.CreditCardService;
-import org.jala.university.domain.entity.DocumentFormat;
-import org.jala.university.domain.entity.DocumentType;
+import org.jala.university.domain.enums.DocumentFormat;
+import org.jala.university.domain.enums.DocumentType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.nio.file.*;
-import java.time.LocalDate;
+import java.time.LocalDateTime; // Importar LocalDateTime
+import java.time.format.DateTimeFormatter; // Importar DateTimeFormatter
 import java.util.UUID;
 
 /**
@@ -16,10 +19,13 @@ import java.util.UUID;
  * This class handles the physical storage, retrieval, and deletion of files on the local filesystem.
  * It implements {@link CreditCardService.DocumentStorageService} to provide document storage capabilities.
  */
+@Primary
+@Component
 public final class LocalDocumentStorage implements CreditCardService.DocumentStorageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LocalDocumentStorage.class);
     private static final String STORAGE_ROOT = "storage/documents";
+    private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8; // Constant for unique part of filename
 
     /**
      * Constructs a {@code LocalDocumentStorage} instance.
@@ -38,44 +44,49 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
 
     /**
      * Stores a document in the local filesystem.
-     * The document is organized by client ID and document type.
+     * The document is organized by application ID and document type.
      *
-     * @param clienteId The unique identifier of the client.
+     * @param applicationId The unique identifier of the application.
      * @param documentType The type of the document (e.g., IDENTIFICACION).
      * @param documentFormat The format of the document (e.g., PDF, JPG).
      * @param originalFileName The original name of the file.
      * @param fileBytes The content of the file as a byte array.
+     * @param uploadedAt The timestamp when the document was uploaded.
      * @return The {@link Path} where the document was stored.
      * @throws RuntimeException if an I/O error occurs during storage.
      */
     @Override
-    public Path store(UUID clienteId,
+    public Path store(UUID applicationId,
                       DocumentType documentType,
                       DocumentFormat documentFormat,
                       String originalFileName,
-                      byte[] fileBytes) {
+                      byte[] fileBytes,
+                      LocalDateTime uploadedAt) { // Updated signature
         try {
-            // This folder naming convention (solicitud_temp_cliente-UUID) should be reviewed.
-            // It might be better to use a more permanent structure or link to the actual Solicitud ID.
-            String folderName = String.format("solicitud_temp_cliente-%s", clienteId);
-            Path solicitudDir = Paths.get(STORAGE_ROOT, folderName);
-            Files.createDirectories(solicitudDir);
+            // Use application ID as the folder name
+            Path applicationDir = Paths.get(STORAGE_ROOT, applicationId.toString());
+            Files.createDirectories(applicationDir);
 
-            String datePrefix = LocalDate.now().toString();
-
+            String timestamp = uploadedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String extension = getFileExtension(originalFileName);
-            if (extension == null) {
+            if (extension == null || extension.isEmpty()) {
                 extension = documentFormat.name().toLowerCase();
             }
 
-            String newFileName = String.format("%s_%s.%s", datePrefix, documentType.name().toLowerCase(), extension);
+            // New file name format: timestamp_documentType_uniquePart.extension
+            String newFileName = String.format("%s_%s_%s.%s",
+                    timestamp,
+                    documentType.name().toLowerCase(),
+                    UUID.randomUUID().toString().substring(0, UNIQUE_ID_SUBSTRING_LENGTH),
+                    extension);
 
-            Path filePath = solicitudDir.resolve(newFileName);
+            Path filePath = applicationDir.resolve(newFileName);
             Files.write(filePath, fileBytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            LOGGER.info("Document stored successfully at: {}", filePath);
             return filePath;
         } catch (IOException e) {
-            LOGGER.error("Error storing document '{}' for client {} and type {}: {}",
-                    originalFileName, clienteId, documentType, e.getMessage(), e);
+            LOGGER.error("Error storing document '{}' for application {} and type {}: {}",
+                    originalFileName, applicationId, documentType, e.getMessage(), e);
             throw new RuntimeException("Error guardando documento: " + originalFileName, e);
         }
     }
@@ -107,6 +118,7 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
     public void delete(Path filePath) {
         try {
             Files.deleteIfExists(filePath);
+            LOGGER.info("Document deleted successfully from: {}", filePath);
         } catch (IOException e) {
             LOGGER.error("Error deleting document from {}: {}", filePath, e.getMessage(), e);
             throw new RuntimeException("Error eliminando el documento: " + filePath, e);

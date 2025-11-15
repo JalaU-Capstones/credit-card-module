@@ -1,18 +1,15 @@
 package org.jala.university.domain.repository;
 
-import org.jala.university.domain.entity.Solicitud;
+import org.jala.university.domain.entity.CreditCardApplication;
 
-/**
- * Defines the contract for data access operations related to {@link Solicitud} entities.
- * Implementations of this interface are responsible for persisting and retrieving Solicitud objects.
- */
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+// Minimal interface to resolve compilation errors
 public interface SolicitudRepository {
-
-    /**
-     * Saves a {@link Solicitud} entity to the persistent storage.
-     * If the solicitud already exists, it should be updated; otherwise, a new one should be created.
-     *
-     * @param solicitud The {@link Solicitud} entity to be saved.
-     */
-    void save(Solicitud solicitud);
+    Optional<CreditCardApplication> findById(UUID id);
+    List<CreditCardApplication> findAll();
+    CreditCardApplication save(CreditCardApplication application);
+    void deleteById(UUID id);
 }

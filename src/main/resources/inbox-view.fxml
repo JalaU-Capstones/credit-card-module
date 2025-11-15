@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.geometry.Insets?>
+
+<?import javafx.scene.control.Button?>
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.jala.university.presentation.controller.InboxAppController"
+      alignment="CENTER" spacing="20.0">
+
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+
+    <Label text="Bandeja de Entrada de Notificaciones" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+
+    <ListView fx:id="notificationListView" />
+
+    <Button text="Volver al Menú Principal" onAction="#onBackToMain" styleClass="button-primary" />
+
+</VBox>
