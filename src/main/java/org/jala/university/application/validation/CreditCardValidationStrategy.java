@@ -1,14 +1,14 @@
 package org.jala.university.application.validation;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.ArrayList;
 import org.jala.university.domain.entity.CreditCardApplication;
 
 /**
  * Implements the validation strategy for credit card applications.
  * For credit cards, all documents (ID, income proof, and credit report) are required.
  */
-public final class CreditCardValidationStrategy implements DocumentValidationStrategy {
+public final class CreditCardValidationStrategy extends BaseValidationStrategy {
 
     /**
      * Validates that all required documents for a credit card have been attached.
@@ -18,10 +18,7 @@ public final class CreditCardValidationStrategy implements DocumentValidationStr
      */
     @Override
     public List<String> validate(final CreditCardApplication application) {
-        final List<String> errors = new ArrayList<>();
-        if (application.getIdentificationDocumentId() == null) {
-            errors.add("Falta adjuntar el documento de identificación.");
-        }
+        final List<String> errors = new ArrayList<>(super.validate(application));
         if (application.getProofOfIncomeDocumentId() == null) {
             errors.add("Falta adjuntar el comprobante de ingresos.");
         }

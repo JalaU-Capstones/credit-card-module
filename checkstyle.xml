@@ -94,6 +94,9 @@
 
     <module name="TreeWalker">
 
+        <!-- This module is crucial for @SuppressWarnings to work -->
+        <module name="SuppressWarningsHolder"/>
+
         <!-- Checks for Javadoc comments.                     -->
         <!-- See https://checkstyle.org/checks/javadoc/index.html -->
         <module name="InvalidJavadocPosition"/>

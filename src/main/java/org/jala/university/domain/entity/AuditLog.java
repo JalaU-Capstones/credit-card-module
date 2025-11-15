@@ -1,10 +1,7 @@
 package org.jala.university.domain.entity;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.time.LocalDateTime;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,27 +14,21 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public final class AuditLog {
+public final class AuditLog extends BaseEntity { // Extend BaseEntity
 
-    @Id
-    private UUID logId;
     private String userId;
-    private LocalDateTime operationDate;
     private String operationType;
     private String requestReference;
 
     /**
-     * Constructs a new AuditLog with a generated UUID.
+     * Constructs a new AuditLog.
      *
      * @param userId           The identifier of the user.
-     * @param operationDate    The timestamp of the operation.
      * @param operationType    The type of operation.
      * @param requestReference A reference to the related entity or request.
      */
-    public AuditLog(String userId, LocalDateTime operationDate, String operationType, String requestReference) {
-        this.logId = UUID.randomUUID();
+    public AuditLog(String userId, String operationType, String requestReference) {
         this.userId = userId;
-        this.operationDate = operationDate;
         this.operationType = operationType;
         this.requestReference = requestReference;
     }
@@ -51,7 +42,7 @@ public final class AuditLog {
     @Override
     public String toString() {
         return String.format(
-                "AuditLog{logId=%s, userId='%s', operationDate=%s, operationType='%s', requestReference='%s'}",
-                logId, userId, operationDate, operationType, requestReference);
+                "AuditLog{id=%s, userId='%s', createdAt=%s, operationType='%s', requestReference='%s'}",
+                getId(), userId, getCreatedAt(), operationType, requestReference);
     }
 }

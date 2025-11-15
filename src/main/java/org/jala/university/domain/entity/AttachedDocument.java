@@ -4,12 +4,12 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import org.jala.university.commons.domain.entity.BaseEntity;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
+import org.jala.university.domain.enums.DocumentFormat;
+import org.jala.university.domain.enums.DocumentType;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -22,14 +22,8 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "documents")
-public final class AttachedDocument implements BaseEntity<UUID> {
-
-    /**
-     * The unique identifier of the attached document.
-     */
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID documentId;
+@EqualsAndHashCode(callSuper = true) // Added to include superclass fields in equals/hashCode
+public final class AttachedDocument extends BaseEntity { // Extend the new BaseEntity
 
     /**
      * The unique identifier of the solicitud (credit card application) this document is attached to.
@@ -58,6 +52,12 @@ public final class AttachedDocument implements BaseEntity<UUID> {
     private DocumentFormat documentFormat;
 
     /**
+     * The original file name of the document.
+     */
+    @Column(nullable = false)
+    private String fileName;
+
+    /**
      * The URL or path where the document is stored.
      */
     @Column(nullable = false)
@@ -70,27 +70,17 @@ public final class AttachedDocument implements BaseEntity<UUID> {
     private Long documentSize;
 
     /**
-     * The creation timestamp of the document.
-     * Ensure Spring Data JPA auditing is configured for automatic population.
+     * The timestamp when the document was uploaded.
      */
-    @CreatedDate
-    @Column(updatable = false)
-    private Date created;
+    @Column(nullable = false)
+    private LocalDateTime uploadedAt;
 
     /**
-     * The last update timestamp of the document.
-     * Ensure Spring Data JPA auditing is configured for automatic population.
+     * Transient field to hold the file content temporarily before storing it on the file system.
+     * This field is not persisted to the database.
      */
-    @LastModifiedDate
-    private Date updated;
+    @Transient
+    private byte[] fileContent;
 
-    /**
-     * Returns the unique identifier of the document.
-     *
-     * @return The document's UUID.
-     */
-    @Override
-    public UUID getId() {
-        return documentId;
-    }
+    // No need to override getId() if BaseEntity provides it
 }

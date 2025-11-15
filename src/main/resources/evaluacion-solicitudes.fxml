@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="org.jala.university.presentation.controller.EvaluacionSolicitudesController"
+            stylesheets="@app.css">
+
+    <!-- ========== HEADER ========== -->
+    <top>
+        <VBox styleClass="header">
+            <padding>
+                <Insets top="20" right="20" bottom="20" left="20"/>
+            </padding>
+            <Label text="Evaluación de Solicitud de Tarjetas (Credito y Debito)" styleClass="title">
+                <font>
+                    <Font name="System Bold" size="24"/>
+                </font>
+            </Label>
+        </VBox>
+    </top>
+
+    <!-- ========== CONTENT ========== -->
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="details-scroll">
+            <VBox fx:id="panelDetalles" spacing="15">
+                <padding>
+                    <Insets top="10" right="20" bottom="10" left="20"/>
+                </padding>
+
+                <!-- Información de la Solicitud -->
+                <VBox spacing="5" styleClass="info-section">
+                    <Label text="📄 Información de la Solicitud" styleClass="section-title">
+                        <font>
+                            <Font name="System Bold" size="16"/>
+                        </font>
+                    </Label>
+                    <Separator/>
+                    <GridPane hgap="10" vgap="8">
+                        <Label text="ID Solicitud:" GridPane.columnIndex="0" GridPane.rowIndex="0" styleClass="label-bold"/>
+                        <Label fx:id="lblIdSolicitud" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="label-value"/>
+                    </GridPane>
+                </VBox>
+
+                <!-- Datos Personales -->
+                <VBox spacing="5" styleClass="info-section">
+                    <Label text="👤 Datos Personales" styleClass="section-title">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Label>
+                    <Separator/>
+                    <GridPane hgap="10" vgap="8">
+                        <Label text="Nombre Completo:" GridPane.columnIndex="0" GridPane.rowIndex="0" styleClass="label-bold"/>
+                        <Label fx:id="lblNombreCliente" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="label-value"/>
+
+                        <Label text="DNI:" GridPane.columnIndex="0" GridPane.rowIndex="1" styleClass="label-bold"/>
+                        <Label fx:id="lblDni" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="label-value"/>
+
+                        <Label text="Teléfono:" GridPane.columnIndex="0" GridPane.rowIndex="2" styleClass="label-bold"/>
+                        <Label fx:id="lblTelefono" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="label-value"/>
+
+                        <Label text="Email:" GridPane.columnIndex="0" GridPane.rowIndex="3" styleClass="label-bold"/>
+                        <Label fx:id="lblEmail" GridPane.columnIndex="1" GridPane.rowIndex="3" styleClass="label-value"/>
+
+                        <Label text="Dirección:" GridPane.columnIndex="0" GridPane.rowIndex="4" styleClass="label-bold"/>
+                        <Label fx:id="lblDireccion" GridPane.columnIndex="1" GridPane.rowIndex="4" wrapText="true" styleClass="label-value"/>
+                    </GridPane>
+                </VBox>
+
+                <!-- Información Laboral -->
+                <VBox spacing="5" styleClass="info-section">
+                    <Label text="💼 Información Laboral" styleClass="section-title">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Label>
+                    <Separator/>
+                    <GridPane hgap="10" vgap="8">
+                        <Label text="Empresa:" GridPane.columnIndex="0" GridPane.rowIndex="0" styleClass="label-bold"/>
+                        <Label fx:id="lblEmpresa" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="label-value"/>
+
+                        <Label text="Cargo:" GridPane.columnIndex="0" GridPane.rowIndex="1" styleClass="label-bold"/>
+                        <Label fx:id="lblCargo" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="label-value"/>
+
+                        <Label text="Antigüedad:" GridPane.columnIndex="0" GridPane.rowIndex="2" styleClass="label-bold"/>
+                        <Label fx:id="lblAntiguedad" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="label-value"/>
+
+                        <Label text="Tipo de Contrato:" GridPane.columnIndex="0" GridPane.rowIndex="3" styleClass="label-bold"/>
+                        <Label fx:id="lblTipoContrato" GridPane.columnIndex="1" GridPane.rowIndex="3" styleClass="label-value"/>
+                    </GridPane>
+                </VBox>
+
+                <!-- Información Financiera -->
+                <VBox spacing="5" styleClass="info-section">
+                    <Label text="💰 Información Financiera" styleClass="section-title">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Label>
+                    <Separator/>
+                    <GridPane hgap="10" vgap="8">
+                        <Label text="Ingreso Mensual:" GridPane.columnIndex="0" GridPane.rowIndex="0" styleClass="label-bold"/>
+                        <Label fx:id="lblIngresoMensual" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="label-value"/>
+
+                        <Label text="Egreso Mensual:" GridPane.columnIndex="0" GridPane.rowIndex="1" styleClass="label-bold"/>
+                        <Label fx:id="lblEgresoMensual" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="label-value"/>
+
+                        <Label text="Otros Ingresos:" GridPane.columnIndex="0" GridPane.rowIndex="2" styleClass="label-bold"/>
+                        <Label fx:id="lblOtrosIngresos" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="label-value"/>
+
+                        <Label text="Capacidad de Pago:" GridPane.columnIndex="0" GridPane.rowIndex="3" styleClass="label-bold"/>
+                        <Label fx:id="lblCapacidadPago" GridPane.columnIndex="1" GridPane.rowIndex="3" styleClass="label-value"/>
+
+                        <Label text="Límite Máximo Calculado:" GridPane.columnIndex="0" GridPane.rowIndex="4" styleClass="label-bold"/>
+                        <Label fx:id="lblLimiteMaximo" GridPane.columnIndex="1" GridPane.rowIndex="4"
+                               style="-fx-text-fill: #28a745; -fx-font-weight: bold; -fx-font-size: 14px;"/>
+                    </GridPane>
+                </VBox>
+
+                <!-- Documentos Adjuntos -->
+                <VBox spacing="5" styleClass="info-section">
+                    <Label text="📎 Documentos Adjuntos" styleClass="section-title">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Label>
+                    <Separator/>
+                    <ListView fx:id="listaDocumentos" prefHeight="120" styleClass="document-list"/>
+                </VBox>
+
+                <!-- Botones de Acción -->
+                <HBox spacing="15" alignment="CENTER">
+                    <padding>
+                        <Insets top="20" bottom="10"/>
+                    </padding>
+
+                    <Button fx:id="btnAprobar" text="✓ Aprobar Solicitud" onAction="#handleAprobar"
+                            prefWidth="220" prefHeight="50" styleClass="success-button">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Button>
+
+                    <Button fx:id="btnRechazar" text="✗ Rechazar Solicitud" onAction="#handleRechazar"
+                            prefWidth="220" prefHeight="50" styleClass="danger-button">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Button>
+                    <Button text="Volver" onAction="#handleVolver"
+                            prefWidth="100" prefHeight="50" styleClass="secondary-button">
+                        <font>
+                            <Font name="System Bold" size="14"/>
+                        </font>
+                    </Button>
+                </HBox>
+
+                <!-- Progress Indicator -->
+                <StackPane>
+                    <ProgressIndicator fx:id="progressIndicator" visible="false"
+                                       maxWidth="60" maxHeight="60"/>
+                </StackPane>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+    <!-- ========== FOOTER (Opcional) ========== -->
+    <bottom>
+        <HBox styleClass="footer" alignment="CENTER" spacing="10">
+            <padding>
+                <Insets top="10" right="20" bottom="10" left="20"/>
+            </padding>
+            <Label text="Sistema de Tarjetas de Crédito v1.0 | Arquitectura Onion" styleClass="footer-text">
+                <font>
+                    <Font size="11"/>
+                </font>
+            </Label>
+        </HBox>
+    </bottom>
+</BorderPane>

@@ -4,19 +4,21 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
-import org.jala.university.application.service.AttachedDocumentService;
-import org.jala.university.application.service.AttachedDocumentServiceImpl;
-import org.jala.university.application.service.AuditService;
-import org.jala.university.application.service.AuditServiceImpl;
-import org.jala.university.application.service.CreditCardService;
-import org.jala.university.application.service.CreditCardServiceImpl;
+import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.persistence.AttachedDocumentRepositoryImpl;
+import org.jala.university.domain.repository.AttachedDocumentRepository;
+import org.jala.university.domain.repository.AttachedDocumentRepositoryImpl;
+import org.jala.university.domain.repository.AuditRepositoryImpl;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+import org.jala.university.infrastructure.persistence.storage.FileSystemDocumentStorageService;
 
 /**
  * A factory class responsible for providing singleton instances of various service and utility classes.
  * This centralizes the creation and management of dependencies within the application.
+ *
+ * NOTE: This ServiceFactory is intended for non-Spring managed components or for bootstrapping
+ * the application where Spring context is not fully initialized. Spring-managed components
+ * like NotificationService and JpaRepositories should be injected directly by Spring.
  */
 public final class ServiceFactory {
     private static final String PERSISTENCE_UNIT_NAME = "default";
@@ -27,6 +29,8 @@ public final class ServiceFactory {
     private static CreditCardApplication creditCardApplication;
     private static AuditService auditService;
     private static CreditCardService creditCardService;
+    private static CreditCardService.DocumentStorageService documentStorageService;
+    private static AttachedDocumentRepository attachedDocumentRepository;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -53,15 +57,25 @@ public final class ServiceFactory {
     }
 
     /**
+     * Provides a singleton instance of {@link AttachedDocumentRepository}.
+     * @return A singleton instance of {@link AttachedDocumentRepository}.
+     */
+    public static AttachedDocumentRepository getAttachedDocumentRepository() {
+        if (attachedDocumentRepository == null) {
+            attachedDocumentRepository = new AttachedDocumentRepositoryImpl(getEntityManager());
+        }
+        return attachedDocumentRepository;
+    }
+
+    /**
      * Provides a singleton instance of {@link AttachedDocumentService}.
      *
      * @return A singleton instance of {@link AttachedDocumentService}.
      */
     public static AttachedDocumentService getAttachedDocumentService() {
         if (attachedDocumentService == null) {
-            EntityManager em = getEntityManager();
-            AttachedDocumentRepositoryImpl repository = new AttachedDocumentRepositoryImpl(em);
-            AttachedDocumentMapper mapper = AttachedDocumentMapper.getInstance(); // Use singleton instance
+            AttachedDocumentRepository repository = getAttachedDocumentRepository();
+            AttachedDocumentMapper mapper = new AttachedDocumentMapper();
             LocalDocumentStorage storage = new LocalDocumentStorage();
 
             attachedDocumentService = new AttachedDocumentServiceImpl(repository, mapper, storage);
@@ -96,19 +110,42 @@ public final class ServiceFactory {
      */
     public static AuditService getAuditService() {
         if (auditService == null) {
-            auditService = AuditServiceImpl.getInstance();
+            auditService = new AuditServiceImpl(new AuditRepositoryImpl());
         }
         return auditService;
     }
 
     /**
-     * Provides a singleton instance of {@link CreditCardService}.
+     * Provides a singleton instance of {@link CreditCardService.DocumentStorageService}.
      *
+     * @return A singleton instance of {@link CreditCardService.DocumentStorageService}.
+     */
+    public static CreditCardService.DocumentStorageService getDocumentStorageService() {
+        if (documentStorageService == null) {
+            // Provide a default path for document storage, or load from configuration
+            documentStorageService = new FileSystemDocumentStorageService("./documents");
+        }
+        return documentStorageService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link CreditCardService}.
      * @return A singleton instance of {@link CreditCardService}.
      */
     public static CreditCardService getCreditCardService() {
         if (creditCardService == null) {
-            creditCardService = new CreditCardServiceImpl(getEntityManager(), getAuditService());
+            // NOTE: NotificationService is a Spring-managed component.
+            // It should be injected by Spring, not manually instantiated here.
+            // For the purpose of this factory, we are removing its direct dependency.
+            creditCardService = new CreditCardServiceImpl(
+                    getEntityManager(),
+                    getAuditService(),
+                    getDocumentStorageService(),
+                    getAttachedDocumentRepository(),
+                    new AttachedDocumentMapper(),
+                    new LocalDocumentStorage(),
+                    null // NotificationService should be injected by Spring
+            );
         }
         return creditCardService;
     }
