@@ -1,14 +1,14 @@
-package org.jala.university.domain.entities;
+package org.jala.university.domain.entity;
 
+import org.jala.university.domain.enums.TransactionState;
+import org.jala.university.domain.enums.TransactionType;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 public class TransactionRecordTest {
-    // Step 1 (Red): Write unit test
+    // Step 2 (Green): Update test to use the builder
     @Test
     void createTransactionRecord_withValidData_shouldCreateTransactionRecordSuccessfully() {
         //Arrange
@@ -22,18 +22,19 @@ public class TransactionRecordTest {
         Double resultingBalance = 850.50;
 
         //Act
-        TransactionRecordEntity record = new TransactionRecordEntity(
-                recordId,
-                cardNumber,
-                date,
-                amount,
-                sourceName,
-                type,
-                state,
-                resultingBalance
-        );
+        TransactionRecord record = new TransactionRecord.Builder()
+                .withRecordId(recordId)
+                .withCardNumber(cardNumber)
+                .withDate(date)
+                .withAmount(amount)
+                .withSourceName(sourceName)
+                .withType(type)
+                .withState(state)
+                .withResultingBalance(resultingBalance)
+                .build();
+                
         //Assert
-        assertEquals(recordId, record.getRecordId());
+        assertEquals(recordId, record.getId());
         assertEquals(cardNumber, record.getCardNumber());
         assertEquals(date, record.getDate());
         assertEquals(amount, record.getAmount());
