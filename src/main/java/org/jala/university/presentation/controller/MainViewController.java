@@ -2,6 +2,7 @@ package org.jala.university.presentation.controller;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import org.jala.university.ServiceFactory;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.commons.presentation.BaseController;
@@ -11,6 +12,10 @@ import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
+import org.jala.university.application.service.CardService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.jala.university.presentation.util.CurrentUser;
+import javafx.scene.Node;
 
 import java.io.IOException;
 
@@ -19,28 +24,41 @@ public final class MainViewController extends BaseController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
 
-    private final SceneSwitcher sceneSwitcher;
-    private final FormularioState formularioState; // Inject FormularioState
+    @FXML
+    private Button seeCardButton;
 
-    /**
-     * Constructs the main view controller.
-     *
-     * @param sceneSwitcher   The utility for switching scenes.
-     * @param formularioState The state of the form.
-     */
-    public MainViewController(SceneSwitcher sceneSwitcher, FormularioState formularioState) {
+    private final SceneSwitcher sceneSwitcher;
+    private final FormularioState formularioState;
+    private final CardService cardService;
+    private final CurrentUser currentUser;
+
+    @Autowired
+    public MainViewController(
+            SceneSwitcher sceneSwitcher,
+            FormularioState formularioState,
+            CardService cardService,
+            CurrentUser currentUser) {
         this.sceneSwitcher = sceneSwitcher;
-        this.formularioState = formularioState; // Initialize FormularioState
+        this.formularioState = formularioState;
+        this.cardService = cardService;
+        this.currentUser = currentUser;
+    }
+
+    public void refreshForm() {
+        LOGGER.info("Refreshing MainViewController UI...");
+        // Modificado para verificar si existe CUALQUIER tarjeta en el sistema
+        boolean cardExists = cardService.existsAnyCard();
+        seeCardButton.setVisible(cardExists);
+        LOGGER.info("See Card Button visibility set to: {}", cardExists);
     }
 
     @FXML
     public void initialize() {
-        // No es necesario inicializar currentApplication aquí si siempre se crea una nueva en onCardApplication
+        refreshForm(); // Call refreshForm to set initial state
     }
 
     @FXML
     private void onCardApplication(ActionEvent event) throws IOException {
-        // Siempre crear una nueva CreditCardApplication para el formulario
         CreditCardApplication newApplication = ServiceFactory.getCreditCardApplication();
         formularioState.setSolicitudActual(newApplication);
 
@@ -54,28 +72,19 @@ public final class MainViewController extends BaseController {
                 "Vista del Oficial de Crédito");
     }
 
-    /**
-     * Handles the action when the "Inbox" button is clicked.
-     * Switches the scene to the notification inbox view.
-     *
-     * @param event The {@link ActionEvent} triggered by the button click.
-     * @throws IOException If the FXML file for the inbox view cannot be loaded.
-     */
     @FXML
     private void onShowInbox(ActionEvent event) throws IOException {
         sceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
     }
 
-    /**
-     * Handles the action of navigating to the "My Applications" view.
-     * This method is triggered when the "Mis Solicitudes" button is clicked.
-     *
-     * @param event The ActionEvent that triggered this method.
-     * @throws IOException if the FXML file for the my applications view cannot be loaded.
-     */
     @FXML
     private void handleMisSolicitudes(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
-                "/user_applications.fxml", "Mis Solicitudes"); // Updated FXML path
+        sceneSwitcher.switchScene((Node) event.getSource(),
+                "/user_applications.fxml", "Mis Solicitudes");
+    }
+
+    @FXML
+    private void onSeeCard(ActionEvent event) throws IOException {
+        sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Detalles de la Tarjeta", currentUser.getUserId());
     }
 }

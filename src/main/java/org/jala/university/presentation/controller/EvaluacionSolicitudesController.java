@@ -1,19 +1,19 @@
 package org.jala.university.presentation.controller;
 
+import java.io.IOException;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.VBox;
+import org.jala.university.application.service.CardService;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.springframework.stereotype.Controller;
-
-import java.io.IOException;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Controller
 public final class EvaluacionSolicitudesController {
@@ -58,12 +58,15 @@ public final class EvaluacionSolicitudesController {
     private CreditCardApplication currentApplication;
     private final CreditCardApplicationDAO creditCardApplicationDAO;
     private final SceneSwitcher sceneSwitcher;
+    private final CardService cardService;
 
     public EvaluacionSolicitudesController(
             CreditCardApplicationDAO creditCardApplicationDAO,
-            SceneSwitcher sceneSwitcher) {
+            SceneSwitcher sceneSwitcher,
+            CardService cardService) {
         this.creditCardApplicationDAO = creditCardApplicationDAO;
         this.sceneSwitcher = sceneSwitcher;
+        this.cardService = cardService;
     }
 
     @FXML
@@ -126,7 +129,8 @@ public final class EvaluacionSolicitudesController {
     private void handleAprobar(ActionEvent event) throws IOException {
         if (currentApplication != null) {
             creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "APPROVED");
-            System.out.println("Solicitud " + currentApplication.getRequestNumber() + " aprobada.");
+            cardService.createCard(currentApplication);
+            System.out.println("Solicitud " + currentApplication.getRequestNumber() + " aprobada y tarjeta creada.");
             // Corrected: Pass Node directly
             sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
                     "/credit-officer-view.fxml", "Panel del Oficial de Crédito"); // Corrected path
