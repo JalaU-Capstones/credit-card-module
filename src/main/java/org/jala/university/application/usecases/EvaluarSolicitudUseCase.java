@@ -1,7 +1,15 @@
 package org.jala.university.application.usecases;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import org.jala.university.application.dto.EvaluacionRequestDto;
 import org.jala.university.application.dto.SolicitudDto;
+import org.jala.university.application.mapper.SolicitudMapper;
+import org.jala.university.application.service.CardService;
 import org.jala.university.application.service.NotificationService;
 import org.jala.university.application.service.SecurityService;
 import org.jala.university.domain.entity.CreditCardApplication;
@@ -9,14 +17,6 @@ import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.domain.exceptions.AccesoDenegadoException;
 import org.jala.university.domain.exceptions.SolicitudNoEncontradaException;
 import org.jala.university.domain.repository.SolicitudRepository;
-import org.jala.university.application.mapper.SolicitudMapper;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
 
 /**
  * HU7: Caso de Uso - Evaluar Solicitud de Tarjeta de Crédito.
@@ -28,15 +28,19 @@ public class EvaluarSolicitudUseCase {
     private final SolicitudRepository solicitudRepository;
     private final SecurityService securityService;
     private final NotificationService notificationService;
+    private final CardService cardService;
     private final SolicitudMapper mapper;
 
-    public EvaluarSolicitudUseCase(SolicitudRepository solicitudRepository,
-                                   SecurityService securityService,
-                                   NotificationService notificationService,
-                                   SolicitudMapper mapper) {
+    public EvaluarSolicitudUseCase(
+            SolicitudRepository solicitudRepository,
+            SecurityService securityService,
+            NotificationService notificationService,
+            CardService cardService,
+            SolicitudMapper mapper) {
         this.solicitudRepository = solicitudRepository;
         this.securityService = securityService;
         this.notificationService = notificationService;
+        this.cardService = cardService;
         this.mapper = mapper;
     }
 
@@ -86,6 +90,9 @@ public class EvaluarSolicitudUseCase {
             application.setStatus(EstadoSolicitud.APROBADA.name());
 
             solicitudRepository.save(application);
+
+            // Create the card automatically upon approval
+            cardService.createCard(application); // Fix: Pass the CreditCardApplication object
 
             // Notify about the status change
             notificationService.notifyChange(application);

@@ -16,7 +16,7 @@
             <padding>
                 <Insets top="20" right="20" bottom="20" left="20"/>
             </padding>
-            <Label text="Evaluación de Solicitud de Tarjeta de Crédito" styleClass="title">
+            <Label text="Evaluación de Solicitud de Tarjetas (Credito y Debito)" styleClass="title">
                 <font>
                     <Font name="System Bold" size="24"/>
                 </font>

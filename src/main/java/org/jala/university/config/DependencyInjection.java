@@ -1,13 +1,17 @@
 package org.jala.university.config;
 
-import org.jala.university.application.service.NotificationService;
-import org.jala.university.application.usecases.EvaluarSolicitudUseCase;
-import org.jala.university.domain.repository.SolicitudRepository; // Corrected import
 import org.jala.university.application.mapper.SolicitudMapper;
-import org.jala.university.domain.repository.InMemorySolicitudRepository;
+import org.jala.university.application.service.CardService;
+import org.jala.university.application.service.CardServiceImpl;
 import org.jala.university.application.service.EmailNotificationService;
+import org.jala.university.application.service.NotificationService;
+import org.jala.university.application.service.SecurityService;
 import org.jala.university.application.service.SimpleSecurityService;
-import org.jala.university.application.service.SecurityService; // Added import
+import org.jala.university.application.usecases.EvaluarSolicitudUseCase;
+import org.jala.university.domain.repository.CardRepository;
+import org.jala.university.domain.repository.InMemoryCardRepository;
+import org.jala.university.domain.repository.InMemorySolicitudRepository;
+import org.jala.university.domain.repository.SolicitudRepository;
 
 /**
  * Configuración de inyección de dependencias (Manual).
@@ -17,8 +21,10 @@ public final class DependencyInjection {
     private static DependencyInjection instance;
 
     private final SolicitudRepository solicitudRepository;
-    private final SecurityService securityService; // Corrected type
-    private final NotificationService notificationService; // Corrected type
+    private final SecurityService securityService;
+    private final NotificationService notificationService;
+    private final CardRepository cardRepository;
+    private final CardService cardService;
     private final SolicitudMapper solicitudMapper;
     private final EvaluarSolicitudUseCase evaluarSolicitudUseCase;
 
@@ -27,6 +33,8 @@ public final class DependencyInjection {
         this.solicitudRepository = new InMemorySolicitudRepository();
         this.securityService = new SimpleSecurityService();
         this.notificationService = new EmailNotificationService();
+        this.cardRepository = new InMemoryCardRepository();
+        this.cardService = new CardServiceImpl(cardRepository);
         this.solicitudMapper = new SolicitudMapper();
 
         // Crear caso de uso con dependencias inyectadas
@@ -34,6 +42,7 @@ public final class DependencyInjection {
                 solicitudRepository,
                 securityService,
                 notificationService,
+                cardService,
                 solicitudMapper
         );
     }
@@ -50,7 +59,7 @@ public final class DependencyInjection {
         return evaluarSolicitudUseCase;
     }
 
-    public SecurityService getSecurityService() { // Corrected type
+    public SecurityService getSecurityService() {
         return securityService;
     }
 

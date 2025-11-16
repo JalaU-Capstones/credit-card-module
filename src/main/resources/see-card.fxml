@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import java.lang.String?>
+<AnchorPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="org.jala.university.presentation.controller.SeeCardController"
+            prefWidth="400" prefHeight="400">
+
+    <stylesheets>
+        <String fx:value="/app.css" />
+    </stylesheets>
+
+    <children>
+        <VBox alignment="CENTER" spacing="15" styleClass="vbox-main" AnchorPane.topAnchor="20" AnchorPane.leftAnchor="20" AnchorPane.rightAnchor="20">
+            <Label text="Detalles de la Tarjeta" styleClass="label-section-title"/>
+
+            <GridPane hgap="10" vgap="10" alignment="CENTER">
+                <Label text="Tipo de Tarjeta:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <Label fx:id="lblCardType" text="---" styleClass="label-card-data" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                <Label text="Número de Tarjeta:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <Label fx:id="lblCardNumber" text="---" styleClass="label-card-data" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                <Label text="Fecha de Vencimiento:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <Label fx:id="lblExpirationDate" text="---" styleClass="label-card-data" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+                <Label text="Titular:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <Label fx:id="lblCardHolder" text="---" styleClass="label-card-data" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                <Label text="Estado:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <Label fx:id="lblCardStatus" text="---" styleClass="label-card-data" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+            </GridPane>
+
+            <Button text="Volver al Menú Principal" onAction="#onReturnToMainMenu" styleClass="button-primary"/>
+        </VBox>
+    </children>
+</AnchorPane>
