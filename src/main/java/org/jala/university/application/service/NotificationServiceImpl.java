@@ -129,13 +129,11 @@ public final class NotificationServiceImpl implements NotificationService {
 
     @Override
     public void sendReceiptEmail(String email, ReceiptDTO receipt) {
-        // Aquí puedes delegar al EmailNotificationService si quieres
         emailNotificationService.sendReceiptEmail(email, receipt);
     }
 
     @Override
     public void notifyTransactionReceipt(ReceiptDTO dto) {
-        // Aquí puedes delegar al EmailNotificationService si quieres
         emailNotificationService.notifyTransactionReceipt(dto);
     }
 }

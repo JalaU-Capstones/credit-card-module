@@ -1,5 +1,8 @@
 package org.jala.university.application.dto;
 
+/**
+ * DTO que representa un recibo de transacción.
+ */
 public final class ReceiptDTO {
 
     private final Long id;
@@ -17,42 +20,54 @@ public final class ReceiptDTO {
     }
 
     /**
-     * @return the ID of the transaction
+     * Obtiene el ID de la transacción.
+     *
+     * @return ID de la transacción
      */
     public Long getId() {
         return id;
     }
 
     /**
-     * @return the name of the commerce/store
+     * Obtiene el nombre del comercio o tienda.
+     *
+     * @return Nombre del comercio
      */
     public String getComercio() {
         return comercio;
     }
 
     /**
-     * @return the amount of the transaction
+     * Obtiene el monto de la transacción.
+     *
+     * @return Monto de la transacción
      */
     public double getMonto() {
         return monto;
     }
 
     /**
-     * @return the date and time of the transaction
+     * Obtiene la fecha y hora de la transacción.
+     *
+     * @return Fecha de la transacción en formato String
      */
     public String getFecha() {
         return fecha;
     }
 
     /**
-     * @return the status of the transaction (e.g., APROBADA, RECHAZADA)
+     * Obtiene el estado de la transacción.
+     *
+     * @return Estado de la transacción (por ejemplo, APROBADA, RECHAZADA)
      */
     public String getEstado() {
         return estado;
     }
 
     /**
-     * @return a new Builder instance for creating ReceiptDTO
+     * Crea un nuevo builder para construir un {@link ReceiptDTO}.
+     *
+     * @return Instancia del builder
      */
     public static Builder builder() {
         return new Builder();
@@ -70,47 +85,64 @@ public final class ReceiptDTO {
         private String estado;
 
         /**
-         * @param id the transaction ID
-         * @return this Builder instance
+         * Establece el ID de la transacción.
+         *
+         * @param id ID de la transacción
+         * @return Esta instancia del builder
          */
         public Builder id(Long id) {
-            this.id = id; return this;
+            this.id = id;
+            return this;
         }
 
         /**
-         * @param comercio the name of the commerce/store
-         * @return this Builder instance
+         * Establece el comercio de la transacción.
+         *
+         * @param comercio Nombre del comercio
+         * @return Esta instancia del builder
          */
         public Builder comercio(String comercio) {
-            this.comercio = comercio; return this;
+            this.comercio = comercio;
+            return this;
         }
 
         /**
-         * @param monto the amount of the transaction
-         * @return this Builder instance
+         * Establece el monto de la transacción.
+         *
+         * @param monto Monto de la transacción
+         * @return Esta instancia del builder
          */
         public Builder monto(double monto) {
-            this.monto = monto; return this;
+            this.monto = monto;
+            return this;
         }
 
         /**
-         * @param fecha the date and time of the transaction
-         * @return this Builder instance
+         * Establece la fecha de la transacción.
+         *
+         * @param fecha Fecha de la transacción
+         * @return Esta instancia del builder
          */
         public Builder fecha(String fecha) {
-            this.fecha = fecha; return this;
+            this.fecha = fecha;
+            return this;
         }
 
         /**
-         * @param estado the status of the transaction
-         * @return this Builder instance
+         * Establece el estado de la transacción.
+         *
+         * @param estado Estado de la transacción
+         * @return Esta instancia del builder
          */
         public Builder estado(String estado) {
-            this.estado = estado; return this;
+            this.estado = estado;
+            return this;
         }
 
         /**
-         * @return a new ReceiptDTO instance built from this Builder
+         * Construye el {@link ReceiptDTO} a partir de los valores proporcionados.
+         *
+         * @return Nueva instancia de {@link ReceiptDTO}
          */
         public ReceiptDTO build() {
             return new ReceiptDTO(this);

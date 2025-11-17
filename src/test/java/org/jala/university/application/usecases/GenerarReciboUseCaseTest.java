@@ -81,6 +81,18 @@ public class GenerarReciboUseCaseTest {
         verify(audit, never()).auditReceiptGeneration(any());
     }
 
+    @Test
+    void generarRecibo_lanzaExcepcion_siTransaccionNoEsAprobada() {
+        Transaction tx = crearTransaccionMock();
+        tx.setEstado(TransactionStatus.RECHAZADA);
+
+        when(repository.findById(tx.getId())).thenReturn(tx);
+
+        assertThrows(IllegalStateException.class,
+                () -> useCase.generateReceipt(String.valueOf(tx.getId()))
+        );
+    }
+
     // ----------------------------------------------------------------------
     // Helpers
     // ----------------------------------------------------------------------

@@ -6,7 +6,7 @@ import org.jala.university.domain.repository.TransactionRepository;
 import org.jala.university.application.service.NotificationService;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.ReceiptGeneratorService;
-import org.jala.university.domain.enums.TransactionStatus;
+// import org.jala.university.domain.enums.TransactionStatus;
 
 /**
  * Caso de uso para generar un recibo de transacción.
@@ -38,27 +38,29 @@ public final class GenerarReciboUseCase {
      * @throws IllegalStateException si la transacción no está aprobada
      */
     public ReceiptDTO generateReceipt(String transactionId) {
-
         Long id = Long.parseLong(transactionId);
-        Transaction tx = transactionRepository.findById(id);
-
-        if (tx == null) {
-            throw new IllegalArgumentException("La transacción no existe.");
-        }
-
-        if (tx.getEstado() != TransactionStatus.APROBADA) {
-            throw new IllegalStateException("La transacción no es exitosa.");
-        }
+        Transaction tx = findTransactionOrThrow(id);
+        validateTransactionApproved(tx);
 
         ReceiptDTO receipt = generator.generateReceipt(tx);
 
-        notificationService.sendReceiptEmail(
-                tx.getUsuario().getEmail(),
-                receipt
-        );
-
+        notificationService.sendReceiptEmail(tx.getUsuario().getEmail(), receipt);
         auditService.auditReceiptGeneration(transactionId);
 
         return receipt;
+    }
+
+    private Transaction findTransactionOrThrow(Long id) {
+        Transaction tx = transactionRepository.findById(id);
+        if (tx == null) {
+            throw new IllegalArgumentException("La transacción no existe.");
+        }
+        return tx;
+    }
+
+    private void validateTransactionApproved(Transaction tx) {
+        if (!tx.esAprobada()) {
+            throw new IllegalStateException("La transacción no es exitosa.");
+        }
     }
 }

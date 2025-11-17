@@ -4,6 +4,7 @@ import org.jala.university.domain.entity.AuditLog;
 import org.jala.university.domain.enums.OperationType; // Import OperationType
 import org.jala.university.domain.repository.AuditRepository;
 import org.jala.university.application.dto.ReceiptDTO;
+import org.jala.university.infrastructure.util.LoggerUtil;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -33,9 +34,7 @@ public final class AuditServiceImpl implements AuditService { // Made final
 
     @Override
     public void auditReceiptGeneration(String transactionId) {
-        System.out.println(
-                "Audit log: se generó el recibo para la transacción " + transactionId
-        );
+        LoggerUtil.logInfo("Audit log: se generó el recibo para la transacción " + transactionId);
     }
 
     @Override
