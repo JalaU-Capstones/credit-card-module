@@ -4,6 +4,7 @@ import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.enums.StatusResultCardApplication;
 import org.springframework.stereotype.Service; // Import the Service annotation
+import org.jala.university.application.dto.ReceiptDTO;
 
 import java.util.Collections;
 import java.util.List;
@@ -55,7 +56,35 @@ public final class EmailNotificationService implements NotificationService {
 
     @Override
     public List<ResultCardApplication> findNotificationsByUserId(UUID userId) {
-        // EmailNotificationService is primarily for sending. Retrieval is handled by NotificationServiceImpl.
         return Collections.emptyList();
     }
+
+    @Override
+    public void sendReceiptEmail(String email, ReceiptDTO receipt) {
+        System.out.println("\n====== 📧 RECIBO GENERADO ======");
+        System.out.println("Enviado a: " + email);
+        System.out.println("Transacción: " + receipt.getId());
+        System.out.println("Monto: " + receipt.getMonto());
+        System.out.println("Estado: " + receipt.getEstado());
+        System.out.println("================================\n");
+    }
+
+    @Override
+    public void notifyTransactionReceipt(ReceiptDTO dto) {
+        if (dto == null) {
+            System.out.println("❌ No se puede enviar recibo: DTO nulo.");
+            return;
+        }
+
+        System.out.println("\n╔══════════════════════════════════════════════════════╗");
+        System.out.println("║                📧 RECIBO DE TRANSACCIÓN              ║");
+        System.out.println("╠══════════════════════════════════════════════════════╣");
+        System.out.println("║ Comercio: " + dto.getComercio());
+        System.out.println("║ Monto: " + dto.getMonto());
+        System.out.println("║ Estado: " + dto.getEstado());
+        System.out.println("║ Fecha: " + dto.getFecha());
+        System.out.println("╚══════════════════════════════════════════════════════╝\n");
+    }
+
+
 }

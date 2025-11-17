@@ -7,6 +7,7 @@ import org.jala.university.domain.enums.OperationType;
 import org.jala.university.domain.enums.StatusResultCardApplication; // Import StatusResultCardApplication
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
+import org.jala.university.application.dto.ReceiptDTO;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
@@ -23,7 +24,7 @@ import java.util.UUID;
  */
 @Primary // Mark this as the primary NotificationService bean
 @Service
-public class NotificationServiceImpl implements NotificationService {
+public final class NotificationServiceImpl implements NotificationService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotificationServiceImpl.class);
 
@@ -124,5 +125,17 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public List<ResultCardApplication> findNotificationsByUserId(UUID userId) {
         return resultRepository.findByUserId(userId);
+    }
+
+    @Override
+    public void sendReceiptEmail(String email, ReceiptDTO receipt) {
+        // Aquí puedes delegar al EmailNotificationService si quieres
+        emailNotificationService.sendReceiptEmail(email, receipt);
+    }
+
+    @Override
+    public void notifyTransactionReceipt(ReceiptDTO dto) {
+        // Aquí puedes delegar al EmailNotificationService si quieres
+        emailNotificationService.notifyTransactionReceipt(dto);
     }
 }

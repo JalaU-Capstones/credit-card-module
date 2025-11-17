@@ -1,96 +1,115 @@
 package org.jala.university.application.usecases;
 
+import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.jala.university.application.dto.ReceiptDTO;
+import org.jala.university.application.service.AuditService;
+import org.jala.university.application.service.NotificationService;
+import org.jala.university.application.service.ReceiptGeneratorService;
 import org.jala.university.domain.entity.Transaction;
 import org.jala.university.domain.entity.UserAccount;
 import org.jala.university.domain.enums.TransactionStatus;
-import org.jala.university.application.dto.ReceiptDTO;
 import org.jala.university.domain.repository.TransactionRepository;
-import org.jala.university.application.service.ReceiptGeneratorService;
-import org.jala.university.application.service.EmailService;
-import org.jala.university.application.service.ReceiptAuditService;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Fase RED: Tests que definen el comportamiento esperado,
- * pero aún NO hay implementación real ni mocks funcionando.
- */
-final class GenerarReciboUseCaseTest {
+public class GenerarReciboUseCaseTest {
 
     private TransactionRepository repository;
     private ReceiptGeneratorService generator;
-    private EmailService emailService;
-    private ReceiptAuditService auditService;
+    private NotificationService notification;
+    private AuditService audit;
+
     private GenerarReciboUseCase useCase;
 
     @BeforeEach
-    void setUp() {
-        repository = null;
-        generator = null;
-        emailService = null;
-        auditService = null;
+    void init() {
+        repository = mock(TransactionRepository.class);
+        generator = mock(ReceiptGeneratorService.class);
+        notification = mock(NotificationService.class);
+        audit = mock(AuditService.class);
 
         useCase = new GenerarReciboUseCase(
                 repository,
                 generator,
-                emailService,
-                auditService
+                notification,
+                audit
         );
     }
 
     @Test
-    void generarComprobante_debeRetornarDTO_siTransaccionAprobada() {
-        Long id = 10L;
-        ReceiptDTO dto = useCase.generarComprobante(id);
+    void generarRecibo_debeGenerarYNotificar_correctamente() {
+        Long txId = 10L;
 
-        assertNotNull(dto);
-        assertNotNull(dto.getNumeroTransaccion());
-        assertNotNull(dto.getEstado());
+        Transaction tx = crearTransaccionMock();
+        ReceiptDTO dto = crearReceiptMock();
+
+        // CORRECCIÓN: findById devuelve Transaction directamente, no Optional
+        when(repository.findById(txId)).thenReturn(tx);
+        when(generator.generateReceipt(tx)).thenReturn(dto);
+
+        ReceiptDTO result = useCase.generateReceipt(String.valueOf(txId));
+
+        assertNotNull(result);
+        assertEquals(dto.getId(), result.getId());
+        assertEquals(dto.getComercio(), result.getComercio());
+        assertEquals(dto.getMonto(), result.getMonto());
+        assertEquals(dto.getFecha(), result.getFecha());
+        assertEquals(dto.getEstado(), result.getEstado());
+
+        verify(generator, times(1)).generateReceipt(tx);
+        verify(notification, times(1)).sendReceiptEmail(tx.getUsuario().getEmail(), dto);
+        verify(audit, times(1)).auditReceiptGeneration(String.valueOf(txId));
     }
 
     @Test
-    void generarComprobante_debeFallar_siTransaccionNoAprobada() {
-        Long id = 20L;
+    void generarRecibo_lanzaExcepcion_siTransaccionNoExiste() {
+        Long txId = 999L;
 
-        IllegalStateException ex = assertThrows(
-                IllegalStateException.class,
-                () -> useCase.generarComprobante(id)
+        // CORRECCIÓN: findById devuelve null si no existe
+        when(repository.findById(txId)).thenReturn(null);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> useCase.generateReceipt(String.valueOf(txId))
         );
 
-        assertTrue(
-                ex.getMessage().contains("No es posible generar un comprobante")
-        );
+        verify(generator, never()).generateReceipt(any());
+        verify(notification, never()).sendReceiptEmail(any(), any());
+        verify(audit, never()).auditReceiptGeneration(any());
     }
 
-    @Test
-    void enviarComprobanteAlCorreo_debeSimularEnvio() {
-        Long id = 30L;
+    // ----------------------------------------------------------------------
+    // Helpers
+    // ----------------------------------------------------------------------
 
-        assertDoesNotThrow(() -> useCase.enviarComprobanteAlCorreo(id));
+    private Transaction crearTransaccionMock() {
+        Transaction tx = new Transaction();
+        tx.setId(10L);
+        tx.setMonto(100.50);
+        tx.setTipo("COMPRA");
+        tx.setComercio("TIENDA XYZ");
+        tx.setFechaHora("2025-10-10 12:30");
+        tx.setEstado(TransactionStatus.APROBADA);
+        tx.setUltimos4("1234");
+
+        UserAccount usuario = new UserAccount("Juan Perez", "test@mail.com");
+
+        tx.setUsuario(usuario);
+
+        return tx;
     }
 
-    @Test
-    void comprobanteDebeContenerCamposMinimos() {
-        Long id = 40L;
-        ReceiptDTO dto = useCase.generarComprobante(id);
-
-        assertNotNull(dto.getNumeroTransaccion());
-        assertNotNull(dto.getTipo());
-        assertNotNull(dto.getFechaHora());
-        assertNotNull(dto.getNombreTitular());
-        assertNotNull(dto.getHash());
-    }
-
-    @Test
-    void soloTransaccionesAprobadas_puedenGenerarComprobante() {
-        Long id = 50L;
-
-        IllegalStateException ex = assertThrows(
-                IllegalStateException.class,
-                () -> useCase.generarComprobante(id)
-        );
-
-        assertTrue(ex.getMessage().contains("No es posible generar"));
+    private ReceiptDTO crearReceiptMock() {
+        return new ReceiptDTO
+                .Builder()
+                .id(10L)
+                .monto(100.50)
+                .comercio("TIENDA XYZ")
+                .fecha("2025-10-10 12:30")
+                .estado("APROBADA")
+                .build();
     }
 }

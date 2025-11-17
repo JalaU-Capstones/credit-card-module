@@ -2,6 +2,7 @@ package org.jala.university.application.service;
 
 import java.time.LocalDateTime;
 import org.jala.university.domain.enums.OperationType;
+import org.jala.university.application.dto.ReceiptDTO;
 
 /**
  * Defines the contract for auditing operations within the application.
@@ -19,4 +20,6 @@ public interface AuditService {
      *                         (e.g., Solicitud ID, Credit Card ID).
      */
     void registerLog(String userId, LocalDateTime operationDate, OperationType operationType, String requestReference);
+    void auditReceiptGeneration(String transactionId);
+    void recordReceiptGenerated(ReceiptDTO dto);
 }

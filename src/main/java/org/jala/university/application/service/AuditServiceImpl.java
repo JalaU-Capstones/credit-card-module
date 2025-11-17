@@ -3,6 +3,7 @@ package org.jala.university.application.service;
 import org.jala.university.domain.entity.AuditLog;
 import org.jala.university.domain.enums.OperationType; // Import OperationType
 import org.jala.university.domain.repository.AuditRepository;
+import org.jala.university.application.dto.ReceiptDTO;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,5 +29,22 @@ public final class AuditServiceImpl implements AuditService { // Made final
         AuditLog auditLog = new AuditLog(userId, operationType.name(), requestReference);
         // The operationDate is now handled by BaseEntity's createdAt
         auditRepository.save(auditLog);
+    }
+
+    @Override
+    public void auditReceiptGeneration(String transactionId) {
+        System.out.println(
+                "Audit log: se generó el recibo para la transacción " + transactionId
+        );
+    }
+
+    @Override
+    public void recordReceiptGenerated(ReceiptDTO dto) {
+        AuditLog log = new AuditLog(
+                dto.getId().toString(),
+                OperationType.GENERAR_RECIBO.name(),
+                "Recibo generado para comercio " + dto.getComercio()
+        );
+        auditRepository.save(log);
     }
 }

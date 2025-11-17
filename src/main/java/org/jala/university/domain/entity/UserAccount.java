@@ -16,4 +16,10 @@ public final class UserAccount {
     public String getEmail() {
         return email;
     }
+    public void setEmail(String email) {
+        this.email = email;
+    }
+    public void setNombre(String nombre) {
+       this.nombre = nombre;
+    }
 }

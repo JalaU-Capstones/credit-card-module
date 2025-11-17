@@ -1,67 +1,64 @@
 package org.jala.university.application.usecases;
 
-import org.jala.university.domain.entity.Transaction;
 import org.jala.university.application.dto.ReceiptDTO;
+import org.jala.university.domain.entity.Transaction;
 import org.jala.university.domain.repository.TransactionRepository;
+import org.jala.university.application.service.NotificationService;
+import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.ReceiptGeneratorService;
-import org.jala.university.application.service.EmailService;
-import org.jala.university.application.service.ReceiptAuditService;
+import org.jala.university.domain.enums.TransactionStatus;
 
 /**
- * Caso de uso para generar y enviar comprobantes digitales.
- * Clase marcada como final porque no está diseñada para ser extendida.
+ * Caso de uso para generar un recibo de transacción.
  */
 public final class GenerarReciboUseCase {
 
-    private final TransactionRepository repository;
+    private final TransactionRepository transactionRepository;
     private final ReceiptGeneratorService generator;
-    private final EmailService emailService;
-    private final ReceiptAuditService auditService;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
 
-    public GenerarReciboUseCase(
-            TransactionRepository repository,
-            ReceiptGeneratorService generator,
-            EmailService emailService,
-            ReceiptAuditService auditService) {
-        this.repository = repository;
+    public GenerarReciboUseCase(TransactionRepository transactionRepository,
+                                ReceiptGeneratorService generator,
+                                NotificationService notificationService,
+                                AuditService auditService) {
+
+        this.transactionRepository = transactionRepository;
         this.generator = generator;
-        this.emailService = emailService;
+        this.notificationService = notificationService;
         this.auditService = auditService;
     }
 
     /**
-     * Genera un comprobante si la transacción está aprobada.
+     * Genera un recibo a partir del id de transacción y envía notificaciones.
      *
-     * @param id id de la transacción
-     * @return DTO del comprobante
+     * @param transactionId Id de la transacción
+     * @return ReceiptDTO con los datos de la transacción
+     * @throws IllegalArgumentException si la transacción no existe
+     * @throws IllegalStateException si la transacción no está aprobada
      */
-    public ReceiptDTO generarComprobante(Long id) {
-        Transaction tx = repository.findById(id);
+    public ReceiptDTO generateReceipt(String transactionId) {
 
-        if (!tx.esAprobada()) {
-            throw new IllegalStateException(
-                    "No es posible generar un comprobante para esta transacción. "
-                            + "Verifique el estado o inténtelo más tarde."
-            );
+        Long id = Long.parseLong(transactionId);
+        Transaction tx = transactionRepository.findById(id);
+
+        if (tx == null) {
+            throw new IllegalArgumentException("La transacción no existe.");
         }
 
-        ReceiptDTO dto = generator.generateReceipt(tx);
-        auditService.registrarEvento("RECIBO_GENERADO", id);
-        return dto;
-    }
+        if (tx.getEstado() != TransactionStatus.APROBADA) {
+            throw new IllegalStateException("La transacción no es exitosa.");
+        }
 
-    /**
-     * Envía el comprobante al correo del usuario (simulado).
-     *
-     * @param id id de la transacción
-     */
-    public void enviarComprobanteAlCorreo(Long id) {
-        Transaction tx = repository.findById(id);
-        ReceiptDTO dto = generator.generateReceipt(tx);
+        ReceiptDTO receipt = generator.generateReceipt(tx);
 
-        String msg = "Comprobante enviado para la transacción "
-                + dto.getNumeroTransaccion();
+        notificationService.sendReceiptEmail(
+                tx.getUsuario().getEmail(),
+                receipt
+        );
 
-        emailService.enviarCorreo(tx.getUsuario().getEmail(), msg);
+        auditService.auditReceiptGeneration(transactionId);
+
+        return receipt;
     }
 }

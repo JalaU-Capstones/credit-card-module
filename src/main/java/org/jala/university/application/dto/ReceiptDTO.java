@@ -2,115 +2,118 @@ package org.jala.university.application.dto;
 
 public final class ReceiptDTO {
 
-    private final String numeroTransaccion;
-    private final String tipo;
-    private final double monto;
-    private final String fechaHora;
+    private final Long id;
     private final String comercio;
-    private final String tarjeta;
+    private final double monto;
+    private final String fecha;
     private final String estado;
-    private final String nombreTitular;
-    private final String hash;
 
     private ReceiptDTO(Builder builder) {
-        this.numeroTransaccion = builder.numeroTransaccion;
-        this.tipo = builder.tipo;
-        this.monto = builder.monto;
-        this.fechaHora = builder.fechaHora;
+        this.id = builder.id;
         this.comercio = builder.comercio;
-        this.tarjeta = builder.tarjeta;
+        this.monto = builder.monto;
+        this.fecha = builder.fecha;
         this.estado = builder.estado;
-        this.nombreTitular = builder.nombreTitular;
-        this.hash = builder.hash;
     }
 
-    public static final class Builder {
-
-        private String numeroTransaccion;
-        private String tipo;
-        private double monto;
-        private String fechaHora;
-        private String comercio;
-        private String tarjeta;
-        private String estado;
-        private String nombreTitular;
-        private String hash;
-
-        public Builder numeroTransaccion(String value) {
-            this.numeroTransaccion = value;
-            return this;
-        }
-
-        public Builder tipo(String value) {
-            this.tipo = value;
-            return this;
-        }
-
-        public Builder monto(double value) {
-            this.monto = value;
-            return this;
-        }
-
-        public Builder fechaHora(String value) {
-            this.fechaHora = value;
-            return this;
-        }
-
-        public Builder comercio(String value) {
-            this.comercio = value;
-            return this;
-        }
-
-        public Builder tarjeta(String value) {
-            this.tarjeta = value;
-            return this;
-        }
-
-        public Builder estado(String value) {
-            this.estado = value;
-            return this;
-        }
-
-        public Builder nombreTitular(String value) {
-            this.nombreTitular = value;
-            return this;
-        }
-
-        public Builder hash(String value) {
-            this.hash = value;
-            return this;
-        }
-
-        public ReceiptDTO build() {
-            return new ReceiptDTO(this);
-        }
+    /**
+     * @return the ID of the transaction
+     */
+    public Long getId() {
+        return id;
     }
 
-    public String getNumeroTransaccion() {
-        return numeroTransaccion;
-    }
-    public String getTipo() {
-        return tipo;
-    }
-    public double getMonto() {
-        return monto;
-    }
-    public String getFechaHora() {
-        return fechaHora;
-    }
+    /**
+     * @return the name of the commerce/store
+     */
     public String getComercio() {
         return comercio;
     }
-    public String getTarjeta() {
-        return tarjeta;
+
+    /**
+     * @return the amount of the transaction
+     */
+    public double getMonto() {
+        return monto;
     }
+
+    /**
+     * @return the date and time of the transaction
+     */
+    public String getFecha() {
+        return fecha;
+    }
+
+    /**
+     * @return the status of the transaction (e.g., APROBADA, RECHAZADA)
+     */
     public String getEstado() {
         return estado;
     }
-    public String getNombreTitular() {
-        return nombreTitular;
+
+    /**
+     * @return a new Builder instance for creating ReceiptDTO
+     */
+    public static Builder builder() {
+        return new Builder();
     }
-    public String getHash() {
-        return hash;
+
+    /**
+     * Builder para crear instancias de {@link ReceiptDTO}.
+     */
+    public static final class Builder {
+
+        private Long id;
+        private String comercio;
+        private double monto;
+        private String fecha;
+        private String estado;
+
+        /**
+         * @param id the transaction ID
+         * @return this Builder instance
+         */
+        public Builder id(Long id) {
+            this.id = id; return this;
+        }
+
+        /**
+         * @param comercio the name of the commerce/store
+         * @return this Builder instance
+         */
+        public Builder comercio(String comercio) {
+            this.comercio = comercio; return this;
+        }
+
+        /**
+         * @param monto the amount of the transaction
+         * @return this Builder instance
+         */
+        public Builder monto(double monto) {
+            this.monto = monto; return this;
+        }
+
+        /**
+         * @param fecha the date and time of the transaction
+         * @return this Builder instance
+         */
+        public Builder fecha(String fecha) {
+            this.fecha = fecha; return this;
+        }
+
+        /**
+         * @param estado the status of the transaction
+         * @return this Builder instance
+         */
+        public Builder estado(String estado) {
+            this.estado = estado; return this;
+        }
+
+        /**
+         * @return a new ReceiptDTO instance built from this Builder
+         */
+        public ReceiptDTO build() {
+            return new ReceiptDTO(this);
+        }
     }
 }
