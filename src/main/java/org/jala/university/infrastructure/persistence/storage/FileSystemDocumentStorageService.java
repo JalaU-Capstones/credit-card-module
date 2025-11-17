@@ -1,6 +1,6 @@
 package org.jala.university.infrastructure.persistence.storage;
 
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.DocumentStorageService;
 import org.jala.university.domain.enums.DocumentFormat;
 import org.jala.university.domain.enums.DocumentType;
 import org.slf4j.Logger;
@@ -9,15 +9,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDateTime; // Import LocalDateTime
-import java.time.format.DateTimeFormatter; // Import DateTimeFormatter
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public final class FileSystemDocumentStorageService implements CreditCardService.DocumentStorageService {
+public final class FileSystemDocumentStorageService implements DocumentStorageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileSystemDocumentStorageService.class);
     private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8; // Constant for magic number 8
@@ -40,9 +43,57 @@ public final class FileSystemDocumentStorageService implements CreditCardService
         }
     }
 
+    // --- Implementación de DocumentStorageService ---
+
     @Override
+    public void saveDocument(String documentId, InputStream content) {
+        Path filePath = baseStoragePath.resolve(documentId);
+        try {
+            Files.createDirectories(filePath.getParent()); // Ensure parent directories exist
+            Files.copy(content, filePath, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.info("Document saved to: {}", filePath);
+        } catch (IOException e) {
+            LOGGER.error("Error saving document {}: {}", documentId, e.getMessage(), e);
+            throw new RuntimeException("Error saving document: " + documentId, e);
+        }
+    }
+
+    @Override
+    public Optional<InputStream> loadDocument(String documentId) {
+        Path filePath = baseStoragePath.resolve(documentId);
+        if (Files.exists(filePath) && Files.isReadable(filePath)) {
+            try {
+                return Optional.of(Files.newInputStream(filePath));
+            } catch (IOException e) {
+                LOGGER.error("Error loading document {}: {}", documentId, e.getMessage(), e);
+                throw new RuntimeException("Error loading document: " + documentId, e);
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public void deleteDocument(String documentId) {
+        Path filePath = baseStoragePath.resolve(documentId);
+        try {
+            Files.deleteIfExists(filePath);
+            LOGGER.info("Document deleted: {}", filePath);
+        } catch (IOException e) {
+            LOGGER.error("Error deleting document {}: {}", documentId, e.getMessage(), e);
+            throw new RuntimeException("Error deleting document: " + documentId, e);
+        }
+    }
+
+    @Override
+    public boolean documentExists(String documentId) {
+        Path filePath = baseStoragePath.resolve(documentId);
+        return Files.exists(filePath);
+    }
+
+    // --- Métodos internos de FileSystemDocumentStorageService (mantenerlos sin @Override) ---
+
     public Path store(UUID clientId, DocumentType documentType, DocumentFormat documentFormat,
-                      String originalFileName, byte[] fileBytes, LocalDateTime uploadedAt) { // Added uploadedAt
+                      String originalFileName, byte[] fileBytes, LocalDateTime uploadedAt) {
         if (fileBytes == null || fileBytes.length == 0) {
             throw new IllegalArgumentException("File content cannot be empty.");
         }
@@ -60,17 +111,17 @@ public final class FileSystemDocumentStorageService implements CreditCardService
             Path clientPath = baseStoragePath.resolve(clientId.toString());
             Files.createDirectories(clientPath);
 
-            String timestamp = uploadedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")); // Format timestamp
+            String timestamp = uploadedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String extension = getFileExtension(originalFileName);
             if (extension == null || extension.isEmpty()) {
                 extension = documentFormat.name().toLowerCase();
             }
 
-            String fileName = String.format("%s_%s_%s_%s.%s", // Updated filename format
+            String fileName = String.format("%s_%s_%s_%s.%s",
                     timestamp,
                     documentType.name().toLowerCase(),
                     UUID.randomUUID().toString().substring(0, UNIQUE_ID_SUBSTRING_LENGTH),
-                    originalFileName.replaceAll("[^a-zA-Z0-9.-]", "_"), // Sanitize filename
+                    originalFileName.replaceAll("[^a-zA-Z0-9.-]", "_"),
                     extension);
 
             Path filePath = clientPath.resolve(fileName);
@@ -83,7 +134,6 @@ public final class FileSystemDocumentStorageService implements CreditCardService
         }
     }
 
-    @Override
     public byte[] read(Path filePath) {
         if (filePath == null || !Files.exists(filePath)) {
             LOGGER.warn("Attempted to read non-existent file: {}", filePath);
@@ -97,7 +147,6 @@ public final class FileSystemDocumentStorageService implements CreditCardService
         }
     }
 
-    @Override
     public void delete(Path filePath) {
         if (filePath == null || !Files.exists(filePath)) {
             LOGGER.warn("Attempted to delete non-existent file: {}", filePath);

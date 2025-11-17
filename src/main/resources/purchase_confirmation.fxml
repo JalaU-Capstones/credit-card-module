@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.jala.university.presentation.controller.PurchaseConfirmationController"
+      alignment="CENTER" spacing="15" style="-fx-padding: 20;">
+
+    <Label text="Confirmar Compra" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10" vgap="10" style="-fx-padding: 10;">
+        <Label text="Tarjeta:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <Label fx:id="cardNumberLabel" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Monto:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <Label fx:id="amountLabel" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Comercio:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <Label fx:id="commercialNameLabel" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Concepto:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <Label fx:id="conceptLabel" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Crédito Actual:" GridPane.rowIndex="4" GridPane.columnIndex="0" style="-fx-font-weight: bold;"/>
+        <Label fx:id="currentCreditLabel" GridPane.rowIndex="4" GridPane.columnIndex="1" style="-fx-font-weight: bold;"/>
+
+        <Label text="Nuevo Crédito:" GridPane.rowIndex="5" GridPane.columnIndex="0" style="-fx-font-weight: bold; -fx-text-fill: green;"/>
+        <Label fx:id="newCreditLabel" GridPane.rowIndex="5" GridPane.columnIndex="1" style="-fx-font-weight: bold; -fx-text-fill: green;"/>
+    </GridPane>
+
+    <HBox spacing="10" alignment="CENTER">
+        <Button fx:id="confirmButton" text="Confirmar" onAction="#handleConfirmClick"/>
+        <Button fx:id="cancelButton" text="Cancelar" onAction="#handleCancelClick"/>
+    </HBox>
+
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+</VBox>
