@@ -41,9 +41,9 @@ public class TransactionRecordMapperTest {
         assertNotNull(dto);
         assertEquals("15/07/2025 09:05", dto.getFormattedDate());
         assertEquals("Test Store", dto.getSourceName());
-        assertEquals("COMPRA", dto.getType());
+        assertEquals("Compra", dto.getType());
         assertEquals("$150.75", dto.getAmount());
-        assertEquals("APROBADA", dto.getState());
+        assertEquals("Aprobada", dto.getState());
         assertEquals("$849.25", dto.getResultingBalance());
     }
 }
