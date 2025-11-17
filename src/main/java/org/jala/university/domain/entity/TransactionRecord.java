@@ -2,6 +2,7 @@ package org.jala.university.domain.entity;
 
 import org.jala.university.domain.enums.TransactionState;
 import org.jala.university.domain.enums.TransactionType;
+import org.jala.university.domain.exceptions.InvalidTransactionRecordException;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -226,10 +227,30 @@ public final class TransactionRecord extends BaseEntity {
 
         /**
          * Creates and returns a new {@link TransactionRecord} instance.
-         * Validation for required fields can be added here.
+         * It validates that all essential fields are not null before creating the object.
          * @return A new, immutable TransactionRecord.
+         * @throws InvalidTransactionRecordException if any of the essential fields are null or invalid.
          */
         public TransactionRecord build() {
+            if (recordId == null) {
+                throw new InvalidTransactionRecordException("Record ID cannot be null.");
+            }
+            if (cardNumber == null || cardNumber.trim().isEmpty()) {
+                throw new InvalidTransactionRecordException("Card number cannot be null or empty.");
+            }
+            if (date == null) {
+                throw new InvalidTransactionRecordException("Date cannot be null.");
+            }
+            if (amount == null) {
+                throw new InvalidTransactionRecordException("Amount cannot be null.");
+            }
+            if (type == null) {
+                throw new InvalidTransactionRecordException("Transaction type cannot be null.");
+            }
+            if (state == null) {
+                throw new InvalidTransactionRecordException("Transaction state cannot be null.");
+            }
+
             return new TransactionRecord(this);
         }
     }
