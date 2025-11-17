@@ -42,7 +42,7 @@ public class TransactionHistoryServiceTest {
     private TransactionHistoryServiceImpl service;
 
     @Test
-    void getMonthlyHistory_whenCalled_shouldOrchestrateRepositoryAndMapperCallsCorrectly() {
+    void getMonthlyTransactionHistory_whenCalled_shouldOrchestrateRepositoryAndMapperCallsCorrectly() {
         // Arrange
         String cardNumber = "1234-5678";
         int year = 2025;
