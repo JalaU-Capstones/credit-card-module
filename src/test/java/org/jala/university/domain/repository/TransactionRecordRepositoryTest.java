@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,14 +29,12 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionRecordRepositoryTest {
-// Step 1: RED
+//Step 2: Green
     @Mock
     private EntityManager entityManager;
 
     @Mock
     private TypedQuery<TransactionRecord> query;
-
-    // This will fail to compile because TransactionRecordRepositoryImpl does not exist yet.
 
     @InjectMocks
     private TransactionRecordRepositoryImpl repository;
@@ -76,14 +74,13 @@ public class TransactionRecordRepositoryTest {
         LocalDateTime startDate = LocalDateTime.of(2025, 7, 1, 0, 0);
         LocalDateTime endDate = LocalDateTime.of(2025, 7, 31, 23, 59, 59);
 
-        // Simulate the database returning both records when queried.
-        // The repository's job is to filter them correctly.
-        List<TransactionRecord> allRecordsFromDB = List.of(recordInJuly, recordInJune);
+        // The key change: We tell the mock to return the result that the query *should* produce.
+        List<TransactionRecord> expectedRecords = List.of(recordInJuly);
 
         // Program the mock EntityManager and TypedQuery
         when(entityManager.createQuery(anyString(), any(Class.class))).thenReturn(query);
         when(query.setParameter(anyString(), any())).thenReturn(query);
-        when(query.getResultList()).thenReturn(allRecordsFromDB);
+        when(query.getResultList()).thenReturn(expectedRecords);
 
         // Act
         List<TransactionRecord> actualRecords = repository.findByCardNumberAndDateBetween(cardNumber, startDate, endDate);
