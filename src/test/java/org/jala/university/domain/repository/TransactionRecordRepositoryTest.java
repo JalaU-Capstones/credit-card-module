@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionRecordRepositoryTest {
-//Step 2: Green
+//Step 2: Refactor
     @Mock
     private EntityManager entityManager;
 
