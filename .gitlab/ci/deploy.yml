@@ -1,0 +1,17 @@
+deploy-job:
+  stage: deploy
+  script:
+    - echo "Deploying the artifact to Maven repository..."
+    - cd credit-card-module
+    - >
+      mvn deploy:deploy-file
+      -Durl=https://gitlab.com/api/v4/projects/74944136/packages/maven
+      -DrepositoryId=74944136
+      -Dfile=target/*.jar
+      -DpomFile=pom.xml
+      -Dusername=$CREDIT_CARD_MODULE_USER
+      -Dpassword=$CREDIT_CARD_MODULE_TOKEN
+  dependencies:
+    - build-job
+  tags:
+    - gitlab-org-medium

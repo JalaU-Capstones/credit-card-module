@@ -1,0 +1,33 @@
+# Main CI/CD configuration file for credit-card-module.
+# This file should be specified as the custom CI/CD configuration file
+# in your GitLab project settings under Settings > CI/CD > General pipelines.
+# The path should be: credit-card-module/.gitlab/ci/gitlab-ci.yml
+
+include:
+  - 'build.yml'
+  - 'test.yml'
+  - 'deploy.yml'
+
+variables:
+  # Define Maven local repository path to be cached.
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/credit-card-module/.m2/repository"
+  # Credentials for Maven repository.
+  # For security, these should be configured as protected CI/CD variables in GitLab.
+  CREDIT_CARD_MODULE_USER: "credit-card"
+  CREDIT_CARD_MODULE_TOKEN: "gldt-G2WADgf3Ct2JgZfzC-o3"
+
+stages:
+  - build
+  - test
+  - deploy
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "release"
+
+cache:
+  key:
+    files:
+      - credit-card-module/pom.xml
+  paths:
+    - credit-card-module/.m2/repository

@@ -1,0 +1,10 @@
+test-job:
+  stage: test
+  script:
+    - echo "Running tests..."
+    - cd credit-card-module
+    - mvn test
+  dependencies:
+    - build-job
+  tags:
+    - gitlab-org-medium

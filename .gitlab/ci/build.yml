@@ -1,0 +1,12 @@
+build-job:
+  stage: build
+  script:
+    - echo "Building the project..."
+    - cd credit-card-module
+    - mvn clean install -DskipTests
+  artifacts:
+    paths:
+      - credit-card-module/target/*.jar
+    expire_in: 1 hour
+  tags:
+    - gitlab-org-medium
