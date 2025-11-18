@@ -15,14 +15,14 @@ import org.jala.university.domain.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class GenerarReciboUseCaseTest {
+public class GenerarComprobanteUseCaseTest {
 
     private TransactionRepository repository;
     private ReceiptGeneratorService generator;
     private NotificationService notification;
     private AuditService audit;
 
-    private GenerarReciboUseCase useCase;
+    private GenerarComprobanteUseCase useCase;
 
     @BeforeEach
     void init() {
@@ -31,7 +31,7 @@ public class GenerarReciboUseCaseTest {
         notification = mock(NotificationService.class);
         audit = mock(AuditService.class);
 
-        useCase = new GenerarReciboUseCase(
+        useCase = new GenerarComprobanteUseCase(
                 repository,
                 generator,
                 notification,

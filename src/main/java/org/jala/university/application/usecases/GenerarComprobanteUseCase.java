@@ -11,17 +11,17 @@ import org.jala.university.application.service.ReceiptGeneratorService;
 /**
  * Caso de uso para generar un recibo de transacción.
  */
-public final class GenerarReciboUseCase {
+public final class GenerarComprobanteUseCase {
 
     private final TransactionRepository transactionRepository;
     private final ReceiptGeneratorService generator;
     private final NotificationService notificationService;
     private final AuditService auditService;
 
-    public GenerarReciboUseCase(TransactionRepository transactionRepository,
-                                ReceiptGeneratorService generator,
-                                NotificationService notificationService,
-                                AuditService auditService) {
+    public GenerarComprobanteUseCase(TransactionRepository transactionRepository,
+                                     ReceiptGeneratorService generator,
+                                     NotificationService notificationService,
+                                     AuditService auditService) {
 
         this.transactionRepository = transactionRepository;
         this.generator = generator;

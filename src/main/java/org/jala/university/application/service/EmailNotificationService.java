@@ -77,7 +77,7 @@ public final class EmailNotificationService implements NotificationService {
         }
 
         System.out.println("\n╔══════════════════════════════════════════════════════╗");
-        System.out.println("║                📧 RECIBO DE TRANSACCIÓN              ║");
+        System.out.println("║                📧 COMPROBANTE DE TRANSACCIÓN              ║");
         System.out.println("╠══════════════════════════════════════════════════════╣");
         System.out.println("║ Comercio: " + dto.getComercio());
         System.out.println("║ Monto: " + dto.getMonto());
