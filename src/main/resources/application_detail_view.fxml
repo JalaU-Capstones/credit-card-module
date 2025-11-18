@@ -1,0 +1,61 @@
+<?xml version="10.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.control.Button?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.layout.HBox?>
+<?import java.lang.String?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.jala.university.presentation.controller.ApplicationDetailViewController"
+      spacing="10"
+      alignment="CENTER"
+      styleClass="root">
+    <stylesheets>
+        <String fx:value="/app.css" />
+    </stylesheets>
+
+    <Label text="Detalles de la Solicitud" styleClass="header"/>
+
+    <GridPane hgap="10" vgap="5">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="30"/>
+            <ColumnConstraints percentWidth="70"/>
+        </columnConstraints>
+        <rowConstraints>
+            <RowConstraints/>
+            <RowConstraints/>
+            <RowConstraints/>
+            <RowConstraints/>
+            <RowConstraints/>
+        </rowConstraints>
+
+        <Label text="ID de Solicitud:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <Label fx:id="idLabel" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Fecha de Envío:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <Label fx:id="dateLabel" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Tipo de Tarjeta:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <Label fx:id="cardTypeLabel" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Estado:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <Label fx:id="statusLabel" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Comentarios:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <Label fx:id="commentsLabel" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <HBox alignment="CENTER" spacing="10">
+        <padding>
+            <Insets top="10" right="0" bottom="0" left="0"/>
+        </padding>
+        <Button text="Volver" onAction="#handleVolver" styleClass="button-secondary"/>
+    </HBox>
+
+</VBox>

@@ -1,22 +1,590 @@
 package org.jala.university.application.service;
 
-import org.jala.university.application.dto.SampleEntityDto;
-import org.jala.university.application.mapper.SampleEntityMapper;
-import org.jala.university.domain.entity.SampleEntity;
-import org.jala.university.domain.repository.SampleEntityRepository;
+import jakarta.persistence.EntityManager;
+import org.jala.university.application.dto.AttachedDocumentDto;
+import org.jala.university.application.dto.OperationResult;
+import org.jala.university.application.validation.ValidationError;
+import org.jala.university.application.mapper.AttachedDocumentMapper;
+import org.jala.university.application.validation.DocumentValidationFactory;
+import org.jala.university.application.validation.DocumentValidationStrategy;
+import org.jala.university.domain.entity.*;
+import org.jala.university.domain.enums.DocumentFormat;
+import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.OperationType;
+import org.jala.university.domain.enums.SectionType;
+import org.jala.university.domain.repository.AttachedDocumentRepository;
+import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-public final class CreditCardServiceImpl implements CreditCardService {
-    private final SampleEntityRepository sampleEntityRepository;
-    private final SampleEntityMapper sampleEntityMapper;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
-    public CreditCardServiceImpl(SampleEntityRepository sampleEntityRepository, SampleEntityMapper sampleEntityMapper) {
-        this.sampleEntityRepository = sampleEntityRepository;
-        this.sampleEntityMapper = sampleEntityMapper;
+/**
+ * Service implementation for credit card operations.
+ * <p>Not intended for manual extension — used by Spring proxy generation.</p>
+ */
+@Service
+public class CreditCardServiceImpl implements CreditCardService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CreditCardServiceImpl.class);
+
+    private final EntityManager entityManager;
+    private final AuditService auditService;
+    private final CreditCardService.DocumentStorageService documentStorageService;
+    private final AttachedDocumentRepository attachedDocumentRepository;
+    private final AttachedDocumentMapper attachedDocumentMapper;
+    private final LocalDocumentStorage localDocumentStorage;
+    private final NotificationService notificationService; // Inyectar NotificationService
+
+    private static final double CREDIT_PERCENTAGE = 0.4;
+    private static final int UNIQUE_PART_LENGTH = 6;
+    private static final long NANOS_TO_MILLIS = 1_000_000L;
+    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+    /**
+     * Constructs a new CreditCardServiceImpl.
+     * @param entityManager the entity manager
+     * @param auditService the audit service
+     * @param documentStorageService the document storage service
+     * @param attachedDocumentRepository the attached document repository
+     * @param attachedDocumentMapper the attached document mapper
+     * @param localDocumentStorage the local document storage
+     * @param notificationService the notification service
+     */
+    public CreditCardServiceImpl(
+            EntityManager entityManager,
+            AuditService auditService,
+            CreditCardService.DocumentStorageService documentStorageService,
+            AttachedDocumentRepository attachedDocumentRepository,
+            AttachedDocumentMapper attachedDocumentMapper,
+            LocalDocumentStorage localDocumentStorage,
+            NotificationService notificationService) {
+        this.entityManager = entityManager;
+        this.auditService = auditService;
+        this.documentStorageService = documentStorageService;
+        this.attachedDocumentRepository = attachedDocumentRepository;
+        this.attachedDocumentMapper = attachedDocumentMapper;
+        this.localDocumentStorage = localDocumentStorage;
+        this.notificationService = notificationService;
     }
-    // Here should be added all the functionality to handle the business logic
+
+    /**
+     * Validates the previous steps of a credit card application.
+     * @param application the credit card application
+     * @return an OperationResult indicating success or failure
+     */
     @Override
-    public SampleEntityDto doSomething(SampleEntityDto sampleEntityDto) {
-        SampleEntity saved = sampleEntityRepository.save(sampleEntityMapper.mapFrom(sampleEntityDto));
-        return sampleEntityMapper.mapTo(saved);
+    public OperationResult validatePreviousSteps(CreditCardApplication application) {
+        if (application == null || !application.isStarted()) {
+            return OperationResult.failure("Debe iniciar la solicitud antes de enviarla.");
+        }
+        return OperationResult.success("Validation successful.");
+    }
+
+    /**
+     * Submits a credit card application.
+     * @param application the credit card application
+     * @return an OperationResult indicating success or failure
+     */
+    @Override
+    public OperationResult submitRequest(CreditCardApplication application) {
+        long startTime = System.nanoTime();
+        LOGGER.info("Attempting to submit credit card application for requestId: {}",
+                application.getId());
+
+        List<ValidationError> errors = collectValidationErrors(application);
+        if (!errors.isEmpty()) {
+            String errorMessage = "No se puede enviar la solicitud. "
+                    + "Falta completar las siguientes secciones:\n"
+                    + errors.stream()
+                          .map(ValidationError::getMessage)
+                          .collect(Collectors.joining("\n- ", "- ", ""));
+            long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
+            LOGGER.warn("Submit request validation failed for requestId: {}. Duration: {} ms. Errors: {}",
+                    application.getId(), duration, errorMessage);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    OperationType.APPLICATION_FAILED, application.getId().toString());
+            return OperationResult.failure(errorMessage);
+        }
+
+        application.setSubmittedAt(LocalDateTime.now());
+        application.setRequestNumber(generateRequestNumber(application.getSubmittedAt()));
+        application.setStatus("ENVIADA"); // Cambiado a ENVIADA
+        application.setEnviada(true);
+
+        // Notificar el cambio de estado a ENVIADA
+        notificationService.notifyChange(application);
+
+        String successMessage = String.format(
+                "Solicitud preparada para envío. Su número de solicitud es: %s",
+                application.getRequestNumber()
+        );
+
+        long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
+        LOGGER.info("Submit request (validation only) completed successfully for requestId: {}. Duration: {} ms.",
+                application.getId(), duration);
+
+        return OperationResult.success(successMessage);
+    }
+
+    /**
+     * Saves a credit card application along with its attached documents.
+     * @param application the credit card application to save
+     * @return the saved credit card application
+     */
+    @Override
+    @Transactional
+    public CreditCardApplication saveWithDocuments(CreditCardApplication application) {
+        LOGGER.info("Saving application with {} documents for requestId: {}",
+                 application.getAttachedDocuments() != null ? application.getAttachedDocuments().size() : 0,
+                 application.getId());
+
+        LOGGER.info("Before saving documents - Application ID: {}, User ID: {}",
+                application.getId(), application.getUserId());
+
+        if (application.getAttachedDocuments() != null) {
+            for (AttachedDocument document : application.getAttachedDocuments()) {
+                document.setClienteId(application.getUserId());
+                if (document.getFileContent() != null && document.getUrlStorage() == null) {
+                    document.setDocumentSize((long) document.getFileContent().length);
+                    try {
+                        Path storedPath = documentStorageService.store(
+                                application.getId(),
+                                document.getDocumentType(),
+                                document.getDocumentFormat(),
+                                document.getFileName(),
+                                document.getFileContent(),
+                                document.getUploadedAt()
+                        );
+                        document.setUrlStorage(storedPath.toString());
+                        document.setFileContent(null);
+                    } catch (Exception e) {
+                        LOGGER.error("Failed to store document {} for application {}: {}",
+                                document.getFileName(), application.getId(), e.getMessage(), e);
+                        throw new RuntimeException("Error al guardar el documento: " + document.getFileName(), e);
+                    }
+                }
+            }
+        }
+
+        if (application.getId() == null) {
+            entityManager.persist(application);
+        } else {
+            application = entityManager.merge(application);
+        }
+
+        LOGGER.info("Application saved successfully with ID: {} and {} documents.",
+                 application.getId(), application.getAttachedDocuments().size());
+
+        auditService.registerLog(
+                "USR-1045",
+                application.getSubmittedAt() != null ? application.getSubmittedAt() : LocalDateTime.now(),
+                OperationType.APPLICATION_SUBMITTED,
+                application.getRequestNumber());
+
+        return application;
+    }
+
+    /**
+     * Collects validation errors for a given credit card application.
+     * @param application the credit card application
+     * @return a list of validation errors
+     */
+    @Override
+    public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
+        List<ValidationError> errors = new ArrayList<>();
+
+        if (application.getDocumentType() == null || application.getDocumentType().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Tipo de documento es requerido."));
+        }
+        if (application.getDocumentNumber() == null || application.getDocumentNumber().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Número de documento es requerido."));
+        }
+        if (application.getFullName() == null || application.getFullName().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Nombre completo es requerido."));
+        }
+        if (application.getDateOfBirth() == null) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Fecha de nacimiento es requerida."));
+        }
+        if (application.getPhoneNumber() == null || application.getPhoneNumber().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Número de teléfono es requerido."));
+        }
+        if (application.getAddressStreet() == null || application.getAddressStreet().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Calle de la dirección es requerida."));
+        }
+        if (application.getEmploymentStatus() == null || application.getEmploymentStatus().isBlank()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA, "Situación laboral es requerida."));
+        }
+        if (application.getMonthlyIncome() == null || application.getMonthlyIncome() <= 0) {
+            errors.add(new ValidationError(SectionType.FORM_DATA,
+                    "Ingreso mensual es requerido y debe ser mayor a 0."));
+        }
+        if (application.getAttachedDocuments() == null || application.getAttachedDocuments().isEmpty()) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS, "Debe adjuntar todos los documentos requeridos."));
+        }
+        if (!application.isTermsAccepted()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA,
+                    "Debe aceptar los términos y condiciones."));
+        }
+        if (!application.isDataProcessingConsent()) {
+            errors.add(new ValidationError(SectionType.FORM_DATA,
+                    "Debe aceptar el tratamiento de datos personales."));
+        }
+        if (!application.isDocumentsAttached()) {
+            errors.add(new ValidationError(SectionType.DOCUMENTS, "Debe adjuntar todos los documentos requeridos."));
+        }
+        if (application.getCreditLimit() == null || application.getCreditLimit() <= 0) {
+            errors.add(new ValidationError(SectionType.CREDIT_LIMIT,
+                    "Debe calcular y validar el límite de crédito."));
+        }
+
+        if (!errors.isEmpty()) {
+            LOGGER.warn("Validation errors found for requestId {}: {}",
+                    application.getId(),
+                    errors.stream().map(ValidationError::getMessage)
+                            .collect(Collectors.joining(", ")));
+        }
+        return errors;
+    }
+
+    /**
+     * Updates the status of a credit card application to "EN_REVISION".
+     * @param requestId the ID of the application to update
+     * @return an OperationResult indicating success or failure
+     */
+    @Override
+    @Transactional
+    public OperationResult updateRequestStatusToReview(UUID requestId) {
+        LOGGER.info("Attempting to update request status to review for requestId: {}", requestId);
+        CreditCardApplication application = entityManager.find(CreditCardApplication.class, requestId);
+        if (application == null) {
+            LOGGER.warn("Request not found for status update: {}", requestId);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    OperationType.APPLICATION_FAILED, requestId.toString());
+            return OperationResult.failure("Solicitud no encontrada.");
+        }
+
+        if (application.isEnviada()) {
+            return OperationResult.failure("No se puede actualizar el estado de una solicitud ya enviada.");
+        }
+
+        application.setStatus("EN_REVISION");
+        entityManager.merge(application);
+        LOGGER.info("Request status updated to EN_REVISION for requestId: {}", requestId);
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                OperationType.APPLICATION_SUBMITTED, requestId.toString());
+
+        return OperationResult.success("El estado de la solicitud ha sido actualizado a 'En revisión'.");
+    }
+
+    /**
+     * Updates the details of a credit card application.
+     * @param requestId the ID of the application to update
+     * @param updatedApplication the application with updated details
+     * @return an OperationResult indicating success or failure
+     */
+    @Override
+    @Transactional
+    public OperationResult updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication) {
+        LOGGER.info("Attempting to update application details for requestId: {}", requestId);
+        CreditCardApplication existingApplication = entityManager.find(CreditCardApplication.class, requestId);
+        if (existingApplication == null) {
+            LOGGER.warn("Application not found for details update: {}", requestId);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    OperationType.APPLICATION_FAILED, requestId.toString());
+            return OperationResult.failure("Solicitud no encontrada.");
+        }
+
+        if (existingApplication.isEnviada()) {
+            LOGGER.warn("Rejected attempt to modify a submitted application. Request ID: {}", requestId);
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    OperationType.APPLICATION_FAILED, requestId.toString());
+            String errorMessage = "La solicitud no puede modificarse porque ya fue enviada.";
+            return OperationResult.failure(errorMessage);
+        }
+
+        existingApplication.setDocumentType(updatedApplication.getDocumentType());
+        existingApplication.setDocumentNumber(updatedApplication.getDocumentNumber());
+        existingApplication.setFullName(updatedApplication.getFullName());
+        existingApplication.setDateOfBirth(updatedApplication.getDateOfBirth());
+        existingApplication.setCountryOfBirth(updatedApplication.getCountryOfBirth());
+        existingApplication.setMaritalStatus(updatedApplication.getMaritalStatus());
+        existingApplication.setPhoneNumber(updatedApplication.getPhoneNumber());
+        existingApplication.setReferenceName(updatedApplication.getReferenceName());
+        existingApplication.setReferenceRelationship(updatedApplication.getReferenceRelationship());
+        existingApplication.setReferencePhoneNumber(updatedApplication.getReferencePhoneNumber());
+        existingApplication.setAddressCountry(updatedApplication.getAddressCountry());
+        existingApplication.setAddressCity(updatedApplication.getAddressCity());
+        existingApplication.setAddressZipCode(updatedApplication.getAddressZipCode());
+        existingApplication.setAddressStreet(updatedApplication.getAddressStreet());
+        existingApplication.setAddressNumber(updatedApplication.getAddressNumber());
+        existingApplication.setAddressZone(updatedApplication.getAddressZone());
+        existingApplication.setHousingType(updatedApplication.getHousingType());
+        existingApplication.setEmploymentStatus(updatedApplication.getEmploymentStatus());
+        existingApplication.setCompanyName(updatedApplication.getCompanyName());
+        existingApplication.setPosition(updatedApplication.getPosition());
+        existingApplication.setEmploymentTenureMonths(updatedApplication.getEmploymentTenureMonths());
+        existingApplication.setContractType(updatedApplication.getContractType());
+        existingApplication.setMonthlyIncome(updatedApplication.getMonthlyIncome());
+        existingApplication.setIncomeCurrency(updatedApplication.getIncomeCurrency());
+        existingApplication.setOtherIncome(updatedApplication.getOtherIncome());
+        existingApplication.setTotalIncome(updatedApplication.getTotalIncome());
+        existingApplication.setAccountBalance(updatedApplication.getAccountBalance());
+        existingApplication.setAccountBalanceCurrency(updatedApplication.getAccountBalanceCurrency());
+        existingApplication.setCardTypeRequested(updatedApplication.getCardTypeRequested());
+        existingApplication.setTermsAccepted(updatedApplication.isTermsAccepted());
+        existingApplication.setDataProcessingConsent(updatedApplication.isDataProcessingConsent());
+        existingApplication.setCreditLimit(updatedApplication.getCreditLimit());
+        existingApplication.setStarted(updatedApplication.isStarted());
+        existingApplication.setFormComplete(updatedApplication.isFormComplete());
+
+        entityManager.merge(existingApplication);
+        LOGGER.info("Application details updated for requestId: {}", requestId);
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                OperationType.APPLICATION_SUBMITTED, requestId.toString());
+
+        return OperationResult.success("Solicitud actualizada correctamente.");
+    }
+
+    /**
+     * Generates a unique request number for a credit card application.
+     * @param submissionDate the submission date of the application
+     * @return the generated request number
+     */
+    private String generateRequestNumber(LocalDateTime submissionDate) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+        String datePart = submissionDate.format(formatter);
+        String uniquePart = UUID.randomUUID().toString().substring(0, UNIQUE_PART_LENGTH).toUpperCase();
+        return String.format("SOL-%s-%s", datePart, uniquePart);
+    }
+
+    /**
+     * Calculates the maximum credit limit based on the applicant's salary.
+     * @param salary the applicant's monthly salary
+     * @return the maximum credit limit
+     * @throws IllegalArgumentException if the salary is not positive
+     */
+    public double calculateMaxLimit(double salary) {
+        if (salary <= 0) {
+            LOGGER.warn("Max credit limit calculation failed: Invalid salary ({}).", salary);
+            throw new IllegalArgumentException("El ingreso mensual debe ser mayor o igual a cero.");
+        }
+        return salary * CREDIT_PERCENTAGE;
+    }
+
+    /**
+     * Validates a selected credit limit against the applicant's salary.
+     * @param selectedLimit the credit limit selected by the applicant
+     * @param salary the applicant's monthly salary
+     * @throws IllegalArgumentException if the selected limit is not positive or exceeds the maximum allowed
+     */
+    public void validateCreditLimit(double selectedLimit, double salary) {
+        if (selectedLimit <= 0) {
+          LOGGER.warn("Credit limit validation failed: Selected limit ({}) is not positive.", selectedLimit);
+          throw new IllegalArgumentException("El límite de crédito debe ser mayor a cero.");
+        }
+
+        double maxLimit = calculateMaxLimit(salary);
+
+        if (selectedLimit > maxLimit) {
+          LOGGER.warn("Credit limit validation failed: Selected limit ({}) exceeds max limit ({}).",
+                  selectedLimit, maxLimit);
+          throw new IllegalArgumentException("El monto seleccionado ("
+              + selectedLimit
+              + ") excede el máximo permitido ("
+              + maxLimit
+              + ").");
+        }
+    }
+
+    /**
+     * Saves an attached document.
+     * @param documentDto the attached document DTO
+     * @return the saved attached document DTO
+     */
+    @Override
+    public AttachedDocumentDto save(final AttachedDocumentDto documentDto) {
+        LOGGER.info("Attempting to save document: {}", documentDto.documentId());
+        validateDocumentDto(documentDto);
+        final AttachedDocument documentEntity = attachedDocumentMapper.mapFrom(documentDto);
+        final AttachedDocument saveDocumentEntity = attachedDocumentRepository.save(documentEntity);
+        LOGGER.info("Document saved successfully with ID: {}", saveDocumentEntity.getId());
+        return attachedDocumentMapper.mapTo(saveDocumentEntity);
+    }
+
+    /**
+     * Validates an attached document DTO.
+     * @param documentDto the attached document DTO to validate
+     * @throws IllegalArgumentException if the document DTO is invalid
+     */
+    private void validateDocumentDto(final AttachedDocumentDto documentDto) {
+        if (documentDto.documentSize() > MAX_FILE_SIZE) {
+            LOGGER.warn("Document DTO validation failed: file size exceeded for document {}. "
+                            + "Size: {} bytes, Max: {} bytes",
+                    documentDto.documentId(), documentDto.documentSize(), MAX_FILE_SIZE);
+            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 5 MB");
+        }
+        final DocumentFormat format = documentDto.documentFormat();
+        if (format == null
+                || !(format == DocumentFormat.PDF
+                || format == DocumentFormat.JPG
+                || format == DocumentFormat.PNG)) {
+            LOGGER.warn("Document DTO validation failed: invalid format for document {}. Format: {}",
+                    documentDto.documentId(), format);
+            throw new IllegalArgumentException("Formato de documento no permitido. "
+                    + "Solo se acepta PDF, JPG o PNG");
+        }
+    }
+
+    /**
+     * Validates a document file.
+     * @param file the file to validate
+     * @param type the document type
+     * @throws IllegalArgumentException if the file or type is invalid
+     */
+    private void validateDocument(final File file, final DocumentType type) {
+        if (file == null || !file.exists()) {
+            LOGGER.warn("Document file validation failed: file does not exist or is null. File: {}",
+                    (file != null ? file.getName() : "null"));
+            throw new IllegalArgumentException("El archivo no existe o es nulo");
+        }
+        if (file.length() > MAX_FILE_SIZE) {
+            LOGGER.warn("Document file validation failed: file size exceeded. File: {}, "
+                            + "Size: {} bytes, Max: {} bytes",
+                    file.getName(), file.length(), MAX_FILE_SIZE);
+            throw new IllegalArgumentException("El archivo excede el tamaño permitido de 5 MB");
+        }
+        final String nameDocument = file.getName().toLowerCase();
+        if (!(nameDocument.endsWith(".pdf") || nameDocument.endsWith(".jpg")
+                || nameDocument.endsWith(".png"))) {
+            LOGGER.warn("Document file validation failed: invalid format. File: {}", file.getName());
+            throw new IllegalArgumentException("Formato de archivo no permitido. "
+                    + "Solo se acepta PDF, JPG o PNG");
+        }
+        if (type == null) {
+            LOGGER.warn("Document file validation failed: document type not specified for file: {}",
+                    file.getName());
+            throw new IllegalArgumentException("Debe especificarse el tipo de documento a adjuntar");
+        }
+    }
+
+    /**
+     * Finds attached documents by application ID.
+     * @param solicitudId the application ID
+     * @return a list of attached document DTOs
+     */
+    @Override
+    public List<AttachedDocumentDto> findBySolicitudId(final UUID solicitudId) {
+        return attachedDocumentRepository
+                .findBySolicitudId(solicitudId)
+                .stream()
+                .map(attachedDocumentMapper::mapTo)
+                .toList();
+    }
+
+    /**
+     * Finds an attached document by its ID.
+     * @param documentId the document ID
+     * @return the attached document DTO
+     * @throws NoSuchElementException if the document is not found
+     */
+    @Override
+    public AttachedDocumentDto findByDocumentId(final UUID documentId) {
+        final AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId);
+        if (attachedDocument == null) {
+            LOGGER.warn("Document not found for ID: {}", documentId);
+            throw new NoSuchElementException("Document not found");
+        }
+        return attachedDocumentMapper.mapTo(attachedDocument);
+    }
+
+    /**
+     * Uploads a document for a client.
+     * @param clienteId the client ID
+     * @param type the document type
+     * @param file the document file
+     * @return the uploaded attached document DTO
+     * @throws RuntimeException if there is an error reading or storing the file
+     */
+    @Override
+    public AttachedDocumentDto uploadDocument(final UUID clienteId, final DocumentType type, final File file) {
+        LOGGER.info("Uploading document for client: {}, type: {}, file: {}",
+                clienteId, type, file.getName());
+        validateDocument(file, type);
+
+        final DocumentFormat format = findFormatFromFileName(file.getName());
+        final LocalDateTime uploadedAt = LocalDateTime.now();
+
+        try {
+            final byte[] fileBytes = Files.readAllBytes(file.toPath());
+            final Path filePath = localDocumentStorage
+                    .store(clienteId, type, format, file.getName(), fileBytes, uploadedAt);
+
+            final AttachedDocument documentEntity = new AttachedDocument();
+            documentEntity.setClienteId(clienteId);
+            documentEntity.setDocumentType(type);
+            documentEntity.setDocumentFormat(format);
+            documentEntity.setFileName(file.getName());
+            documentEntity.setUrlStorage(filePath.toString());
+            documentEntity.setDocumentSize(file.length());
+            documentEntity.setUploadedAt(uploadedAt);
+
+            final AttachedDocument saved = attachedDocumentRepository.save(documentEntity);
+            LOGGER.info("Document uploaded and saved successfully with ID: {}", saved.getId());
+            return attachedDocumentMapper.mapTo(saved);
+        } catch (final IOException e) {
+            LOGGER.error("Error uploading document for client {} and file {}: {}",
+                    clienteId, file.getName(), e.getMessage(), e);
+            throw new RuntimeException("Error al leer o almacenar el archivo: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Validates the documents attached to a credit card application.
+     * @param application the credit card application
+     * @return a list of error messages if validation fails, an empty list otherwise
+     */
+    @Override
+    public List<String> validateApplicationDocuments(final CreditCardApplication application) {
+        LOGGER.info("Validating application documents for application ID: {}", application.getId());
+        final DocumentValidationStrategy strategy = DocumentValidationFactory.getStrategy(application);
+        final List<String> errors = strategy.validate(application);
+
+        if (!errors.isEmpty()) {
+            LOGGER.warn("Document validation failed for application ID {}. Errors: {}",
+                    application.getId(), String.join("; ", errors));
+        } else {
+            LOGGER.info("Document validation successful for application ID: {}", application.getId());
+        }
+        return errors;
+    }
+
+    /**
+     * Finds the document format from a given file name.
+     * @param fileName the name of the file
+     * @return the DocumentFormat, or UNKNOWN if the format cannot be determined
+     */
+    private DocumentFormat findFormatFromFileName(String fileName) {
+        if (fileName == null || !fileName.contains(".")) {
+            return DocumentFormat.UNKNOWN;
+        }
+        String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toUpperCase();
+        try {
+            return DocumentFormat.valueOf(extension);
+        } catch (IllegalArgumentException e) {
+            return DocumentFormat.UNKNOWN;
+        }
     }
 }
