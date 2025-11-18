@@ -1,10 +1,13 @@
 test:
+  extends: .default
   stage: test
+  needs: ["lint"]
   script:
     - mvn test
   artifacts:
     paths:
-      - target/site/jacoco/
+      - target/surefire-reports/
+      - target/jacoco.exec
     reports:
       junit:
         - "target/surefire-reports/TEST-*.xml"

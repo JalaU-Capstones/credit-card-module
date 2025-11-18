@@ -38,7 +38,6 @@
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
       </repositories>
-      <!-- Se elimina pluginRepositories si no hay plugins Maven personalizados en GitLab Packages -->
     </profile>
   </profiles>
 

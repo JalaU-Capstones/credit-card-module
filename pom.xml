@@ -136,12 +136,11 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
-                    <!-- NOTA: Revisa estos compilerArgs si hay problemas de compilación.
-                         Algunos de estos módulos pueden no ser necesarios o estar mal especificados
-                         para un proyecto JavaFX puro sin un module-info.java explícito. -->
+                    <!-- Se han simplificado los compilerArgs para incluir solo los módulos JavaFX.
+                         Los módulos de Jakarta y Spring se gestionan a nivel de classpath. -->
                     <compilerArgs>
                         <arg>--add-modules</arg>
-                        <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction,jakarta.cdi,spring.data.jpa</arg>
+                        <arg>javafx.controls,javafx.fxml</arg>
                     </compilerArgs>
                 </configuration>
             </plugin>

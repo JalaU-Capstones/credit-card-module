@@ -21,8 +21,4 @@ include:
   - local: .gitlab/ci/coverage.yml
   - local: .gitlab/ci/build.yml
   - local: .gitlab/ci/package.yml
-
-
-.default:
-  tags:
-    - gitlab-org-medium
+  - local: .gitlab/ci/deploy.yml

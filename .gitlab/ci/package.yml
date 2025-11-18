@@ -1,12 +1,8 @@
 package:
+  extends: .default # Hereda configuraciones comunes si existen
   stage: package
-  image: maven:3.9.6-eclipse-temurin-17
+  needs: ["build"] # Depende del job 'build'
   script:
-    - echo "Configurando los ajustes de Maven..."
-    - mkdir -p ~/.m2
-    - cp .maven/settings.xml ~/.m2/settings.xml
-    - echo "Construyendo el proyecto y saltando los tests..."
-    - mvn -B -DskipTests package
     - echo "Desplegando el paquete en el Registro Maven de GitLab..."
     - mvn -B deploy -s ~/.m2/settings.xml
   artifacts:
