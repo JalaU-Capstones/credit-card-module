@@ -27,6 +27,7 @@
         <javafx.version>22</javafx.version>
         <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
         <mysql.connector.version>8.3.0</mysql.connector.version>
+        <jacoco.version>0.8.11</jacoco.version>
     </properties>
 
     <dependencies>
@@ -108,8 +109,6 @@
         <repository>
             <id>74944121</id>
             <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
-            <releases><enabled>true</enabled></releases>
-            <snapshots><enabled>true</enabled></snapshots>
         </repository>
     </repositories>
 
@@ -147,17 +146,36 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
-                <version>3.6.0</version>
+                <version>3.3.1</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>10.12.7</version>
+                    </dependency>
+                </dependencies>
                 <configuration>
                     <configLocation>checkstyle.xml</configLocation>
                     <consoleOutput>true</consoleOutput>
                     <failsOnError>true</failsOnError>
+                    <failOnViolation>true</failOnViolation>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
                 <executions>
                     <execution>
-                        <phase>validate</phase>
                         <goals>
-                            <goal>check</goal>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>report</goal>
                         </goals>
                     </execution>
                 </executions>
@@ -168,36 +186,6 @@
                 <version>${javafx.maven.plugin.version}</version>
                 <configuration>
                     <mainClass>org.jala.university.presentation.MainView</mainClass>
-                    <options>
-                        <option>--add-opens=java.base/java.lang=spring.core</option>
-                        <option>--add-opens=java.base/java.lang.reflect=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/java.io=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/java.net=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/java.util=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/java.util.concurrent=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/java.util.concurrent.locks=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/jdk.internal.reflect=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/sun.security.action=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/sun.net.www.protocol.http=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/sun.net.www.protocol.https=ALL-UNNAMED</option>
-                        <option>--add-opens=java.base/sun.net.www.protocol.jar=ALL-UNNAMED</option>
-                        <option>--add-opens=java.xml/com.sun.org.apache.xerces.internal.jaxp=ALL-UNNAMED</option>
-                        <option>--add-opens=java.xml/com.sun.xml.internal.stream.XMLInputFactory=ALL-UNNAMED</option>
-                        <option>--add-opens=java.xml/com.sun.xml.internal.stream.XMLOutputFactory=ALL-UNNAMED</option>
-                        <option>--add-opens=java.xml/com.sun.xml.internal.stream.events=ALL-UNNAMED</option>
-                        <option>--add-opens=jdk.unsupported/sun.misc=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.graphics/com.sun.javafx.application=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.graphics/com.sun.javafx.stage=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.graphics/com.sun.javafx.scene=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.base/com.sun.javafx.collections=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.base/com.sun.javafx.event=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.base/com.sun.javafx.binding=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.base/com.sun.javafx.css=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.base/com.sun.javafx.property=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.base/com.sun.javafx.util=ALL-UNNAMED</option>
-                        <option>--add-opens=javafx.fxml/javafx.fxml=ALL-UNNAMED</option>
-                    </options>
                 </configuration>
             </plugin>
         </plugins>

@@ -1,12 +1,7 @@
-# .gitlab/ci/build.yml
-
-build-job:
+build:
   stage: build
   script:
-    - echo "Compilando el proyecto y descargando dependencias..."
-    - mvn clean install -U -DskipTests -f pom.xml
+    - mvn package
   artifacts:
-    # Guarda los archivos compilados para usarlos en stages posteriores.
     paths:
-      - target/
-    expire_in: 1 hour
+      - target/*.jar

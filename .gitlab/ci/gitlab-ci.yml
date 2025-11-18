@@ -1,29 +1,24 @@
-# .gitlab/ci/gitlab-ci.yml
-# Archivo principal de configuración de CI/CD.
-# GitLab está configurado para usar este archivo (Settings > CI/CD > General pipelines).
+image: maven:3.9.6-eclipse-temurin-17
 
 stages:
-  - build
+  - lint
   - test
-  - package
+  - coverage
+  - build
 
-default:
-  image: maven:3.9.6-eclipse-temurin-17
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+before_script:
+  - mkdir -p ~/.m2
+  - cp .maven/settings.xml ~/.m2/settings.xml
+
+include:
+  - local: .gitlab/ci/lint.yml
+  - local: .gitlab/ci/test.yml
+  - local: .gitlab/ci/coverage.yml
+  - local: .gitlab/ci/build.yml
+
+.default:
   tags:
     - gitlab-org-medium
-  cache:
-    key:
-      files:
-        - pom.xml
-    paths:
-      - .m2/repository
-  before_script:
-    - echo "Copiando settings.xml para la autenticación de Maven..."
-    - mkdir -p ~/.m2
-    - cp .maven/settings.xml ~/.m2/settings.xml
-
-# Las rutas 'local' son relativas a la raíz del proyecto, por lo que no cambian.
-include:
-  - local: '/.gitlab/ci/build.yml'
-  - local: '/.gitlab/ci/test.yml'
-  - local: '/.gitlab/ci/package.yml'

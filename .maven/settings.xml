@@ -1,20 +1,17 @@
-<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+<settings xmlns="http://maven.apache.org/POM/4.0.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
-                              https://maven.apache.org/xsd/settings-1.0.0.xsd">
-    <servers>
-        <!-- SERVIDOR PARA DESCARGAR DEPENDENCIAS DE COMMONS-MODULE -->
-        <server>
-            <id>74944121</id>
-            <username>${COMMONS_MODULE_USER}</username>
-            <password>${COMMONS_MODULE_TOKEN}</password>
-        </server>
-
-        <!-- SERVIDOR PARA PUBLICAR ARTEFACTOS DE CREDIT-CARD-MODULE -->
-        <server>
-            <id>74944136</id>
-            <username>${CREDIT_CARD_MODULE_USER}</username>
-            <password>${CREDIT_CARD_MODULE_TOKEN}</password>
-        </server>
-    </servers>
+          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+          http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <servers>
+    <server>
+      <id>74944121</id>
+      <username>${env.COMMONS_MODULE_USER}</username>
+      <password>${env.COMMONS_MODULE_TOKEN}</password>
+    </server>
+    <server>
+      <id>74944136</id>
+      <username>${env.CREDIT_CARD_MODULE_USER}</username>
+      <password>${env.CREDIT_CARD_MODULE_TOKEN}</password>
+    </server>
+  </servers>
 </settings>

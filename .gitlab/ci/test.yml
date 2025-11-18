@@ -1,9 +1,10 @@
-# .gitlab/ci/test.yml
-
-test-job:
+test:
   stage: test
   script:
-    - echo "Ejecutando pruebas unitarias..."
-    - mvn test -f pom.xml
-  needs:
-    - build-job
+    - mvn test
+  artifacts:
+    paths:
+      - target/site/jacoco/
+    reports:
+      junit:
+        - "target/surefire-reports/TEST-*.xml"
