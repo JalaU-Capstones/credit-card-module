@@ -1,10 +1,10 @@
 package:
-  extends: .default # Hereda configuraciones comunes si existen
+  extends: .default
   stage: package
-  needs: ["build"] # Depende del job 'build'
+  needs: ["build"]
   script:
     - echo "Desplegando el paquete en el Registro Maven de GitLab..."
-    - mvn -B deploy -s ~/.m2/settings.xml
+    - mvn -B deploy -s $CI_PROJECT_DIR/.m2/settings.xml # Corregido: usar la ruta consistente
   artifacts:
     paths:
       - target/*.jar

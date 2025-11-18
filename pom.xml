@@ -7,7 +7,7 @@
 
     <groupId>org.jala.university</groupId>
     <artifactId>credit-card-module</artifactId>
-    <version>1.0.0</version> <!-- Versión de release para este módulo -->
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <name>Credit Card Module</name>
@@ -20,7 +20,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <commons.module.version>1.0-SNAPSHOT</commons.module.version> <!-- Ajustado a 1.0-SNAPSHOT según el POM de referencia -->
+        <commons.module.version>1.0-SNAPSHOT</commons.module.version>
         <spring.boot.version>3.2.4</spring.boot.version>
         <jakarta.persistence.version>3.1.0</jakarta.persistence.version>
         <lombok.version>1.18.28</lombok.version>
@@ -28,19 +28,50 @@
         <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
         <mysql.connector.version>8.3.0</mysql.connector.version>
         <jacoco.version>0.8.11</jacoco.version>
-        <junit.jupiter.version>5.10.2</junit.jupiter.version> <!-- Versión estable -->
+        <junit.jupiter.version>5.10.2</junit.jupiter.version>
     </properties>
 
     <dependencies>
-        <!-- Dependencia local (resuelto vía GitLab Package Registry) -->
+        <!-- Project Dependencies (resolved via GitLab Package Registry) -->
         <!-- ADVERTENCIA: Este módulo (1.0.0) depende de un SNAPSHOT (1.0-SNAPSHOT).
-             Para un release final, se recomienda que commons-module también sea una versión estable. -->
+             Para un release final, se recomienda encarecidamente que 'commons-module' también sea una versión estable. -->
         <dependency>
             <groupId>org.jala.university</groupId>
             <artifactId>commons-module</artifactId>
             <version>${commons.module.version}</version>
         </dependency>
-        <!-- Librerías de terceros -->
+
+        <!-- Third-party Libraries -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>1.4.14</version>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.enterprise</groupId>
+            <artifactId>jakarta.enterprise.cdi-api</artifactId>
+            <version>4.1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+            <version>${jakarta.persistence.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.connector.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>2.0.9</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -52,37 +83,8 @@
                 </exclusion>
             </exclusions>
         </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>2.0.9</version>
-        </dependency>
-        <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>1.4.14</version>
-        </dependency>
-        <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <version>${mysql.connector.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.persistence</groupId>
-            <artifactId>jakarta.persistence-api</artifactId>
-            <version>${jakarta.persistence.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.enterprise</groupId>
-            <artifactId>jakarta.enterprise.cdi-api</artifactId>
-            <version>4.1.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>${lombok.version}</version>
-        </dependency>
-        <!-- JavaFX Controls -->
+
+        <!-- JavaFX Libraries -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
@@ -93,7 +95,8 @@
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
-        <!-- Dependencias de Unit Test -->
+
+        <!-- Test Dependencies -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -108,8 +111,7 @@
         </dependency>
     </dependencies>
 
-    <!-- Los bloques <repositories> y <pluginRepositories> se gestionan en settings.xml
-         para una configuración centralizada y limpia. -->
+    <!-- Repositories and pluginRepositories are managed in settings.xml for centralized and clean configuration. -->
 
     <distributionManagement>
         <repository>
@@ -136,8 +138,6 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
-                    <!-- Se han simplificado los compilerArgs para incluir solo los módulos JavaFX.
-                         Los módulos de Jakarta y Spring se gestionan a nivel de classpath. -->
                     <compilerArgs>
                         <arg>--add-modules</arg>
                         <arg>javafx.controls,javafx.fxml</arg>
