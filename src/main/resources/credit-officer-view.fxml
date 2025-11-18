@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.jala.university.presentation.controller.CreditOfficerViewController"
+      alignment="CENTER"
+      spacing="20"
+      style="-fx-background-color: #f5f6fa; -fx-padding: 30;">
+
+    <Label text="Panel del Oficial de Crédito"
+           style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+
+    <TableView fx:id="applicationsTable" prefHeight="300" prefWidth="600" onMouseClicked="#handleTableClick">
+        <columns>
+            <TableColumn fx:id="requestNumberColumn" text="Número de Solicitud" prefWidth="200" />
+            <TableColumn fx:id="fullNameColumn" text="Nombre Completo" prefWidth="250" />
+            <TableColumn fx:id="cardKindColumn" text="Tipo de Tarjeta" prefWidth="150" />
+            <TableColumn fx:id="dateColumn" text="Fecha y Hora de Solicitud" prefWidth="200" />
+            <TableColumn fx:id="statusColumn" text="Estado" prefWidth="150" />
+        </columns>
+    </TableView>
+
+    <HBox alignment="CENTER" spacing="10">
+        <Button text="Volver al Menú Principal" onAction="#handleVolverAlMenuPrincipal"
+                styleClass="button-secondary" />
+    </HBox>
+
+</VBox>

@@ -1,21 +1,40 @@
 package org.jala.university.presentation;
 
 import javafx.application.Application;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
-import org.jala.university.commons.presentation.ViewSwitcher;
+import org.jala.university.CreditCardModuleApplication;
+import org.jala.university.presentation.util.SpringFXMLLoader;
+import org.springframework.boot.SpringApplication;
+import org.springframework.context.ConfigurableApplicationContext;
+
 public final class MainView extends Application {
 
     private static final String APPLICATION_TITLE = "Credit Card Module Application";
+    private ConfigurableApplicationContext context;
 
     @Override
-    public void start(Stage primaryStage) {
-        Scene scene = new Scene(new Pane());
-        ViewSwitcher.setup(primaryStage, scene);
-        ViewSwitcher.switchTo(CreditCardView.MAIN.getView());
-        primaryStage.setScene(scene);
+    public void init() {
+        context = SpringApplication.run(CreditCardModuleApplication.class);
+    }
+
+    @Override
+    public void start(Stage primaryStage) throws Exception {
+        SpringFXMLLoader fxmlLoader = context.getBean(SpringFXMLLoader.class);
+        SpringFXMLLoader.LoadResult loadResult = fxmlLoader.load("/main-view.fxml");
+        Parent root = loadResult.getRoot();
+        primaryStage.setScene(new Scene(root));
         primaryStage.setTitle(APPLICATION_TITLE);
         primaryStage.show();
+    }
+
+    @Override
+    public void stop() {
+        context.close();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
     }
 }
