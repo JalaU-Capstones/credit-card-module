@@ -104,13 +104,26 @@
         </dependency>
     </dependencies>
 
-    <!-- Should be included when add dependency to other gitlab project
-      <repositories>
+    <repositories>
         <repository>
-          <id>base-module-repo</id>
-          <url>https://gitlab.com/api/v4/projects/{project_code}/packages/maven</url>
+            <id>74944136</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
         </repository>
-      </repositories> -->
+    </repositories>
+
+    <distributionManagement>
+        <repository>
+            <id>74944136</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+        </repository>
+        <snapshotRepository>
+            <id>74944136</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+        </snapshotRepository>
+    </distributionManagement>
+
     <build>
         <plugins>
             <plugin>
