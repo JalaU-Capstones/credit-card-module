@@ -3,7 +3,7 @@ build:
   stage: build
   needs: ["coverage"]
   script:
-    - mvn compile package -DskipTests
+    - mvn compile
   artifacts:
     paths:
       - target/*.jar
