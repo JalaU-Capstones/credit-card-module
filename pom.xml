@@ -6,11 +6,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.jala.university</groupId>
-    <artifactId>sistema-tarjetas-credito</artifactId>
-    <version>1.0.0</version>
+    <artifactId>credit-card-module</artifactId>
+    <version>1.0.0</version> <!-- Versión de release para este módulo -->
     <packaging>jar</packaging>
 
-    <name>Sistema de Tarjetas de Crédito - HU7</name>
+    <name>Credit Card Module</name>
     <description>
         Sistema de evaluación de solicitudes de tarjetas de crédito
         implementado con JavaFX y Arquitectura Onion (Clean Architecture)
@@ -20,7 +20,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <commons.module.version>1.0-SNAPSHOT</commons.module.version>
+        <commons.module.version>1.0-SNAPSHOT</commons.module.version> <!-- Ajustado a 1.0-SNAPSHOT según el POM de referencia -->
         <spring.boot.version>3.2.4</spring.boot.version>
         <jakarta.persistence.version>3.1.0</jakarta.persistence.version>
         <lombok.version>1.18.28</lombok.version>
@@ -28,16 +28,19 @@
         <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
         <mysql.connector.version>8.3.0</mysql.connector.version>
         <jacoco.version>0.8.11</jacoco.version>
+        <junit.jupiter.version>5.10.2</junit.jupiter.version> <!-- Versión estable -->
     </properties>
 
     <dependencies>
-        <!-- Local Dependency   -->
+        <!-- Dependencia local (resuelto vía GitLab Package Registry) -->
+        <!-- ADVERTENCIA: Este módulo (1.0.0) depende de un SNAPSHOT (1.0-SNAPSHOT).
+             Para un release final, se recomienda que commons-module también sea una versión estable. -->
         <dependency>
             <groupId>org.jala.university</groupId>
             <artifactId>commons-module</artifactId>
             <version>${commons.module.version}</version>
         </dependency>
-        <!--    Third-party libs-->
+        <!-- Librerías de terceros -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -90,11 +93,11 @@
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
-        <!-- Unit Test Dependecies -->
+        <!-- Dependencias de Unit Test -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>5.10.0-M1</version>
+            <version>${junit.jupiter.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -105,25 +108,8 @@
         </dependency>
     </dependencies>
 
-    <repositories>
-        <repository>
-            <id>74944121</id>
-            <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
-        </repository>
-    </repositories>
-
-    <pluginRepositories>
-        <pluginRepository>
-            <id>central</id>
-            <url>https://repo.maven.apache.org/maven2</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </pluginRepository>
-    </pluginRepositories>
+    <!-- Los bloques <repositories> y <pluginRepositories> se gestionan en settings.xml
+         para una configuración centralizada y limpia. -->
 
     <distributionManagement>
         <repository>
@@ -150,6 +136,9 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
+                    <!-- NOTA: Revisa estos compilerArgs si hay problemas de compilación.
+                         Algunos de estos módulos pueden no ser necesarios o estar mal especificados
+                         para un proyecto JavaFX puro sin un module-info.java explícito. -->
                     <compilerArgs>
                         <arg>--add-modules</arg>
                         <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction,jakarta.cdi,spring.data.jpa</arg>

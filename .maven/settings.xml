@@ -30,6 +30,7 @@
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
         <!-- Repositorio para el credit-card-module (para resolver dependencias internas si las hubiera) -->
+        <!-- Aunque este proyecto se publica aquí, también puede consumir sus propias versiones si fuera necesario -->
         <repository>
           <id>74944136</id>
           <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
@@ -37,15 +38,7 @@
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
       </repositories>
-      <pluginRepositories>
-        <!-- Si tienes plugins Maven publicados en GitLab Packages -->
-        <pluginRepository>
-          <id>74944121</id>
-          <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
-          <releases><enabled>true</enabled></releases>
-          <snapshots><enabled>true</enabled></snapshots>
-        </pluginRepository>
-      </pluginRepositories>
+      <!-- Se elimina pluginRepositories si no hay plugins Maven personalizados en GitLab Packages -->
     </profile>
   </profiles>
 
