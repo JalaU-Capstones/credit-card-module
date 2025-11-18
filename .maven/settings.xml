@@ -5,14 +5,14 @@
   <servers>
     <!-- Servidor para publicar el credit-card-module -->
     <server>
-      <id>gitlab-credit-card-publisher</id>
+      <id>74944136</id>
       <username>${env.CREDIT_CARD_MODULE_USER}</username>
       <password>${env.CREDIT_CARD_MODULE_TOKEN}</password>
     </server>
 
     <!-- Servidor para consumir el commons-module -->
     <server>
-      <id>gitlab-commons-consumer</id>
+      <id>74944121</id>
       <username>${env.COMMONS_MODULE_USER}</username>
       <password>${env.COMMONS_MODULE_TOKEN}</password>
     </server>
@@ -24,14 +24,14 @@
       <repositories>
         <!-- Repositorio para el commons-module (dependencia) -->
         <repository>
-          <id>gitlab-commons-consumer</id>
+          <id>74944121</id>
           <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
         <!-- Repositorio para el credit-card-module (para resolver dependencias internas si las hubiera) -->
         <repository>
-          <id>gitlab-credit-card-publisher</id>
+          <id>74944136</id>
           <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
@@ -40,7 +40,7 @@
       <pluginRepositories>
         <!-- Si tienes plugins Maven publicados en GitLab Packages -->
         <pluginRepository>
-          <id>gitlab-commons-consumer</id>
+          <id>74944121</id>
           <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
