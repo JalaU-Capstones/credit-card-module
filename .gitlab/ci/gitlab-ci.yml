@@ -1,29 +1,48 @@
-# This file should be specified as the custom CI/CD configuration file
-# in your GitLab project settings under Settings > CI/CD > General pipelines.
-# The path should be: credit-card-module/.gitlab/ci/gitlab-ci.yml
+image: maven:3.9.6-eclipse-temurin-17
 
 stages:
-  - release
+  - build
+  - test
+  - package
 
 variables:
-  # Define Maven local repository path to be cached.
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
 
 cache:
-  key:
-    files:
-      - credit-card-module/pom.xml
   paths:
     - .m2/repository
+    - target
 
-release-credit-card-module:
-  stage: release
-  image: maven:3.9.6-eclipse-temurin-17
+build-job:
+  stage: build
   tags:
     - gitlab-org-medium
   script:
-    - echo "Building the credit-card-module..."
-    # The working directory is the project root, so we specify the path to the module's pom.xml
+    - echo "Creating .m2 directory..."
+    - mkdir -p ~/.m2
+    - echo "Copying settings.xml..."
+    - cp .maven/settings.xml ~/.m2/settings.xml
+    - echo "Compiling the project..."
     - mvn clean install -U -DskipTests -f pom.xml
-  rules:
-    - if: $CI_COMMIT_BRANCH == "release"
+  artifacts:
+    paths:
+      - target/
+
+test-job:
+  stage: test
+  tags:
+    - gitlab-org-medium
+  script:
+    - echo "Testing the project..."
+    - mvn test -f pom.xml
+
+package-job:
+  stage: package
+  tags:
+    - gitlab-org-medium
+  script:
+    - echo "Packaging the project..."
+    - mvn package -DskipTests -f pom.xml
+  artifacts:
+    paths:
+      - target/*.jar
