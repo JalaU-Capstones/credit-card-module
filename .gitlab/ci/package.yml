@@ -1,0 +1,13 @@
+# .gitlab/ci/package.yml
+
+package-job:
+  stage: package
+  script:
+    - echo "Empaquetando la aplicación..."
+    - mvn package -DskipTests -f pom.xml
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 day
+  needs:
+    - build-job

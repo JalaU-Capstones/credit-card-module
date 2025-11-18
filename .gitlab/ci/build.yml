@@ -1,11 +1,12 @@
+# .gitlab/ci/build.yml
+
 build-job:
   stage: build
   script:
-    - echo "Building the credit-card-module..."
+    - echo "Compilando el proyecto y descargando dependencias..."
     - mvn clean install -U -DskipTests -f pom.xml
   artifacts:
+    # Guarda los archivos compilados para usarlos en stages posteriores.
     paths:
-      - target/*.jar
+      - target/
     expire_in: 1 hour
-  tags:
-    - gitlab-org-medium

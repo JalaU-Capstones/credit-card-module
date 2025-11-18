@@ -1,9 +1,9 @@
+# .gitlab/ci/test.yml
+
 test-job:
   stage: test
   script:
-    - echo "Running tests for credit-card-module..."
+    - echo "Ejecutando pruebas unitarias..."
     - mvn test -f pom.xml
-  dependencies:
+  needs:
     - build-job
-  tags:
-    - gitlab-org-medium
