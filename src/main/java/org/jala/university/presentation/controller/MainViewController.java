@@ -87,4 +87,21 @@ public final class MainViewController extends BaseController {
     private void onSeeCard(ActionEvent event) throws IOException {
         sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Detalles de la Tarjeta", currentUser.getUserId());
     }
+
+    @FXML
+    private void onSeeReceipt(ActionEvent event) throws IOException {
+        sceneSwitcher.openModalAndRunCallback(
+                event,
+                "/receipt-view.fxml",
+                "Comprobante Digital",
+                (controller) -> {
+                    if (controller instanceof ReceiptViewController) {
+                        ((ReceiptViewController) controller).loadNullReceipt();
+                    } else {
+                        System.err.println("Controller no es ReceiptViewController: " + controller.getClass());
+                    }
+                },
+                null
+        );
+    }
 }

@@ -41,7 +41,11 @@ public enum CreditCardView {
     /**
      * Represents the Official Credit view.
      */
-    OFFICIALCREDIT("/credit-officer-view.fxml");
+    OFFICIALCREDIT("/credit-officer-view.fxml"),
+    /**
+     * Represents the receipts views.
+     */
+    RECEIPT_VIEW("/receipt-view.fxml");
 
     /**
      * The {@link View} object associated with this enum constant,

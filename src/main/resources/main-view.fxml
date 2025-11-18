@@ -22,6 +22,9 @@
     </children>
     <children>
         <Button onAction="#onShowInbox" text="Notificacion app" styleClass="button-primary" />
+        <Button onAction="#onSeeReceipt"
+                text="Ver Comprobante"
+                styleClass="button-primary" />
         <Label fx:id="messageLabel" text="" />
     </children>
 </VBox>
