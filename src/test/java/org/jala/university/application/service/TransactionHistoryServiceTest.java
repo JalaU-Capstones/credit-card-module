@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
@@ -29,15 +30,13 @@ import static org.mockito.Mockito.*;
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionHistoryServiceTest {
-//Step 1: RED
+//Step 2: GREEN
     @Mock
     private TransactionRecordRepository repository;
 
     @Mock
     private TransactionRecordMapper mapper;
 
-    // This will fail to compile because TransactionHistoryServiceImpl does not exist yet.
-    // This is our "Red" state.
     @InjectMocks
     private TransactionHistoryServiceImpl service;
 
@@ -52,7 +51,7 @@ public class TransactionHistoryServiceTest {
         TransactionRecord mockEntity = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber(cardNumber)
-                .withDate(LocalDateTime.of(year, month, 15, 10, 30)) // Corrected: Consistent date
+                .withDate(LocalDateTime.of(year, month, 15, 10, 30))
                 .withAmount(100.0)
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
@@ -79,7 +78,8 @@ public class TransactionHistoryServiceTest {
 
         // Assert - Step 2: Verify the interactions (the "how")
         LocalDateTime expectedStartDate = YearMonth.of(year, month).atDay(1).atStartOfDay();
-        LocalDateTime expectedEndDate = YearMonth.of(year, month).atEndOfMonth().withNano(0);
+        // Corrected the calculation to match the implementation
+        LocalDateTime expectedEndDate = YearMonth.of(year, month).atEndOfMonth().atTime(LocalTime.MAX);
 
         // Verify the repository was called once with the correct, calculated dates
         verify(repository, times(1)).findByCardNumberAndDateBetween(cardNumber, expectedStartDate, expectedEndDate);
