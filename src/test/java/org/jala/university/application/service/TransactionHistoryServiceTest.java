@@ -5,6 +5,7 @@ import org.jala.university.application.mapper.TransactionRecordMapper;
 import org.jala.university.domain.entity.TransactionRecord;
 import org.jala.university.domain.enums.TransactionState;
 import org.jala.university.domain.enums.TransactionType;
+import org.jala.university.domain.exceptions.InvalidTransactionRecordException;
 import org.jala.university.domain.repository.TransactionRecordRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,19 +19,16 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for the {@link TransactionHistoryServiceImpl} class.
- * These tests verify the service's orchestration logic, ensuring it interacts
- * correctly with its dependencies (repository and mapper).
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionHistoryServiceTest {
-//Step 2: GREEN
+// Step 3: REFACTOR  add  test
     @Mock
     private TransactionRecordRepository repository;
 
@@ -47,7 +45,6 @@ public class TransactionHistoryServiceTest {
         int year = 2025;
         int month = 7;
 
-        // 1. Create mock data with consistent date
         TransactionRecord mockEntity = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber(cardNumber)
@@ -59,10 +56,8 @@ public class TransactionHistoryServiceTest {
                 .withResultingBalance(900.0)
                 .build();
         List<TransactionRecord> entitiesFromRepo = List.of(mockEntity);
-
         TransactionRecordDTO mockDto = new TransactionRecordDTO(null, null, null, null, null, null);
 
-        // 2. Program the mocks' behavior
         when(repository.findByCardNumberAndDateBetween(anyString(), any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(entitiesFromRepo);
         when(mapper.toDTO(any(TransactionRecord.class)))
@@ -71,20 +66,53 @@ public class TransactionHistoryServiceTest {
         // Act
         List<TransactionRecordDTO> actualDtos = service.getMonthlyTransactionHistory(cardNumber, year, month);
 
-        // Assert - Step 1: Verify the final output (the "what")
+        // Assert
         assertNotNull(actualDtos);
         assertEquals(1, actualDtos.size());
         assertEquals(mockDto, actualDtos.get(0));
 
-        // Assert - Step 2: Verify the interactions (the "how")
         LocalDateTime expectedStartDate = YearMonth.of(year, month).atDay(1).atStartOfDay();
-        // Corrected the calculation to match the implementation
         LocalDateTime expectedEndDate = YearMonth.of(year, month).atEndOfMonth().atTime(LocalTime.MAX);
 
-        // Verify the repository was called once with the correct, calculated dates
         verify(repository, times(1)).findByCardNumberAndDateBetween(cardNumber, expectedStartDate, expectedEndDate);
-
-        // Verify the mapper was called once for the entity returned by the repository
         verify(mapper, times(1)).toDTO(mockEntity);
+    }
+
+    @Test
+    void getMonthlyHistory_withInvalidMonth_shouldThrowInvalidHistoryRequestException() {
+        // Arrange
+        String cardNumber = "1234-5678";
+        int year = 2025;
+        int invalidMonth = 13;
+
+        // Act & Assert
+        assertThrows(InvalidTransactionRecordException.class, () -> {
+            service.getMonthlyTransactionHistory(cardNumber, year, invalidMonth);
+        });
+    }
+
+    @Test
+    void getMonthlyHistory_withNullCardNumber_shouldThrowInvalidHistoryRequestException() {
+        // Arrange
+        int year = 2025;
+        int month = 7;
+
+        // Act & Assert
+        assertThrows(InvalidTransactionRecordException.class, () -> {
+            service.getMonthlyTransactionHistory(null, year, month);
+        });
+    }
+
+
+    @Test
+    void getMonthlyHistory_withEmptyCardNumber_shouldThrowInvalidHistoryRequestException() {
+        // Arrange
+        int year = 2025;
+        int month = 7;
+
+        // Act & Assert
+        assertThrows(InvalidTransactionRecordException.class, () -> {
+            service.getMonthlyTransactionHistory("  ", year, month);
+        });
     }
 }
