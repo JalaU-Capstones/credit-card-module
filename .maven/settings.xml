@@ -2,39 +2,19 @@
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
                               https://maven.apache.org/xsd/settings-1.0.0.xsd">
-
     <servers>
-        <!--
-        Servidor para PUBLICAR artefactos de este proyecto (credit-card-module).
-        El ID coincide con el <distributionManagement> del pom.xml.
-        -->
-        <server>
-            <id>74944136</id>
-            <configuration>
-                <httpHeaders>
-                    <property>
-                        <name>Job-Token</name>
-                        <value>${env.CI_JOB_TOKEN}</value>
-                    </property>
-                </httpHeaders>
-            </configuration>
-        </server>
-
-        <!--
-        Servidor para DESCARGAR dependencias desde commons-module.
-        El ID coincide con el <repository> del pom.xml.
-        -->
+        <!-- SERVIDOR PARA DESCARGAR DEPENDENCIAS DE COMMONS-MODULE -->
         <server>
             <id>74944121</id>
-            <configuration>
-                <httpHeaders>
-                    <property>
-                        <name>Job-Token</name>
-                        <value>${env.CI_JOB_TOKEN}</value>
-                    </property>
-                </httpHeaders>
-            </configuration>
+            <username>${COMMONS_MODULE_USER}</username>
+            <password>${COMMONS_MODULE_TOKEN}</password>
+        </server>
+
+        <!-- SERVIDOR PARA PUBLICAR ARTEFACTOS DE CREDIT-CARD-MODULE -->
+        <server>
+            <id>74944136</id>
+            <username>${CREDIT_CARD_MODULE_USER}</username>
+            <password>${CREDIT_CARD_MODULE_TOKEN}</password>
         </server>
     </servers>
-
 </settings>
