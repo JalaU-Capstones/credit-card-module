@@ -4,9 +4,9 @@
 # The path should be: credit-card-module/.gitlab/ci/gitlab-ci.yml
 
 include:
-  - 'build.yml'
-  - 'test.yml'
-  - 'deploy.yml'
+  - '.gitlab/ci/build.yml'
+  - '.gitlab/ci/test.yml'
+  - '.gitlab/ci/deploy.yml'
 
 variables:
   # Define Maven local repository path to be cached.
