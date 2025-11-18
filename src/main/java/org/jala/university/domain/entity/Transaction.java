@@ -1,75 +1,101 @@
 package org.jala.university.domain.entity;
 
-import org.jala.university.domain.enums.TransactionStatus;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.UUID;
 
+/**
+ * Represents a transaction entity.
+ */
 public final class Transaction {
+    private UUID id;
+    private UUID cardId;
+    private String type;
+    private BigDecimal amount;
+    private String commercialName;
+    private String concept;
+    private LocalDateTime timestamp;
+    private String status;
 
-    private Long id;
-    private String tipo;
-    private double monto;
-    private String comercio;
-    private String fechaHora;
-    private TransactionStatus estado;
-    private String ultimos4;
-    private UserAccount usuario;
-
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
-    public void setId(Long id) {
+
+    public void setId(final UUID id) {
         this.id = id;
     }
 
-    public String getTipo() {
-        return tipo;
-    }
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
+    public UUID getCardId() {
+        return cardId;
     }
 
-    public double getMonto() {
-        return monto;
-    }
-    public void setMonto(double monto) {
-        this.monto = monto;
+    public void setCardId(final UUID cardId) {
+        this.cardId = cardId;
     }
 
-    public String getComercio() {
-        return comercio;
-    }
-    public void setComercio(String comercio) {
-        this.comercio = comercio;
+    public String getType() {
+        return type;
     }
 
-    public String getFechaHora() {
-        return fechaHora;
-    }
-    public void setFechaHora(String fechaHora) {
-        this.fechaHora = fechaHora;
+    public void setType(final String type) {
+        this.type = type;
     }
 
-    public TransactionStatus getEstado() {
-        return estado;
-    }
-    public void setEstado(TransactionStatus estado) {
-        this.estado = estado;
+    public BigDecimal getAmount() {
+        return amount;
     }
 
-    public String getUltimos4() {
-        return ultimos4;
-    }
-    public void setUltimos4(String ultimos4) {
-        this.ultimos4 = ultimos4;
+    public void setAmount(final BigDecimal amount) {
+        this.amount = amount;
     }
 
-    public UserAccount getUsuario() {
-        return usuario;
-    }
-    public void setUsuario(UserAccount usuario) {
-        this.usuario = usuario;
+    public String getCommercialName() {
+        return commercialName;
     }
 
-    public boolean esAprobada() {
-        return estado == TransactionStatus.APROBADA;
+    public void setCommercialName(final String commercialName) {
+        this.commercialName = commercialName;
+    }
+
+    public String getConcept() {
+        return concept;
+    }
+
+    public void setConcept(final String concept) {
+        this.concept = concept;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(final LocalDateTime timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(final String status) {
+        this.status = status;
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final Transaction that = (Transaction) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }

@@ -3,6 +3,7 @@ package org.jala.university;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.ComponentScan; // Importar ComponentScan
 
 /**
  * Entry point for the Credit Card Module application.
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @SpringBootApplication
 @Configuration
+@ComponentScan(basePackages = "org.jala.university") // Escanear explícitamente el paquete base
 @SuppressWarnings("checkstyle:FinalClass") // Keep existing suppression
 public class CreditCardModuleApplication {
 
