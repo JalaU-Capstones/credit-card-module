@@ -10,8 +10,8 @@ include:
 
 variables:
   # Define Maven local repository path to be cached.
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/credit-card-module/.m2/repository"
-  # Credentials for Maven repository.
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  # Credentials for Maven repository (ensure these are protected CI/CD variables).
   # For security, these should be configured as protected CI/CD variables in GitLab.
   CREDIT_CARD_MODULE_USER: "credit-card"
   CREDIT_CARD_MODULE_TOKEN: "gldt-G2WADgf3Ct2JgZfzC-o3"
@@ -28,6 +28,6 @@ workflow:
 cache:
   key:
     files:
-      - credit-card-module/pom.xml
+      - pom.xml
   paths:
-    - credit-card-module/.m2/repository
+    - .m2/repository

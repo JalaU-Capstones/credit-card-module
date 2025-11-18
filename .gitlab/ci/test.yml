@@ -1,9 +1,8 @@
 test-job:
   stage: test
   script:
-    - echo "Running tests..."
-    - cd credit-card-module
-    - mvn test
+    - echo "Running tests for credit-card-module..."
+    - mvn test -f pom.xml
   dependencies:
     - build-job
   tags:
