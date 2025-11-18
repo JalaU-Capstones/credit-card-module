@@ -1,7 +1,90 @@
 package org.jala.university.presentation.controller;
 
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import org.jala.university.ServiceFactory;
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.commons.presentation.BaseController;
+import org.jala.university.presentation.CreditCardView;
+import org.jala.university.presentation.state.FormularioState;
+import org.jala.university.presentation.util.SceneSwitcher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
+import org.jala.university.application.service.CardService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.jala.university.presentation.util.CurrentUser;
+import javafx.scene.Node;
 
-public class MainViewController extends BaseController {
+import java.io.IOException;
 
+@Controller
+public final class MainViewController extends BaseController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
+
+    @FXML
+    private Button seeCardButton;
+
+    private final SceneSwitcher sceneSwitcher;
+    private final FormularioState formularioState;
+    private final CardService cardService;
+    private final CurrentUser currentUser;
+
+    @Autowired
+    public MainViewController(
+            SceneSwitcher sceneSwitcher,
+            FormularioState formularioState,
+            CardService cardService,
+            CurrentUser currentUser) {
+        this.sceneSwitcher = sceneSwitcher;
+        this.formularioState = formularioState;
+        this.cardService = cardService;
+        this.currentUser = currentUser;
+    }
+
+    public void refreshForm() {
+        LOGGER.info("Refreshing MainViewController UI...");
+        // Modificado para verificar si existe CUALQUIER tarjeta en el sistema
+        boolean cardExists = cardService.existsAnyCard();
+        seeCardButton.setVisible(cardExists);
+        LOGGER.info("See Card Button visibility set to: {}", cardExists);
+    }
+
+    @FXML
+    public void initialize() {
+        refreshForm(); // Call refreshForm to set initial state
+    }
+
+    @FXML
+    private void onCardApplication(ActionEvent event) throws IOException {
+        CreditCardApplication newApplication = ServiceFactory.getCreditCardApplication();
+        formularioState.setSolicitudActual(newApplication);
+
+        sceneSwitcher.switchScene(event, CreditCardView.FORMULARIO.getView().getFileName(),
+                "Formulario de Solicitud de Tarjeta");
+    }
+
+    @FXML
+    private void onOfficialCreditAccess(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene(event, CreditCardView.OFFICIALCREDIT.getView().getFileName(),
+                "Vista del Oficial de Crédito");
+    }
+
+    @FXML
+    private void onShowInbox(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
+    }
+
+    @FXML
+    private void handleMisSolicitudes(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene((Node) event.getSource(),
+                "/user_applications.fxml", "Mis Solicitudes");
+    }
+
+    @FXML
+    private void onSeeCard(ActionEvent event) throws IOException {
+        sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Detalles de la Tarjeta", currentUser.getUserId());
+    }
 }
