@@ -1,4 +1,4 @@
-package org.jala.university.presentation.viewmodels;
+package org.jala.university.presentation.viewmodel;
 
 import org.jala.university.application.dto.SolicitudDto;
 import javafx.beans.property.*;
