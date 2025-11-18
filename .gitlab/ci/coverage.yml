@@ -2,7 +2,8 @@ coverage:
   stage: coverage
   script:
     - mvn clean test jacoco:report
-    - awk -F"," '{ instructions += $4 + $5; covered += $5 } END { print "Coverage: " 100*covered/instructions "%" }' target/site/jacoco/jacoco.csv
+    - |
+      awk -F"," '{ instructions += $4 + $5; covered += $5 } END { printf "Coverage: %.2f%%\n", 100*covered/instructions }' target/site/jacoco/jacoco.csv
   coverage: '/Coverage: \d+\.\d+%/'
   artifacts:
     paths:
