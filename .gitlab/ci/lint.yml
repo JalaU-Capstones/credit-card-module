@@ -1,6 +1,6 @@
 lint:
   stage: lint
-  script:
-    - mvn checkstyle:check
-    - echo "User: $CREDIT_CARD_MODULE_USER"
-    - echo "Token: $CREDIT_CARD_MODULE_TOKEN"
+  script: |
+    mvn checkstyle:check
+    echo "User: $CREDIT_CARD_MODULE_USER"
+    echo "Token: $CREDIT_CARD_MODULE_TOKEN"
