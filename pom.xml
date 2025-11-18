@@ -106,8 +106,8 @@
 
     <repositories>
         <repository>
-            <id>74944136</id>
-            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+            <id>74944121</id>
+            <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
             <releases><enabled>true</enabled></releases>
             <snapshots><enabled>true</enabled></snapshots>
         </repository>

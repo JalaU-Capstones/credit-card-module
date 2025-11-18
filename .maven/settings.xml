@@ -4,8 +4,28 @@
                               https://maven.apache.org/xsd/settings-1.0.0.xsd">
 
     <servers>
+        <!--
+        Servidor para PUBLICAR artefactos de este proyecto (credit-card-module).
+        El ID coincide con el <distributionManagement> del pom.xml.
+        -->
         <server>
             <id>74944136</id>
+            <configuration>
+                <httpHeaders>
+                    <property>
+                        <name>Job-Token</name>
+                        <value>${env.CI_JOB_TOKEN}</value>
+                    </property>
+                </httpHeaders>
+            </configuration>
+        </server>
+
+        <!--
+        Servidor para DESCARGAR dependencias desde commons-module.
+        El ID coincide con el <repository> del pom.xml.
+        -->
+        <server>
+            <id>74944121</id>
             <configuration>
                 <httpHeaders>
                     <property>
