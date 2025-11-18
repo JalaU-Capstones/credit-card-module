@@ -4,11 +4,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
+import org.jala.university.application.mapper.TransactionRecordMapper;
 import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.repository.AttachedDocumentRepository;
-import org.jala.university.domain.repository.AttachedDocumentRepositoryImpl;
-import org.jala.university.domain.repository.AuditRepositoryImpl;
+import org.jala.university.domain.repository.*;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.jala.university.infrastructure.persistence.storage.FileSystemDocumentStorageService;
 
@@ -31,6 +30,7 @@ public final class ServiceFactory {
     private static CreditCardService creditCardService;
     private static CreditCardService.DocumentStorageService documentStorageService;
     private static AttachedDocumentRepository attachedDocumentRepository;
+    private static TransactionHistoryService transactionHistoryService;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -148,5 +148,22 @@ public final class ServiceFactory {
             );
         }
         return creditCardService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link TransactionHistoryService}.
+     * This method assembles the service and all its dependencies.
+     * @return the singleton instance of TransactionHistoryService
+     */
+    public static TransactionHistoryService getTransactionHistoryService() {
+        if (transactionHistoryService == null) {
+            // Dependencies
+            TransactionRecordRepository repository = new TransactionRecordRepositoryImpl(getEntityManager());
+            TransactionRecordMapper mapper = new TransactionRecordMapper();
+
+            // Service with its dependencies
+            transactionHistoryService = new TransactionHistoryServiceImpl(repository, mapper);
+        }
+        return transactionHistoryService;
     }
 }
