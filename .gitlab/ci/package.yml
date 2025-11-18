@@ -1,13 +1,25 @@
 # .gitlab/ci/package.yml
 
-package-job:
+package:
   stage: package
+  image: maven:3.9.6-eclipse-temurin-17
   script:
-    - echo "Empaquetando la aplicación..."
-    - mvn package -DskipTests -f pom.xml
+    - echo "Configurando los ajustes de Maven..."
+    - mkdir -p ~/.m2
+    - cp .maven/settings.xml ~/.m2/settings.xml
+    - echo "Construyendo el proyecto y saltando los tests..."
+    - mvn -B -DskipTests package
+    - echo "Desplegando el paquete en el Registro Maven de GitLab..."
+    - mvn -B deploy -s ~/.m2/settings.xml # Usa explícitamente el settings.xml copiado
   artifacts:
     paths:
       - target/*.jar
-    expire_in: 1 day
-  needs:
-    - build-job
+      - pom.xml
+    expire_in: 1 week
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_TAG'
+      when: on_success
+    - when: never
+  # Para asegurar que este job se ejecute después de linter, test, coverage y build,
+  # la configuración de las etapas (stages) en tu .gitlab-ci.yml principal es clave.
+  # Este job se ejecutará en la etapa 'package', que debería estar definida después de las anteriores.

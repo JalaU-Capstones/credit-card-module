@@ -1,17 +1,68 @@
-<settings xmlns="http://maven.apache.org/POM/4.0.0"
-          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-          http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<settings xmlns="http://maven.apache.org/SETTINGS/1.1.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.1.0 http://maven.apache.org/xsd/settings-1.1.0.xsd">
+
   <servers>
+    <!-- Servidor para publicar el credit-card-module -->
     <server>
-      <id>74944121</id>
-      <username>${env.COMMONS_MODULE_USER}</username>
-      <password>${env.COMMONS_MODULE_TOKEN}</password>
-    </server>
-    <server>
-      <id>74944136</id>
+      <id>gitlab-credit-card-publisher</id>
       <username>${env.CREDIT_CARD_MODULE_USER}</username>
       <password>${env.CREDIT_CARD_MODULE_TOKEN}</password>
     </server>
+
+    <!-- Servidor para consumir el commons-module -->
+    <server>
+      <id>gitlab-commons-consumer</id>
+      <username>${env.COMMONS_MODULE_USER}</username>
+      <password>${env.COMMONS_MODULE_TOKEN}</password>
+    </server>
   </servers>
+
+  <profiles>
+    <profile>
+      <id>gitlab</id>
+      <repositories>
+        <!-- Repositorio para el commons-module (dependencia) -->
+        <repository>
+          <id>gitlab-commons-consumer</id>
+          <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+        <!-- Repositorio para el credit-card-module (para resolver dependencias internas si las hubiera) -->
+        <repository>
+          <id>gitlab-credit-card-publisher</id>
+          <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <!-- Si tienes plugins Maven publicados en GitLab Packages -->
+        <pluginRepository>
+          <id>gitlab-commons-consumer</id>
+          <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>true</enabled></snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+
+  <activeProfiles>
+    <activeProfile>gitlab</activeProfile>
+  </activeProfiles>
+
+  <mirrors>
+    <!-- Mirror para redirigir todas las solicitudes de repositorios externos a GitLab -->
+    <!-- Esto es útil si quieres que GitLab actúe como un proxy o para asegurar que todas las dependencias
+         se resuelvan a través de un único punto, incluyendo las públicas. -->
+    <mirror>
+      <id>gitlab-maven-mirror</id>
+      <name>GitLab Maven Repository Mirror</name>
+      <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+      <mirrorOf>external:*</mirrorOf>
+    </mirror>
+  </mirrors>
+
 </settings>
