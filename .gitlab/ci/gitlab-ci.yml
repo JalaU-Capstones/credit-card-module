@@ -24,6 +24,6 @@ release-credit-card-module:
   script:
     - echo "Building the credit-card-module..."
     # The working directory is the project root, so we specify the path to the module's pom.xml
-    - mvn clean install -U -DskipTests -f credit-card-module/pom.xml
+    - mvn clean install -U -DskipTests -f pom.xml
   rules:
     - if: $CI_COMMIT_BRANCH == "release"
