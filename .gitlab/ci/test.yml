@@ -31,4 +31,4 @@ test_and_coverage:
     expire_in: 1 week
   coverage: /Code Coverage is \d+%/
   only:
-    - develop
+    - Develop
