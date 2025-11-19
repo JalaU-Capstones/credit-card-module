@@ -21,7 +21,7 @@ measure_coverage:
     paths:
       - target/site/jacoco/
     expire_in: 1 week
-  coverage: '/Code Coverage is \d+%'
+  coverage: /Code Coverage is \d+%/
   only:
     - develop
   allow_failure: false
