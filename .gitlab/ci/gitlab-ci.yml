@@ -1,0 +1,18 @@
+# GitLab CI/CD Master Configuration
+
+include:
+  - local: '.gitlab/ci/_default.yml'
+  - local: '.gitlab/ci/build.yml'
+  - local: '.gitlab/ci/test.yml'
+  - local: '.gitlab/ci/coverage.yml'
+  - local: '.gitlab/ci/lint.yml'
+
+stages:
+  - build
+  - test
+  - coverage
+  - lint
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "Develop"'

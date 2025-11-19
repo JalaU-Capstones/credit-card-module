@@ -1,0 +1,17 @@
+# Build and Publish Stage
+
+stages:
+  - build
+
+build_and_publish:
+  stage: build
+  script:
+    - echo "Building and publishing project..."
+    - mvn $MAVEN_CLI_OPTS clean install deploy -s /root/.m2/settings.xml
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+  only:
+    - develop
+  allow_failure: false

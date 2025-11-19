@@ -1,0 +1,13 @@
+# Lint Stage
+
+stages:
+  - lint
+
+run_lint:
+  stage: lint
+  script:
+    - echo "Running Checkstyle..."
+    - mvn $MAVEN_CLI_OPTS checkstyle:check
+  only:
+    - develop
+  allow_failure: true
