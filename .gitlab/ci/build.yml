@@ -1,7 +1,7 @@
 # Build and Publish Stage
 
 build_and_publish:
-  extends: .default # Inherit default configuration
+  extends: default
   stage: build
   script:
     - echo "Building and publishing project..."

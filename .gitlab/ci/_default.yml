@@ -1,7 +1,6 @@
 # GitLab CI/CD Default Configuration
 
-
-.default: # Changed to a hidden job to be extended
+default:
   image: maven:3.8.5-openjdk-17
   interruptible: true
 
@@ -17,6 +16,7 @@ before_script:
       echo "settings.xml not found!"
       exit 1
     fi
+  - mkdir -p /root/.m2
   - cp .maven/settings.xml /root/.m2/settings.xml
 
 cache:
