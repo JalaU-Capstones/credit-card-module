@@ -5,14 +5,19 @@
   <servers>
     <!-- Servidor para autenticar la publicación del 'credit-card-module' en GitLab Package Registry (Project ID: 74944136) -->
     <server>
-      <id>74944136</id>
+      <id>gitlab-maven-credit-card-module</id> <!-- ID actualizado para coincidir con pom.xml -->
+      <username>${env.CREDIT_CARD_MODULE_USER}</username>
+      <password>${env.CREDIT_CARD_MODULE_TOKEN}</password>
+    </server>
+    <server>
+      <id>gitlab-maven-credit-card-module-snapshots</id> <!-- ID actualizado para coincidir con pom.xml -->
       <username>${env.CREDIT_CARD_MODULE_USER}</username>
       <password>${env.CREDIT_CARD_MODULE_TOKEN}</password>
     </server>
 
     <!-- Servidor para autenticar la descarga del 'commons-module' desde GitLab Package Registry (Project ID: 74944121) -->
     <server>
-      <id>74944121</id>
+      <id>gitlab-maven-commons-module</id> <!-- ID actualizado para coincidir con pom.xml -->
       <username>${env.COMMONS_MODULE_USER}</username>
       <password>${env.COMMONS_MODULE_TOKEN}</password>
     </server>
@@ -24,16 +29,22 @@
       <repositories>
         <!-- Repositorio para resolver dependencias del 'commons-module' desde GitLab Package Registry -->
         <repository>
-          <id>74944121</id>
+          <id>gitlab-maven-commons-module</id> <!-- ID actualizado -->
           <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
         <!-- Repositorio para resolver dependencias internas del 'credit-card-module' (si las hubiera) desde GitLab Package Registry -->
         <repository>
-          <id>74944136</id>
+          <id>gitlab-maven-credit-card-module</id> <!-- ID actualizado -->
           <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
           <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+        <repository>
+          <id>gitlab-maven-credit-card-module-snapshots</id> <!-- ID actualizado -->
+          <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+          <releases><enabled>false</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
       </repositories>
