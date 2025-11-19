@@ -1,13 +1,10 @@
 # Lint Stage
 
-stages:
-  - lint
-
 run_lint:
+  extends: .default # Inherit default configuration
   stage: lint
   script:
     - echo "Running Checkstyle..."
     - mvn $MAVEN_CLI_OPTS checkstyle:check
-  only:
-    - develop
+  # 'only' clause removed as it's handled by the global workflow in gitlab-ci.yml
   allow_failure: true

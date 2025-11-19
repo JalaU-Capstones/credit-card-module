@@ -1,9 +1,7 @@
 # Test Stage
 
-stages:
-  - test
-
 run_tests:
+  extends: .default # Inherit default configuration
   stage: test
   script:
     - echo "Running tests..."
@@ -16,6 +14,5 @@ run_tests:
     paths:
       - target/surefire-reports/
     expire_in: 1 week
-  only:
-    - develop
+  # 'only' clause removed as it's handled by the global workflow in gitlab-ci.yml
   allow_failure: false

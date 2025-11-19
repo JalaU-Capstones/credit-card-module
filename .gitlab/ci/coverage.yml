@@ -1,9 +1,7 @@
 # Coverage Stage
 
-stages:
-  - coverage
-
 measure_coverage:
+  extends: .default # Inherit default configuration
   stage: coverage
   script:
     - echo "Measuring code coverage with JaCoCo..."
@@ -22,6 +20,5 @@ measure_coverage:
       - target/site/jacoco/
     expire_in: 1 week
   coverage: /Code Coverage is \d+%/
-  only:
-    - develop
+  # 'only' clause removed as it's handled by the global workflow in gitlab-ci.yml
   allow_failure: false

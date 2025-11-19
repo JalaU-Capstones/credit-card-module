@@ -1,6 +1,7 @@
 # GitLab CI/CD Default Configuration
 
-default:
+
+.default: # Changed to a hidden job to be extended
   image: maven:3.8.5-openjdk-17
   interruptible: true
 

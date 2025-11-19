@@ -1,9 +1,7 @@
 # Build and Publish Stage
 
-stages:
-  - build
-
 build_and_publish:
+  extends: .default # Inherit default configuration
   stage: build
   script:
     - echo "Building and publishing project..."
@@ -12,6 +10,5 @@ build_and_publish:
     paths:
       - target/*.jar
     expire_in: 1 week
-  only:
-    - develop
+  # 'only' clause removed as it's handled by the global workflow in gitlab-ci.yml
   allow_failure: false
