@@ -2,6 +2,7 @@ package org.jala.university.application.mapper;
 
 import org.jala.university.application.dto.TransactionRecordDTO;
 import org.jala.university.domain.entity.TransactionRecord;
+import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -9,9 +10,10 @@ import java.util.Locale;
 /**
  * Handles the mapping between {@link TransactionRecord}
  * domain entities and {@link TransactionRecordDTO} data transfer objects.
- * This class is responsible for data conversion and presentation-layer formatting.
+ * This class is managed by Spring as a Component bean.
  */
-public final class TransactionRecordMapper {
+@Component
+public class TransactionRecordMapper {
 // Step 3: REFACTOR
     /**
      * A constant formatter for dates, ensuring a consistent "dd/MM/yyyy HH:mm" format.
@@ -21,12 +23,6 @@ public final class TransactionRecordMapper {
 
     /**
      * Converts a {@link TransactionRecord} entity into a {@link TransactionRecordDTO}.
-     * Formats the {@code LocalDateTime} into a "dd/MM/yyyy HH:mm" string.
-     * Formats the {@code Double} amounts into strings with two decimal places, a '$' prefix,
-     * and using a period as the decimal separator (via {@code Locale.US}).
-     * Converts the transaction type and state enums to their user-friendly string representation.
-     *
-     * If the input entity is null, this method returns null.
      *
      * @param entity The {@link TransactionRecord} domain entity to convert.
      * @return A fully populated {@link TransactionRecordDTO}

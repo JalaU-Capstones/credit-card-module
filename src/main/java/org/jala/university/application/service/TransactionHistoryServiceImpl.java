@@ -5,6 +5,7 @@ import org.jala.university.application.mapper.TransactionRecordMapper;
 import org.jala.university.domain.entity.TransactionRecord;
 import org.jala.university.domain.exceptions.InvalidTransactionRecordException;
 import org.jala.university.domain.repository.TransactionRecordRepository;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -14,8 +15,9 @@ import java.util.stream.Collectors;
 
 /**
  * Implements the {@link TransactionHistoryService} to provide the use case for
- * retrieving monthly transaction histories.
+ * retrieving monthly transaction histories. This class is managed by Spring as a Service bean.
  */
+@Service
 public class TransactionHistoryServiceImpl implements TransactionHistoryService {
 
     private static final int MIN_MONTH = 1;
@@ -25,7 +27,7 @@ public class TransactionHistoryServiceImpl implements TransactionHistoryService 
     private final TransactionRecordMapper mapper;
 
     /**
-     * Constructs a new TransactionHistoryServiceImpl with its required dependencies.
+     * Constructs a new TransactionHistoryServiceImpl with its required dependencies, injected by Spring.
      *
      * @param repository The repository for accessing transaction data.
      * @param mapper     The mapper for converting entities to DTOs.
@@ -37,8 +39,6 @@ public class TransactionHistoryServiceImpl implements TransactionHistoryService 
 
     /**
      * Retrieves the transaction history for a specific card within a given month and year.
-     * This method validates the input parameters, calculates the date range for the query,
-     * fetches the data from the repository, and maps the results to DTOs.
      *
      * @param cardNumber The number of the card to query. Must not be null or empty.
      * @param year       The year of the desired period.

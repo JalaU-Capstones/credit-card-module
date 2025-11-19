@@ -27,6 +27,8 @@ public final class MainViewController extends BaseController {
     @FXML
     private Button seeCardButton;
 
+    @FXML
+    private Button transactionHistoryButton;
     private final SceneSwitcher sceneSwitcher;
     private final FormularioState formularioState;
     private final CardService cardService;
@@ -49,6 +51,7 @@ public final class MainViewController extends BaseController {
         // Modificado para verificar si existe CUALQUIER tarjeta en el sistema
         boolean cardExists = cardService.existsAnyCard();
         seeCardButton.setVisible(cardExists);
+        transactionHistoryButton.setVisible(cardExists);
         LOGGER.info("See Card Button visibility set to: {}", cardExists);
     }
 
@@ -86,5 +89,11 @@ public final class MainViewController extends BaseController {
     @FXML
     private void onSeeCard(ActionEvent event) throws IOException {
         sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Detalles de la Tarjeta", currentUser.getUserId());
+    }
+
+    @FXML
+    private void onGoToTransactionHistory(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene(event, CreditCardView.TRANSACTION_HISTORY.getView().getFileName(),
+                "Historial de Transacciones");
     }
 }

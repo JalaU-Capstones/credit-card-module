@@ -3,19 +3,26 @@ package org.jala.university.domain.repository;
 import jakarta.persistence.EntityManager;
 import org.jala.university.commons.infrastructure.persistance.CrudRepository;
 import org.jala.university.domain.entity.TransactionRecord;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-public final class TransactionRecordRepositoryImpl
+/**
+ * JPA-based implementation of the {@link TransactionRecordRepository}.
+ * This class is managed by Spring as a Repository bean.
+ */
+@Repository
+public class TransactionRecordRepositoryImpl
         extends CrudRepository<TransactionRecord, UUID>
         implements TransactionRecordRepository {
 
     /**
      * Constructs a {@code TransactionRecordRepositoryImpl} with the given {@link EntityManager}.
      *
-     * @param entityManager The {@link EntityManager} to be used for database operations.
+     * @param entityManager The {@link EntityManager} to be used
+     * for database operations, injected by Spring.
      */
     public TransactionRecordRepositoryImpl(EntityManager entityManager) {
         super(TransactionRecord.class, entityManager);

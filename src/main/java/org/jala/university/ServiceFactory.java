@@ -41,6 +41,7 @@ public final class ServiceFactory {
     private static AttachedDocumentRepository attachedDocumentRepository;
     private static DataSource dataSource; // Añadir DataSource estático
     private static TransactionHistoryService transactionHistoryService;
+    private static TransactionRecordRepository transactionRecordRepository;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -170,6 +171,17 @@ public final class ServiceFactory {
     }
 
     /**
+     * Provides a singleton instance of {@link TransactionRecordRepository}.
+     * @return A singleton instance of {@link TransactionRecordRepository}.
+     */
+    public static TransactionRecordRepository getTransactionRecordRepository() {
+        if (transactionRecordRepository == null) {
+            transactionRecordRepository = new TransactionRecordRepositoryImpl(getEntityManager());
+        }
+        return transactionRecordRepository;
+    }
+
+    /**
      * Provides a singleton instance of {@link TransactionHistoryService}.
      * This method assembles the service and all its dependencies.
      * @return the singleton instance of TransactionHistoryService
@@ -177,7 +189,7 @@ public final class ServiceFactory {
     public static TransactionHistoryService getTransactionHistoryService() {
         if (transactionHistoryService == null) {
             // Dependencies
-            TransactionRecordRepository repository = new TransactionRecordRepositoryImpl(getEntityManager());
+            TransactionRecordRepository repository = getTransactionRecordRepository();
             TransactionRecordMapper mapper = new TransactionRecordMapper();
 
             // Service with its dependencies

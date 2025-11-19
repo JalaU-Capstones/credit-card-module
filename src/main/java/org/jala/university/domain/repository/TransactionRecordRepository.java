@@ -11,6 +11,7 @@ import java.util.UUID;
  * Repository interface for accessing and managing {@link TransactionRecord} entities.
  * Extends the common Repository interface to provide standard CRUD operations.
  */
+
 public interface TransactionRecordRepository extends Repository<TransactionRecord, UUID> {
 
     /**
