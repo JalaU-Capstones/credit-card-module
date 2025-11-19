@@ -104,13 +104,17 @@
         </dependency>
     </dependencies>
 
-    <!-- Should be included when add dependency to other gitlab project
-      <repositories>
+    <distributionManagement>
         <repository>
-          <id>base-module-repo</id>
-          <url>https://gitlab.com/api/v4/projects/{project_code}/packages/maven</url>
+            <id>gitlab-maven-credit-card-module</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
         </repository>
-      </repositories> -->
+        <snapshotRepository>
+            <id>gitlab-maven-credit-card-module-snapshots</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+        </snapshotRepository>
+    </distributionManagement>
+
     <build>
         <plugins>
             <plugin>
