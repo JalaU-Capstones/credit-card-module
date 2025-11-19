@@ -7,7 +7,7 @@
 
     <groupId>org.jala.university</groupId>
     <artifactId>credit-card-module</artifactId>
-    <version>1.0.0</version>
+    <version>0.1pre</version>
     <packaging>jar</packaging>
 
     <name>Credit Card Module</name>
