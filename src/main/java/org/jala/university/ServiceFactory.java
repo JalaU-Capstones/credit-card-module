@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
+import org.jala.university.application.mapper.TransactionRecordMapper;
 import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
@@ -13,6 +14,7 @@ import org.jala.university.infrastructure.persistence.dao.CreditCardDAO;
 import org.jala.university.infrastructure.persistence.dao.CreditCardDAOImpl;
 import org.jala.university.infrastructure.persistence.dao.TransactionDAO;
 import org.jala.university.infrastructure.persistence.dao.TransactionDAOImpl;
+import org.jala.university.domain.repository.*;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.jala.university.infrastructure.persistence.storage.FileSystemDocumentStorageService;
 
@@ -38,6 +40,8 @@ public final class ServiceFactory {
     private static DocumentStorageService documentStorageService;
     private static AttachedDocumentRepository attachedDocumentRepository;
     private static DataSource dataSource; // Añadir DataSource estático
+    private static TransactionHistoryService transactionHistoryService;
+    private static TransactionRecordRepository transactionRecordRepository;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -164,5 +168,33 @@ public final class ServiceFactory {
             );
         }
         return creditCardService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link TransactionRecordRepository}.
+     * @return A singleton instance of {@link TransactionRecordRepository}.
+     */
+    public static TransactionRecordRepository getTransactionRecordRepository() {
+        if (transactionRecordRepository == null) {
+            transactionRecordRepository = new TransactionRecordRepositoryImpl(getEntityManager());
+        }
+        return transactionRecordRepository;
+    }
+
+    /**
+     * Provides a singleton instance of {@link TransactionHistoryService}.
+     * This method assembles the service and all its dependencies.
+     * @return the singleton instance of TransactionHistoryService
+     */
+    public static TransactionHistoryService getTransactionHistoryService() {
+        if (transactionHistoryService == null) {
+            // Dependencies
+            TransactionRecordRepository repository = getTransactionRecordRepository();
+            TransactionRecordMapper mapper = new TransactionRecordMapper();
+
+            // Service with its dependencies
+            transactionHistoryService = new TransactionHistoryServiceImpl(repository, mapper);
+        }
+        return transactionHistoryService;
     }
 }
