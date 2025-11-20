@@ -94,5 +94,4 @@ logs/
 *.fxbuild
 
 ++/persistence.xml
-**/application.properties
 **/AGENTS.md
