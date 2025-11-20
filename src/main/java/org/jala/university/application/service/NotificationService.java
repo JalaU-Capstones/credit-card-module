@@ -2,6 +2,7 @@ package org.jala.university.application.service;
 
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.ResultCardApplication;
+import org.jala.university.application.dto.ReceiptDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,4 +36,8 @@ public interface NotificationService {
      * @return A list of {@link ResultCardApplication} records, which represents the user's inbox.
      */
     List<ResultCardApplication> findNotificationsByUserId(UUID userId);
+
+    void sendReceiptEmail(String email, ReceiptDTO receipt);
+
+    void notifyTransactionReceipt(ReceiptDTO dto);
 }

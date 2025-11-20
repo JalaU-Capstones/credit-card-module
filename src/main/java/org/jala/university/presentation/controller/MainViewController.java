@@ -92,8 +92,19 @@ public final class MainViewController extends BaseController {
     }
 
     @FXML
-    private void onGoToTransactionHistory(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene(event, CreditCardView.TRANSACTION_HISTORY.getView().getFileName(),
-                "Historial de Transacciones");
+    private void onSeeReceipt(ActionEvent event) throws IOException {
+        sceneSwitcher.openModalAndRunCallback(
+                event,
+                "/receipt-view.fxml",
+                "Comprobante Digital",
+                (controller) -> {
+                    if (controller instanceof ReceiptViewController) {
+                        ((ReceiptViewController) controller).loadNullReceipt();
+                    } else {
+                        System.err.println("Controller no es ReceiptViewController: " + controller.getClass());
+                    }
+                },
+                null
+        );
     }
 }
