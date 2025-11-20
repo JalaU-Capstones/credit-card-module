@@ -1,0 +1,13 @@
+coverage:
+  extends: .default
+  stage: coverage
+  needs: ["test"]
+  script:
+    - mvn jacoco:report
+    - |
+      awk -F"," '{ instructions += $4 + $5; covered += $5 } END { printf "Coverage: %.2f%%\n", 100*covered/instructions }' target/site/jacoco/jacoco.csv
+  coverage: '/Coverage: \d+\.\d+%/'
+  artifacts:
+    paths:
+      - target/site/jacoco/
+    expire_in: 1 day
