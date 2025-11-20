@@ -21,6 +21,7 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <commons.module.version>1.0-SNAPSHOT</commons.module.version>
+        <accounts.module.version>1.0-SNAPSHOT</accounts.module.version>
         <spring.boot.version>3.2.4</spring.boot.version>
         <jakarta.persistence.version>3.1.0</jakarta.persistence.version>
         <lombok.version>1.18.28</lombok.version>
@@ -35,6 +36,11 @@
             <groupId>org.jala.university</groupId>
             <artifactId>commons-module</artifactId>
             <version>${commons.module.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jala.university</groupId>
+            <artifactId>account-module</artifactId>
+            <version>${accounts.module.version}</version>
         </dependency>
         <!--    Third-party libs-->
         <dependency>
@@ -120,6 +126,43 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+
+    <!-- Repositorios para resolver dependencias.
+         El repositorio de GitLab Package Registry para commons-module y accoount-moduledeben estar aquí. -->
+    <!--
+    <repositories>
+        <repository>
+            <id>gitlab-maven-commons-module</id>
+            <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+        <repository>
+            <id>gitlab-maven-account-module</id>
+            <url>https://gitlab.com/api/v4/projects/74944101/packages/maven</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+        <repository>
+            <id>central</id>
+            <url>https://repo.maven.apache.org/maven2</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
+
+    <distributionManagement>
+        <repository>
+            <id>gitlab-maven-credit-card-module</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+        </repository>
+        <snapshotRepository>
+            <id>gitlab-maven-credit-card-module-snapshots</id>
+            <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+        </snapshotRepository>
+    </distributionManagement>
+    -->
 
     <build>
         <plugins>
