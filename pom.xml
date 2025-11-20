@@ -6,11 +6,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.jala.university.</groupId>
-    <artifactId>sistema-tarjetas-credito</artifactId>
-    <version>1.0.0</version>
+    <artifactId>credit-card-module</artifactId>
+    <version>0.1pre</version>
     <packaging>jar</packaging>
 
-    <name>Sistema de Tarjetas de Crédito - HU7</name>
+    <name>Credit Card Module</name>
     <description>
         Sistema de evaluación de solicitudes de tarjetas de crédito
         implementado con JavaFX y Arquitectura Onion (Clean Architecture)
