@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.jala.university.presentation.controller.PurchaseFormController"
+      alignment="CENTER" spacing="15" style="-fx-padding: 20;">
+
+    <Label text="Detalles de la Compra" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10" vgap="10">
+        <Label text="Monto:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <TextField fx:id="amountField" promptText="0.00" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label fx:id="amountErrorLabel" text="Monto inválido (> 0, max 2 decimales)" style="-fx-text-fill: red;"
+               visible="false" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+
+        <Label text="Comercio:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="commercialNameField" promptText="Nombre del comercio" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label fx:id="commercialNameErrorLabel" text="Requerido, max 100 caracteres" style="-fx-text-fill: red;"
+               visible="false" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+
+        <Label text="Concepto:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <TextField fx:id="conceptField" promptText="Descripción de la compra" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label fx:id="conceptErrorLabel" text="Requerido, max 200 caracteres" style="-fx-text-fill: red;"
+               visible="false" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+
+        <Label text="Fecha:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <DatePicker fx:id="datePicker" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Button fx:id="continueButton" text="Continuar"/>
+
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+</VBox>
