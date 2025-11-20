@@ -1,8 +1,5 @@
 # Test and Coverage Stage
 
-stages:
-  - test
-
 test_and_coverage:
   extends: default
   stage: test
@@ -31,5 +28,3 @@ test_and_coverage:
       - target/surefire-reports/
     expire_in: 1 week
   coverage: /Code Coverage is \d+%/
-  only:
-    - Develop
