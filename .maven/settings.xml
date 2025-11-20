@@ -21,6 +21,14 @@
       <username>${env.COMMONS_MODULE_USER}</username>
       <password>${env.COMMONS_MODULE_TOKEN}</password>
     </server>
+
+    <!-- Servidor para autenticar la descarga del 'account-module' desde GitLab Package Registry (Project ID: 74944101) -->
+    <server>
+        <id>gitlab-maven-account-module</id>
+        <username>${env.ACCOUNT_MODULE_USER}</username>
+        <password>${env.ACCOUNT_MODULE_TOKEN}</password>
+    </server>
+
   </servers>
 
   <profiles>
@@ -34,7 +42,14 @@
           <releases><enabled>true</enabled></releases>
           <snapshots><enabled>true</enabled></snapshots>
         </repository>
-        <!-- Repositorio para resolver dependencias internas del 'credit-card-module' (si las hubiera) desde GitLab Package Registry -->
+        <!-- Repositorio para resolver dependencias del 'account-module' desde GitLab Package Registry -->
+        <repository>
+            <id>gitlab-maven-account-module</id>
+            <url>https://gitlab.com/api/v4/projects/74944101/packages/maven</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+        <!-- Repositorio para resolver dependencias internas del 'credit-card-module' desde GitLab Package Registry -->
         <repository>
           <id>gitlab-maven-credit-card-module</id>
           <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
