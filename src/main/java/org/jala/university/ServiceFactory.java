@@ -4,13 +4,21 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
+import org.jala.university.application.mapper.TransactionRecordMapper;
 import org.jala.university.application.service.*;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
 import org.jala.university.domain.repository.AttachedDocumentRepositoryImpl;
 import org.jala.university.domain.repository.AuditRepositoryImpl;
+import org.jala.university.infrastructure.persistence.dao.CreditCardDAO;
+import org.jala.university.infrastructure.persistence.dao.CreditCardDAOImpl;
+import org.jala.university.infrastructure.persistence.dao.TransactionDAO;
+import org.jala.university.infrastructure.persistence.dao.TransactionDAOImpl;
+import org.jala.university.domain.repository.*;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.jala.university.infrastructure.persistence.storage.FileSystemDocumentStorageService;
+
+import javax.sql.DataSource; // Importar DataSource
 
 /**
  * A factory class responsible for providing singleton instances of various service and utility classes.
@@ -29,14 +37,26 @@ public final class ServiceFactory {
     private static CreditCardApplication creditCardApplication;
     private static AuditService auditService;
     private static CreditCardService creditCardService;
-    private static CreditCardService.DocumentStorageService documentStorageService;
+    private static DocumentStorageService documentStorageService;
     private static AttachedDocumentRepository attachedDocumentRepository;
+    private static DataSource dataSource; // Añadir DataSource estático
+    private static TransactionHistoryService transactionHistoryService;
+    private static TransactionRecordRepository transactionRecordRepository;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
      */
     private ServiceFactory() {
         // Private constructor for utility class
+    }
+
+    /**
+     * Sets the DataSource for the ServiceFactory.
+     * This method should be called once during application initialization.
+     * @param ds The DataSource to be used by DAOs.
+     */
+    public static void setDataSource(DataSource ds) {
+        dataSource = ds;
     }
 
     /**
@@ -116,14 +136,14 @@ public final class ServiceFactory {
     }
 
     /**
-     * Provides a singleton instance of {@link CreditCardService.DocumentStorageService}.
+     * Provides a singleton instance of {@link DocumentStorageService}.
      *
-     * @return A singleton instance of {@link CreditCardService.DocumentStorageService}.
+     * @return A singleton instance of {@link DocumentStorageService}.
      */
-    public static CreditCardService.DocumentStorageService getDocumentStorageService() {
+    public static DocumentStorageService getDocumentStorageService() {
         if (documentStorageService == null) {
             // Provide a default path for document storage, or load from configuration
-            documentStorageService = new FileSystemDocumentStorageService("./documents");
+            documentStorageService = new FileSystemDocumentStorageService("./documents"); // Corregido el constructor
         }
         return documentStorageService;
     }
@@ -134,19 +154,47 @@ public final class ServiceFactory {
      */
     public static CreditCardService getCreditCardService() {
         if (creditCardService == null) {
-            // NOTE: NotificationService is a Spring-managed component.
-            // It should be injected by Spring, not manually instantiated here.
-            // For the purpose of this factory, we are removing its direct dependency.
+            if (dataSource == null) {
+                throw new IllegalStateException("DataSource has not been set in ServiceFactory. "
+                        + "Please call ServiceFactory.setDataSource() during application initialization.");
+            }
+            CreditCardDAO creditCardDAO = new CreditCardDAOImpl(dataSource);
+            TransactionDAO transactionDAO = new TransactionDAOImpl(dataSource);
+
             creditCardService = new CreditCardServiceImpl(
-                    getEntityManager(),
-                    getAuditService(),
-                    getDocumentStorageService(),
-                    getAttachedDocumentRepository(),
-                    new AttachedDocumentMapper(),
-                    new LocalDocumentStorage(),
-                    null // NotificationService should be injected by Spring
+                    creditCardDAO,
+                    transactionDAO,
+                    dataSource
             );
         }
         return creditCardService;
+    }
+
+    /**
+     * Provides a singleton instance of {@link TransactionRecordRepository}.
+     * @return A singleton instance of {@link TransactionRecordRepository}.
+     */
+    public static TransactionRecordRepository getTransactionRecordRepository() {
+        if (transactionRecordRepository == null) {
+            transactionRecordRepository = new TransactionRecordRepositoryImpl(getEntityManager());
+        }
+        return transactionRecordRepository;
+    }
+
+    /**
+     * Provides a singleton instance of {@link TransactionHistoryService}.
+     * This method assembles the service and all its dependencies.
+     * @return the singleton instance of TransactionHistoryService
+     */
+    public static TransactionHistoryService getTransactionHistoryService() {
+        if (transactionHistoryService == null) {
+            // Dependencies
+            TransactionRecordRepository repository = getTransactionRecordRepository();
+            TransactionRecordMapper mapper = new TransactionRecordMapper();
+
+            // Service with its dependencies
+            transactionHistoryService = new TransactionHistoryServiceImpl(repository, mapper);
+        }
+        return transactionHistoryService;
     }
 }

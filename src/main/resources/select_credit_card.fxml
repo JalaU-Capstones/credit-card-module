@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.jala.university.presentation.controller.SelectCreditCardController"
+      alignment="CENTER" spacing="15" style="-fx-padding: 20;">
+    <Label text="Seleccionar Tarjeta de Crédito para la Compra" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+    <ComboBox fx:id="cardComboBox" promptText="Elija una tarjeta" prefWidth="350"/>
+    <Label fx:id="messageLabel" text="No tienes tarjetas de crédito activas para realizar compras"
+           style="-fx-text-fill: red; -fx-font-style: italic;" visible="false"/>
+    <Button text="Continuar" onAction="#handleContinue"/>
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+</VBox>

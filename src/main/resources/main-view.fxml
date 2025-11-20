@@ -18,10 +18,15 @@
         <Button onAction="#onCardApplication" text="Solicitar tarjeta" styleClass="button-primary" />
         <Button onAction="#onOfficialCreditAccess" text="Entrar como Oficial de Credito" styleClass="button-primary" />
         <Button onAction="#handleMisSolicitudes" text="Mis Solicitudes" styleClass="button-primary" />
+        <Button fx:id="transactionHistoryButton" onAction="#onGoToTransactionHistory"
+                text="Historial de Transacciones" styleClass="button-primary" visible="false" />
         <Button fx:id="seeCardButton" onAction="#onSeeCard" text="Ver Tarjeta" styleClass="button-primary" visible="false" />
     </children>
     <children>
         <Button onAction="#onShowInbox" text="Notificacion app" styleClass="button-primary" />
+        <Button onAction="#onSeeReceipt"
+                text="Ver Comprobante"
+                styleClass="button-primary" />
         <Label fx:id="messageLabel" text="" />
     </children>
 </VBox>
