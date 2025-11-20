@@ -21,7 +21,7 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <commons.module.version>1.0-SNAPSHOT</commons.module.version>
-        <accounts.module.version>1.0-SNAPSHOT</accounts.module.version>
+        <account.module.version>1.0-SNAPSHOT</account.module.version>
         <spring.boot.version>3.2.4</spring.boot.version>
         <jakarta.persistence.version>3.1.0</jakarta.persistence.version>
         <lombok.version>1.18.28</lombok.version>
@@ -40,7 +40,7 @@
         <dependency>
             <groupId>org.jala.university</groupId>
             <artifactId>account-module</artifactId>
-            <version>${accounts.module.version}</version>
+            <version>${account.module.version}</version>
         </dependency>
         <!--    Third-party libs-->
         <dependency>
@@ -200,10 +200,7 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
-                    <compilerArgs>
-                        <arg>--add-modules</arg>
-                        <arg>javafx.controls,javafx.fxml,jakarta.persistence,jakarta.transaction,jakarta.cdi,spring.data.jpa</arg>
-                    </compilerArgs>
+
                 </configuration>
             </plugin>
             <plugin>
