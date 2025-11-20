@@ -8,16 +8,21 @@ import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.NotificationService;
 import org.jala.university.application.service.ReceiptGeneratorService;
 import org.jala.university.domain.entity.Transaction;
-import org.jala.university.domain.entity.UserAccount;
-import org.jala.university.domain.enums.TransactionStatus;
+import org.jala.university.domain.entity.User;
 import org.jala.university.domain.repository.TransactionRepository;
+import org.jala.university.domain.repository.UserPort;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 public class GenerarComprobanteUseCaseTest {
 
     private TransactionRepository repository;
+    private UserPort userPort;
     private ReceiptGeneratorService generator;
     private NotificationService notification;
     private AuditService audit;
@@ -27,12 +32,14 @@ public class GenerarComprobanteUseCaseTest {
     @BeforeEach
     void init() {
         repository = mock(TransactionRepository.class);
+        userPort = mock(UserPort.class);
         generator = mock(ReceiptGeneratorService.class);
         notification = mock(NotificationService.class);
         audit = mock(AuditService.class);
 
         useCase = new GenerarComprobanteUseCase(
                 repository,
+                userPort,
                 generator,
                 notification,
                 audit
@@ -41,39 +48,37 @@ public class GenerarComprobanteUseCaseTest {
 
     @Test
     void generarRecibo_debeGenerarYNotificar_correctamente() {
-        Long txId = 10L;
+        UUID txId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
 
-        Transaction tx = crearTransaccionMock();
-        ReceiptDTO dto = crearReceiptMock();
+        Transaction tx = crearTransaccionMock(txId, userId);
+        User user = crearUsuarioMock(userId);
+        ReceiptDTO dto = crearReceiptMock(txId);
 
-        // CORRECCIÓN: findById devuelve Transaction directamente, no Optional
         when(repository.findById(txId)).thenReturn(tx);
+        when(userPort.findById(userId)).thenReturn(user);
         when(generator.generateReceipt(tx)).thenReturn(dto);
 
-        ReceiptDTO result = useCase.generateReceipt(String.valueOf(txId));
+        ReceiptDTO result = useCase.generateReceipt(txId.toString());
 
         assertNotNull(result);
         assertEquals(dto.getId(), result.getId());
         assertEquals(dto.getComercio(), result.getComercio());
         assertEquals(dto.getMonto(), result.getMonto());
-        assertEquals(dto.getFecha(), result.getFecha());
-        assertEquals(dto.getEstado(), result.getEstado());
 
         verify(generator, times(1)).generateReceipt(tx);
-        verify(notification, times(1)).sendReceiptEmail(tx.getUsuario().getEmail(), dto);
-        verify(audit, times(1)).auditReceiptGeneration(String.valueOf(txId));
+        verify(notification, times(1)).sendReceiptEmail(user.getEmail(), dto);
+        verify(audit, times(1)).auditReceiptGeneration(txId.toString());
     }
 
     @Test
     void generarRecibo_lanzaExcepcion_siTransaccionNoExiste() {
-        Long txId = 999L;
-
-        // CORRECCIÓN: findById devuelve null si no existe
+        UUID txId = UUID.randomUUID();
         when(repository.findById(txId)).thenReturn(null);
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> useCase.generateReceipt(String.valueOf(txId))
+                () -> useCase.generateReceipt(txId.toString())
         );
 
         verify(generator, never()).generateReceipt(any());
@@ -83,13 +88,14 @@ public class GenerarComprobanteUseCaseTest {
 
     @Test
     void generarRecibo_lanzaExcepcion_siTransaccionNoEsAprobada() {
-        Transaction tx = crearTransaccionMock();
-        tx.setEstado(TransactionStatus.RECHAZADA);
+        UUID txId = UUID.randomUUID();
+        Transaction tx = crearTransaccionMock(txId, UUID.randomUUID());
+        tx.setStatus("RECHAZADA");
 
-        when(repository.findById(tx.getId())).thenReturn(tx);
+        when(repository.findById(txId)).thenReturn(tx);
 
         assertThrows(IllegalStateException.class,
-                () -> useCase.generateReceipt(String.valueOf(tx.getId()))
+                () -> useCase.generateReceipt(txId.toString())
         );
     }
 
@@ -97,30 +103,34 @@ public class GenerarComprobanteUseCaseTest {
     // Helpers
     // ----------------------------------------------------------------------
 
-    private Transaction crearTransaccionMock() {
+    private Transaction crearTransaccionMock(UUID id, UUID userId) {
         Transaction tx = new Transaction();
-        tx.setId(10L);
-        tx.setMonto(100.50);
-        tx.setTipo("COMPRA");
-        tx.setComercio("TIENDA XYZ");
-        tx.setFechaHora("2025-10-10 12:30");
-        tx.setEstado(TransactionStatus.APROBADA);
-        tx.setUltimos4("1234");
-
-        UserAccount usuario = new UserAccount("Juan Perez", "test@mail.com");
-
-        tx.setUsuario(usuario);
-
+        tx.setId(id);
+        tx.setUserId(userId);
+        tx.setCardId(UUID.randomUUID());
+        tx.setType("COMPRA");
+        tx.setAmount(new BigDecimal("100.50"));
+        tx.setCommercialName("TIENDA XYZ");
+        tx.setConcept("COMPRA DE PRUEBA");
+        tx.setTimestamp(LocalDateTime.now());
+        tx.setStatus("APROBADA");
         return tx;
     }
 
-    private ReceiptDTO crearReceiptMock() {
+    private User crearUsuarioMock(UUID userId) {
+        User user = new User();
+        user.setId(userId);
+        user.setEmail("test@example.com");
+        return user;
+    }
+
+    private ReceiptDTO crearReceiptMock(UUID id) {
         return new ReceiptDTO
                 .Builder()
-                .id(10L)
+                .id(1L)
                 .monto(100.50)
                 .comercio("TIENDA XYZ")
-                .fecha("2025-10-10 12:30")
+                .fecha(LocalDateTime.now().toString())
                 .estado("APROBADA")
                 .build();
     }

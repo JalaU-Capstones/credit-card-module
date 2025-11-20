@@ -11,6 +11,7 @@ import java.util.UUID;
 public final class Transaction {
     private UUID id;
     private UUID cardId;
+    private UUID userId; // Added userId field
     private String type;
     private BigDecimal amount;
     private String commercialName;
@@ -32,6 +33,14 @@ public final class Transaction {
 
     public void setCardId(final UUID cardId) {
         this.cardId = cardId;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
     }
 
     public String getType() {
@@ -80,6 +89,10 @@ public final class Transaction {
 
     public void setStatus(final String status) {
         this.status = status;
+    }
+
+    public boolean isApproved() {
+        return "APROBADA".equalsIgnoreCase(this.status);
     }
 
     @Override
