@@ -7,15 +7,18 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.util.StringConverter;
 import org.jala.university.application.dto.TransactionRecordDTO;
+import org.jala.university.application.service.CardService;
 import org.jala.university.application.service.TransactionHistoryService;
 import org.jala.university.domain.entity.Card;
-import org.jala.university.domain.enums.CardType;
+import org.jala.university.presentation.util.CurrentUser;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.springframework.stereotype.Controller;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.Year;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,8 +27,8 @@ import java.util.stream.IntStream;
 @Controller
 public final class TransactionHistoryController {
 
-    private static final int DEFAULT_YEAR_RANGE_COUNT = 10;
-    private static final int DEFAULT_EXPIRATION_YEARS_FUTURE = 3;
+    private static final int FALLBACK_ACTIVATION_YEARS_AGO = 5;
+    private static final int LAST_MONTH_OF_YEAR = 12;
 
     @FXML private ComboBox<Card> cardSelectorComboBox;
     @FXML private ComboBox<Month> monthSelectorComboBox;
@@ -41,12 +44,18 @@ public final class TransactionHistoryController {
     @FXML private Button backButton;
 
     private final TransactionHistoryService transactionHistoryService;
+    private final CardService cardService;
+    private final CurrentUser currentUser;
     private final SceneSwitcher sceneSwitcher;
 
     public TransactionHistoryController(
             TransactionHistoryService transactionHistoryService,
+            CardService cardService,
+            CurrentUser currentUser,
             SceneSwitcher sceneSwitcher) {
         this.transactionHistoryService = transactionHistoryService;
+        this.cardService = cardService;
+        this.currentUser = currentUser;
         this.sceneSwitcher = sceneSwitcher;
     }
 
@@ -54,7 +63,6 @@ public final class TransactionHistoryController {
     public void initialize() {
         setupTableColumns();
         setupCardSelector();
-        setupDateSelectors();
     }
 
     private void setupTableColumns() {
@@ -68,8 +76,12 @@ public final class TransactionHistoryController {
     }
 
     private void setupCardSelector() {
-        List<Card> mockCards = getMockCards();
-        cardSelectorComboBox.setItems(FXCollections.observableArrayList(mockCards));
+        UUID userId = currentUser.getUserId();
+        // Corrected: Assuming the service returns a single Card or null
+        Card userCard = cardService.getCardByUserId(userId);
+        List<Card> userCards = (userCard != null) ? List.of(userCard) : Collections.emptyList();
+
+        cardSelectorComboBox.setItems(FXCollections.observableArrayList(userCards));
 
         cardSelectorComboBox.setConverter(new StringConverter<>() {
             @Override
@@ -86,22 +98,60 @@ public final class TransactionHistoryController {
             }
         });
 
-        if (!mockCards.isEmpty()) {
+        cardSelectorComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                updateDateSelectors(newVal);
+            }
+        });
+
+        if (!userCards.isEmpty()) {
             cardSelectorComboBox.getSelectionModel().selectFirst();
         }
     }
 
-    private void setupDateSelectors() {
-        monthSelectorComboBox.setItems(FXCollections.observableArrayList(Month.values()));
-        monthSelectorComboBox.getSelectionModel().select(LocalDate.now().getMonth());
+    private void updateDateSelectors(Card selectedCard) {
+        // Corrected: Use a final variable for the lambda
+        final LocalDateTime finalActivationDate;
+        LocalDateTime activationDate = selectedCard.getCreatedAt();
+        if (activationDate == null) {
+            finalActivationDate = LocalDateTime.now().minusYears(FALLBACK_ACTIVATION_YEARS_AGO);
+        } else {
+            finalActivationDate = activationDate;
+        }
 
+        int activationYear = finalActivationDate.getYear();
         int currentYear = Year.now().getValue();
-        List<Integer> years = IntStream.rangeClosed(0, DEFAULT_YEAR_RANGE_COUNT - 1)
-                .map(i -> currentYear - i)
+
+        List<Integer> validYears = IntStream.rangeClosed(activationYear, currentYear)
                 .boxed()
+                .sorted(Collections.reverseOrder())
                 .collect(Collectors.toList());
-        yearSelectorComboBox.setItems(FXCollections.observableArrayList(years));
+        yearSelectorComboBox.setItems(FXCollections.observableArrayList(validYears));
         yearSelectorComboBox.getSelectionModel().selectFirst();
+
+        yearSelectorComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldYear, newYear) -> {
+            if (newYear != null) {
+                // Use the final variable inside the lambda
+                updateMonthSelector(newYear, finalActivationDate);
+            }
+        });
+        updateMonthSelector(yearSelectorComboBox.getSelectionModel().getSelectedItem(), finalActivationDate);
+    }
+
+    private void updateMonthSelector(Integer selectedYear, LocalDateTime activationDate) {
+        if (selectedYear == null) {
+            monthSelectorComboBox.setItems(FXCollections.emptyObservableList());
+            return;
+        }
+
+        int startMonth = (selectedYear == activationDate.getYear()) ? activationDate.getMonthValue() : 1;
+        int endMonth = (selectedYear == Year.now().getValue()) ? LocalDate.now().getMonthValue() : LAST_MONTH_OF_YEAR;
+
+        List<Month> validMonths = IntStream.rangeClosed(startMonth, endMonth)
+                .mapToObj(Month::of)
+                .collect(Collectors.toList());
+        monthSelectorComboBox.setItems(FXCollections.observableArrayList(validMonths));
+        monthSelectorComboBox.getSelectionModel().selectFirst();
     }
 
     @FXML
@@ -134,27 +184,6 @@ public final class TransactionHistoryController {
         } catch (Exception e) {
             showError("Error de Navegación", "No se pudo volver a la pantalla principal.");
         }
-    }
-
-    private List<Card> getMockCards() {
-        return List.of(
-                new Card.Builder()
-                        .id(UUID.randomUUID())
-                        .type(CardType.CREDIT)
-                        .cardNumber("1111222233334444")
-                        .expirationDate(LocalDate.now().plusYears(DEFAULT_EXPIRATION_YEARS_FUTURE))
-                        .cardHolderName("Laura")
-                        .status("ACTIVE")
-                        .build(),
-                new Card.Builder()
-                        .id(UUID.randomUUID())
-                        .type(CardType.DEBIT)
-                        .cardNumber("5555666677778888")
-                        .expirationDate(LocalDate.now().plusYears(DEFAULT_EXPIRATION_YEARS_FUTURE))
-                        .cardHolderName("Laura")
-                        .status("ACTIVE")
-                        .build()
-        );
     }
 
     private void showError(String title, String content) {
