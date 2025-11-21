@@ -175,7 +175,7 @@
          El repositorio de GitLab Package Registry para commons-module debe estar aquí. -->
     <repositories>
         <repository>
-            <id>gitlab-maven</id>
+            <id>gitlab-maven-commons-module</id>
             <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
             <releases><enabled>true</enabled></releases>
             <snapshots><enabled>true</enabled></snapshots>
