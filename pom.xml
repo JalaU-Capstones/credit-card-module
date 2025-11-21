@@ -8,7 +8,7 @@
 
     <groupId>org.jala.university</groupId>
     <artifactId>credit-card-module</artifactId>
-    <version>0.1pre</version>
+    <version>0.1.0</version>
     <packaging>jar</packaging>
 
     <name>Credit Card Module</name>
@@ -175,18 +175,19 @@
          El repositorio de GitLab Package Registry para commons-module debe estar aquí. -->
     <repositories>
         <repository>
-            <id>gitlab-maven-commons-module</id> <!-- ID descriptivo para este repositorio -->
+            <id>gitlab-maven</id>
             <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
             <releases><enabled>true</enabled></releases>
             <snapshots><enabled>true</enabled></snapshots>
         </repository>
+
         <repository>
-            <id>gitlab-maven-account-module</id> <!-- ID descriptivo para este repositorio -->
+            <id>gitlab-maven-account-module</id>
             <url>https://gitlab.com/api/v4/projects/74944101/packages/maven</url>
             <releases><enabled>true</enabled></releases>
             <snapshots><enabled>true</enabled></snapshots>
         </repository>
-        <!-- Puedes añadir otros repositorios si son necesarios para dependencias públicas -->
+
         <repository>
             <id>central</id>
             <url>https://repo.maven.apache.org/maven2</url>
@@ -194,6 +195,7 @@
             <snapshots><enabled>false</enabled></snapshots>
         </repository>
     </repositories>
+
 
     <distributionManagement>
         <repository>

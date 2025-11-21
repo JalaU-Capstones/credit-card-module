@@ -1,72 +1,77 @@
 <settings xmlns="http://maven.apache.org/SETTINGS/1.1.0"
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.1.0 http://maven.apache.org/xsd/settings-1.1.0.xsd">
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.1.0 http://maven.apache.org/xsd/settings-1.1.0.xsd">
 
-  <servers>
-    <!-- Servidor para autenticar la publicación del 'credit-card-module' en GitLab Package Registry (Project ID: 74944136) -->
-    <server>
-      <id>gitlab-maven-credit-card-module</id>
-      <username>gitlab-ci-token</username>
-      <password>${env.CI_JOB_TOKEN}</password>
-    </server>
-    <server>
-      <id>gitlab-maven-credit-card-module-snapshots</id>
-      <username>gitlab-ci-token</username>
-      <password>${env.CI_JOB_TOKEN}</password>
-    </server>
+    <servers>
+        <!-- Deploy credit-card-module (solo CI) -->
+        <server>
+            <id>gitlab-maven-credit-card-module</id>
+            <username>gitlab-ci-token</username>
+            <password>${env.CI_JOB_TOKEN}</password>
+        </server>
 
-    <!-- Servidor para autenticar la descarga del 'commons-module' desde GitLab Package Registry (Project ID: 74944121) -->
-    <server>
-      <id>gitlab-maven-commons-module</id>
-      <username>${env.COMMONS_MODULE_USER}</username>
-      <password>${env.COMMONS_MODULE_TOKEN}</password>
-    </server>
+        <server>
+            <id>gitlab-maven-credit-card-module-snapshots</id>
+            <username>gitlab-ci-token</username>
+            <password>${env.CI_JOB_TOKEN}</password>
+        </server>
 
-    <!-- Servidor para autenticar la descarga del 'account-module' desde GitLab Package Registry (Project ID: 74944101) -->
-    <server>
-        <id>gitlab-maven-account-module</id>
-        <username>${env.ACCOUNT_MODULE_USER}</username>
-        <password>${env.ACCOUNT_MODULE_TOKEN}</password>
-    </server>
+        <!-- Download commons-module -->
+        <server>
+            <id>gitlab-maven</id>
+            <username>${env.COMMONS_MODULE_USER}</username>
+            <password>${env.COMMONS_MODULE_TOKEN}</password>
+        </server>
 
-  </servers>
-
-  <profiles>
-    <profile>
-      <id>gitlab</id>
-      <repositories>
-        <!-- Repositorio para resolver dependencias del 'commons-module' desde GitLab Package Registry -->
-        <repository>
-          <id>gitlab-maven-commons-module</id>
-          <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
-          <releases><enabled>true</enabled></releases>
-          <snapshots><enabled>true</enabled></snapshots>
-        </repository>
-        <!-- Repositorio para resolver dependencias del 'account-module' desde GitLab Package Registry -->
-        <repository>
+        <!-- Download account-module -->
+        <server>
             <id>gitlab-maven-account-module</id>
-            <url>https://gitlab.com/api/v4/projects/74944101/packages/maven</url>
-            <releases><enabled>true</enabled></releases>
-            <snapshots><enabled>true</enabled></snapshots>
-        </repository>
-        <!-- Repositorio para resolver dependencias internas del 'credit-card-module' desde GitLab Package Registry -->
-        <repository>
-          <id>gitlab-maven-credit-card-module</id>
-          <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
-          <releases><enabled>true</enabled></releases>
-          <snapshots><enabled>true</enabled></snapshots>
-        </repository>
-        <repository>
-          <id>gitlab-maven-credit-card-module-snapshots</id>
-          <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
-          <releases><enabled>false</enabled></releases>
-          <snapshots><enabled>true</enabled></snapshots>
-        </repository>
-      </repositories>
-    </profile>
-  </profiles>
+            <username>${env.ACCOUNT_MODULE_USER}</username>
+            <password>${env.ACCOUNT_MODULE_TOKEN}</password>
+        </server>
+    </servers>
 
-  <activeProfiles>
-    <activeProfile>gitlab</activeProfile>
-  </activeProfiles>
+    <profiles>
+        <profile>
+            <id>gitlab</id>
+            <repositories>
+
+                <!-- commons-module -->
+                <repository>
+                    <id>gitlab-maven</id>
+                    <url>https://gitlab.com/api/v4/projects/74944121/packages/maven</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                </repository>
+
+                <!-- account-module -->
+                <repository>
+                    <id>gitlab-maven-account-module</id>
+                    <url>https://gitlab.com/api/v4/projects/74944101/packages/maven</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                </repository>
+
+                <!-- credit-card-module artifacts -->
+                <repository>
+                    <id>gitlab-maven-credit-card-module</id>
+                    <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>true</enabled></snapshots>
+                </repository>
+
+                <repository>
+                    <id>gitlab-maven-credit-card-module-snapshots</id>
+                    <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
+                    <releases><enabled>false</enabled></releases>
+                    <snapshots><enabled>true</enabled></snapshots>
+                </repository>
+
+            </repositories>
+        </profile>
+    </profiles>
+
+    <activeProfiles>
+        <activeProfile>gitlab</activeProfile>
+    </activeProfiles>
 </settings>
