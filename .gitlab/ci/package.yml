@@ -4,7 +4,7 @@ package:
   needs: ["build"]
   script:
     - echo "Empaquetando el módulo..."
-    - mvn package -DskipTests # Corregido: solo empaquetar, no desplegar
+    - mvn package -DskipTests -s $CI_PROJECT_DIR/.m2/settings.xml -U
   artifacts:
     paths:
       - target/*.jar
