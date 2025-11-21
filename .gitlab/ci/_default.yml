@@ -18,7 +18,7 @@
     - export CI_JOB_TOKEN="${CI_JOB_TOKEN}"
 
     - echo "Expandiendo variables en settings.xml..."
-    - envsubst < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
+    - envsubst '$CI_JOB_TOKEN $ACCOUNT_MODULE_USER $ACCOUNT_MODULE_TOKEN $COMMONS_MODULE_USER $COMMONS_MODULE_TOKEN' < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
 
     # Verificar que las variables se sustituyeron (sin mostrar tokens)
     - |
