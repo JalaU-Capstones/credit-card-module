@@ -17,7 +17,7 @@
 
     <!-- Servidor para autenticar la descarga del 'commons-module' desde GitLab Package Registry (Project ID: 74944121) -->
     <server>
-        <id>gitlab-maven</id>
+        <id>gitlab-maven-commons-module</id>
         <username>${env.COMMONS_MODULE_USER}</username>
         <password>${env.COMMONS_MODULE_TOKEN}</password>
     </server>
