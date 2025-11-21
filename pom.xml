@@ -22,8 +22,8 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
 
-        <commons.module.version>1.0-SNAPSHOT</commons.module.version>
-        <accounts.module.version>1.0-SNAPSHOT</accounts.module.version>
+        <commons.module.version>1.0.0</commons.module.version>
+        <accounts.module.version>1.0.0</accounts.module.version>
 
         <!-- Versiones actualizadas -->
         <spring.boot.version>3.4.2</spring.boot.version>
