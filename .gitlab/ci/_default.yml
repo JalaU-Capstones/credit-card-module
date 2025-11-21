@@ -19,16 +19,26 @@
     - export CI_JOB_TOKEN="${CI_JOB_TOKEN}"
 
     - echo "Expandiendo variables en settings.xml..."
-    - envsubst '$CI_PROJECT_ID $CI_JOB_TOKEN $ACCOUNT_MODULE_USER $ACCOUNT_MODULE_TOKEN $COMMONS_MODULE_USER $COMMONS_MODULE_TOKEN' < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
+    - envsubst < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
 
-    # Verificar que las variables se sustituyeron (sin mostrar tokens)
+    # Verificación simplificada y más robusta
     - |
       echo "Verificando sustitución de variables en settings.xml..."
-      PLACEHOLDERS_LEFT=$(grep -o '\${[A-Z_]*}' "$CI_PROJECT_DIR/.m2/settings.xml" | wc -l)
-      if [ "$PLACEHOLDERS_LEFT" -eq 0 ]; then
-        echo "Verificación exitosa: Todas las variables fueron sustituidas correctamente."
+      if grep -q '\${' "$CI_PROJECT_DIR/.m2/settings.xml"; then
+        echo "ERROR: Quedan variables sin sustituir en settings.xml:"
+        grep -n '\${' "$CI_PROJECT_DIR/.m2/settings.xml"
+        exit 1
       else
-        echo "Error: Quedan $PLACEHOLDERS_LEFT variables sin sustituir en settings.xml."
+        echo "✓ Todas las variables fueron sustituidas correctamente."
+      fi
+
+    # Verificación adicional de que los servidores están configurados
+    - |
+      echo "Verificando configuración de servidores..."
+      if grep -q '<username>' "$CI_PROJECT_DIR/.m2/settings.xml"; then
+        echo "✓ Servidores configurados correctamente."
+      else
+        echo "ERROR: No se encontraron servidores configurados."
         exit 1
       fi
 
