@@ -5,7 +5,7 @@ test_and_coverage:
   stage: test
   script:
     - echo "Running tests and measuring code coverage..."
-    - mvn $MAVEN_CLI_OPTS verify -s $CI_PROJECT_DIR/.m2/settings.xml -U
+    - mvn $MAVEN_CLI_OPTS verify -s /root/.m2/settings.xml -U
   artifacts:
     when: always
     reports:
