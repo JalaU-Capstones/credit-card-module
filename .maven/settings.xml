@@ -10,7 +10,7 @@
                 <httpHeaders>
                     <property>
                         <name>Job-Token</name>
-                        <value>${env.CI_JOB_TOKEN}</value>
+                        <value>${CI_JOB_TOKEN}</value>
                     </property>
                 </httpHeaders>
             </configuration>
@@ -21,7 +21,7 @@
                 <httpHeaders>
                     <property>
                         <name>Job-Token</name>
-                        <value>${env.CI_JOB_TOKEN}</value>
+                        <value>${CI_JOB_TOKEN}</value>
                     </property>
                 </httpHeaders>
             </configuration>
@@ -30,14 +30,14 @@
         <!-- Para módulos externos usando Deploy Tokens -->
         <server>
             <id>gitlab-maven-commons-module</id>
-            <username>${env.COMMONS_MODULE_USER}</username>
-            <password>${env.COMMONS_MODULE_TOKEN}</password>
+            <username>${COMMONS_MODULE_USER}</username>
+            <password>${COMMONS_MODULE_TOKEN}</password>
         </server>
 
         <server>
             <id>gitlab-maven-account-module</id>
-            <username>${env.ACCOUNT_MODULE_USER}</username>
-            <password>${env.ACCOUNT_MODULE_TOKEN}</password>
+            <username>${ACCOUNT_MODULE_USER}</username>
+            <password>${ACCOUNT_MODULE_TOKEN}</password>
         </server>
     </servers>
 
