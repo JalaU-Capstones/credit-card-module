@@ -16,7 +16,8 @@ test:
     - echo "ACCOUNT_MODULE_TOKEN length: ${#ACCOUNT_MODULE_TOKEN}"
 
     - echo "Probando acceso vía curl a account-module..."
-    - curl -v -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/maven-metadata.xml" || true
+    - curl -v -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" \
+      "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/maven-metadata.xml" || true
 
     - mvn test
 
