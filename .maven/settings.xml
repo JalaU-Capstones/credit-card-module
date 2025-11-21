@@ -3,27 +3,41 @@
           xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.1.0 http://maven.apache.org/xsd/settings-1.1.0.xsd">
 
     <servers>
+        <!-- Para el proyecto actual usando CI_JOB_TOKEN -->
         <server>
             <id>gitlab-maven-credit-card-module</id>
-            <username>gitlab-ci-token</username>
-            <password>${CI_JOB_TOKEN}</password>
+            <configuration>
+                <httpHeaders>
+                    <property>
+                        <name>Job-Token</name>
+                        <value>${env.CI_JOB_TOKEN}</value>
+                    </property>
+                </httpHeaders>
+            </configuration>
         </server>
         <server>
             <id>gitlab-maven-credit-card-module-snapshots</id>
-            <username>gitlab-ci-token</username>
-            <password>${CI_JOB_TOKEN}</password>
+            <configuration>
+                <httpHeaders>
+                    <property>
+                        <name>Job-Token</name>
+                        <value>${env.CI_JOB_TOKEN}</value>
+                    </property>
+                </httpHeaders>
+            </configuration>
         </server>
 
+        <!-- Para módulos externos usando Deploy Tokens -->
         <server>
             <id>gitlab-maven-commons-module</id>
-            <username>${COMMONS_MODULE_USER}</username>
-            <password>${COMMONS_MODULE_TOKEN}</password>
+            <username>${env.COMMONS_MODULE_USER}</username>
+            <password>${env.COMMONS_MODULE_TOKEN}</password>
         </server>
 
         <server>
             <id>gitlab-maven-account-module</id>
-            <username>${ACCOUNT_MODULE_USER}</username>
-            <password>${ACCOUNT_MODULE_TOKEN}</password>
+            <username>${env.ACCOUNT_MODULE_USER}</username>
+            <password>${env.ACCOUNT_MODULE_TOKEN}</password>
         </server>
     </servers>
 
@@ -47,12 +61,6 @@
                     <id>gitlab-maven-credit-card-module</id>
                     <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
                     <releases><enabled>true</enabled></releases>
-                    <snapshots><enabled>true</enabled></snapshots>
-                </repository>
-                <repository>
-                    <id>gitlab-maven-credit-card-module-snapshots</id>
-                    <url>https://gitlab.com/api/v4/projects/74944136/packages/maven</url>
-                    <releases><enabled>false</enabled></releases>
                     <snapshots><enabled>true</enabled></snapshots>
                 </repository>
             </repositories>

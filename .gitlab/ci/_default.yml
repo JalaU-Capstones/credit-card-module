@@ -15,14 +15,20 @@
     - export COMMONS_MODULE_TOKEN="${COMMONS_MODULE_TOKEN}"
     - export ACCOUNT_MODULE_USER="${ACCOUNT_MODULE_USER}"
     - export ACCOUNT_MODULE_TOKEN="${ACCOUNT_MODULE_TOKEN}"
-    - export CREDIT_CARD_MODULE_USER="${CREDIT_CARD_MODULE_USER}"
-    - export CREDIT_CARD_MODULE_TOKEN="${CREDIT_CARD_MODULE_TOKEN}"
+    - export CI_JOB_TOKEN="${CI_JOB_TOKEN}"
 
     - echo "Expandiendo variables en settings.xml..."
     - envsubst < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
 
     # Verificar que las variables se sustituyeron (sin mostrar tokens)
-    - echo "Verificando settings.xml..."
-    - grep -c "gitlab-ci-token" $CI_PROJECT_DIR/.m2/settings.xml || echo "Variables sustituidas correctamente"
+    - |
+      echo "Verificando sustitución de variables en settings.xml..."
+      PLACEHOLDERS_LEFT=$(grep -o '\${[A-Z_]*}' "$CI_PROJECT_DIR/.m2/settings.xml" | wc -l)
+      if [ "$PLACEHOLDERS_LEFT" -eq 0 ]; then
+        echo "Verificación exitosa: Todas las variables fueron sustituidas correctamente."
+      else
+        echo "Error: Quedan $PLACEHOLDERS_LEFT variables sin sustituir en settings.xml."
+        exit 1
+      fi
 
     - echo "Maven configurado."

@@ -3,7 +3,7 @@ test:
   stage: test
   needs: ["lint"]
   script:
-    - mvn test
+    - mvn test -s $CI_PROJECT_DIR/.m2/settings.xml
 
   artifacts:
     when: always
