@@ -3,6 +3,14 @@ test:
   stage: test
   needs: ["lint"]
   script:
+    - echo "=== Verificando Variables de Autenticación ==="
+    - echo "ACCOUNT_MODULE_USER = '$ACCOUNT_MODULE_USER'"
+    - echo "ACCOUNT_MODULE_TOKEN length = ${#ACCOUNT_MODULE_TOKEN}"
+    - echo "COMMONS_MODULE_USER = '$COMMONS_MODULE_USER'"
+    - echo "COMMONS_MODULE_TOKEN length = ${#COMMONS_MODULE_TOKEN}"
+    - echo "CREDIT_CARD_MODULE_USER = '$CREDIT_CARD_MODULE_USER'"
+    - echo "CREDIT_CARD_MODULE_TOKEN length = ${#CREDIT_CARD_MODULE_TOKEN}"
+    - echo "=============================================="
     - mvn test
   artifacts:
     paths:
