@@ -27,6 +27,6 @@ test:
       - target/surefire-reports/
       - target/jacoco.exec
       - target/classes/
-    reports:
-      junit:
-        - "target/surefire-reports/TEST-*.xml"
+  reports:
+    junit:
+      - "target/surefire-reports/TEST-*.xml"
