@@ -3,7 +3,7 @@ build:
   stage: build
   needs: ["coverage"]
   script:
-    - mvn compile
+    - mvn compile -s $CI_PROJECT_DIR/.m2/settings.xml -U
   artifacts:
     paths:
       - target/*.jar
