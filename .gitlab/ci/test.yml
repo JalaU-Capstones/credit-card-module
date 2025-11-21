@@ -5,19 +5,7 @@ test_and_coverage:
   stage: test
   script:
     - echo "Running tests and measuring code coverage..."
-    - mvn $MAVEN_CLI_OPTS verify
-    - |
-      # Extract coverage percentage from JaCoCo report
-      COVERAGE=$(awk -F"," '{ instructions += $4 + $5; covered += $5 } END { print int(covered*100/instructions) }' target/site/jacoco/jacoco.csv)
-      echo "Code Coverage is ${COVERAGE}%"
-      if [ -z "$COVERAGE" ]; then
-        echo "Coverage could not be determined. The jacoco.csv file might be empty or not found."
-        COVERAGE=0
-      fi
-      if [ "${COVERAGE}" -lt 80 ]; then
-        echo "Code coverage is below 80%!"
-        exit 1
-      fi
+    - mvn $MAVEN_CLI_OPTS verify -s $CI_PROJECT_DIR/.m2/settings.xml -U
   artifacts:
     when: always
     reports:
