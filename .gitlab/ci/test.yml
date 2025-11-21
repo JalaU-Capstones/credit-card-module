@@ -12,8 +12,8 @@ test:
     - echo "Files in HOME .m2:"
     - ls -la "$HOME/.m2" || true
 
-    - echo "ACCOUNT_MODULE_USER: ${ACCOUNT_MODULE_USER}"
-    - echo "ACCOUNT_MODULE_TOKEN length: ${#ACCOUNT_MODULE_TOKEN}"
+    - echo "ACCOUNT_MODULE_USER: '${ACCOUNT_MODULE_USER}'"
+    - echo "ACCOUNT_MODULE_TOKEN length: '${#ACCOUNT_MODULE_TOKEN}'"
 
     - echo "Probando acceso vía curl a account-module..."
     - >
