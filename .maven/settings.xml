@@ -6,25 +6,13 @@
         <!-- Para el proyecto actual usando CI_JOB_TOKEN -->
         <server>
             <id>gitlab-maven-credit-card-module</id>
-            <configuration>
-                <httpHeaders>
-                    <property>
-                        <name>Job-Token</name>
-                        <value>${CI_JOB_TOKEN}</value>
-                    </property>
-                </httpHeaders>
-            </configuration>
+            <username>gitlab-ci-token</username>
+            <password>${CI_JOB_TOKEN}</password>
         </server>
         <server>
             <id>gitlab-maven-credit-card-module-snapshots</id>
-            <configuration>
-                <httpHeaders>
-                    <property>
-                        <name>Job-Token</name>
-                        <value>${CI_JOB_TOKEN}</value>
-                    </property>
-                </httpHeaders>
-            </configuration>
+            <username>gitlab-ci-token</username>
+            <password>${CI_JOB_TOKEN}</password>
         </server>
 
         <!-- Para módulos externos usando Deploy Tokens -->
