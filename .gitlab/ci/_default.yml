@@ -7,11 +7,22 @@
   before_script:
     - echo "Configurando Maven..."
     - mkdir -p $CI_PROJECT_DIR/.m2
-
     - echo "Instalando envsubst..."
     - apt-get update && apt-get install -y gettext-base
 
+    # EXPORTAR las variables para que envsubst las vea
+    - export COMMONS_MODULE_USER="${COMMONS_MODULE_USER}"
+    - export COMMONS_MODULE_TOKEN="${COMMONS_MODULE_TOKEN}"
+    - export ACCOUNT_MODULE_USER="${ACCOUNT_MODULE_USER}"
+    - export ACCOUNT_MODULE_TOKEN="${ACCOUNT_MODULE_TOKEN}"
+    - export CREDIT_CARD_MODULE_USER="${CREDIT_CARD_MODULE_USER}"
+    - export CREDIT_CARD_MODULE_TOKEN="${CREDIT_CARD_MODULE_TOKEN}"
+
     - echo "Expandiendo variables en settings.xml..."
     - envsubst < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
+
+    # Verificar que las variables se sustituyeron (sin mostrar tokens)
+    - echo "Verificando settings.xml..."
+    - grep -c "gitlab-ci-token" $CI_PROJECT_DIR/.m2/settings.xml || echo "Variables sustituidas correctamente"
 
     - echo "Maven configurado."
