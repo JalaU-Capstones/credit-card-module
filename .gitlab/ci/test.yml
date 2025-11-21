@@ -11,6 +11,9 @@ test:
     - echo "CREDIT_CARD_MODULE_USER = '$CREDIT_CARD_MODULE_USER'"
     - echo "CREDIT_CARD_MODULE_TOKEN length = ${#CREDIT_CARD_MODULE_TOKEN}"
     - echo "=============================================="
+    - echo "=== Probando CURL desde dentro del job ==="
+    - curl -v -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" \
+      "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/1.0.0/account-module-1.0.0.pom"
     - mvn test
   artifacts:
     paths:
