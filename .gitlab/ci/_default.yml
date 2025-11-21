@@ -2,10 +2,16 @@
   image: maven:3.9.6-eclipse-temurin-17
 
   variables:
-    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository" # Usar CI_PROJECT_DIR para la ruta del repositorio local
+    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
 
   before_script:
     - echo "Configurando Maven..."
     - mkdir -p $CI_PROJECT_DIR/.m2
-    - cp $CI_PROJECT_DIR/.maven/settings.xml $CI_PROJECT_DIR/.m2/settings.xml
+
+    - echo "Instalando envsubst..."
+    - apt-get update && apt-get install -y gettext-base
+
+    - echo "Expandiendo variables en settings.xml..."
+    - envsubst < $CI_PROJECT_DIR/.maven/settings.xml > $CI_PROJECT_DIR/.m2/settings.xml
+
     - echo "Maven configurado."

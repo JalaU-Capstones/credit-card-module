@@ -3,20 +3,7 @@ test:
   stage: test
   needs: ["lint"]
   script:
-    - echo "=== Verificando Variables de Entorno ==="
-    - echo "ACCOUNT_MODULE_USER=${ACCOUNT_MODULE_USER}"
-    - echo "ACCOUNT_MODULE_TOKEN length=${#ACCOUNT_MODULE_TOKEN}"
-    - echo "COMMONS_MODULE_USER=${COMMONS_MODULE_USER}"
-    - echo "COMMONS_MODULE_TOKEN length=${#COMMONS_MODULE_TOKEN}"
-
-    - echo "=== Contenido del settings.xml ==="
-    - cat $CI_PROJECT_DIR/.m2/settings.xml | grep -A 3 "gitlab-maven-account-module"
-
-    - echo "=== Test de autenticación directa ==="
-    - curl -I -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/1.0.0/account-module-1.0.0.pom"
-
-    - echo "=== Ejecutando Maven con debug ==="
-    - mvn -X test 2>&1 | grep -A 10 "gitlab-maven-account-module" | head -20
+    - mvn test
 
   artifacts:
     when: always
