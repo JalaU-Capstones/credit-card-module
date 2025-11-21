@@ -2,18 +2,18 @@ test:
   extends: .default
   stage: test
   needs: ["lint"]
-  script:
-    - echo "HOME: $HOME"
-    - echo "CI_PROJECT_DIR: $CI_PROJECT_DIR"
-    - echo "Files in project .m2:"
-    - ls -la $CI_PROJECT_DIR/.m2 || true
-    - echo "Files in HOME .m2:"
-    - ls -la $HOME/.m2 || true
-    - echo "ACCOUNT_MODULE_USER: ${ACCOUNT_MODULE_USER}"
-    - echo "ACCOUNT_MODULE_TOKEN length: $(echo -n "$ACCOUNT_MODULE_TOKEN" | wc -c)"
-    - echo "Probando acceso vía curl a account-module..."
-    - curl -v -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/maven-metadata.xml" || true
-    - mvn test
+  script: |
+    echo "HOME: $HOME"
+    echo "CI_PROJECT_DIR: $CI_PROJECT_DIR"
+    echo "Files in project .m2:"
+    ls -la $CI_PROJECT_DIR/.m2 || true
+    echo "Files in HOME .m2:"
+    ls -la $HOME/.m2 || true
+    echo "ACCOUNT_MODULE_USER: ${ACCOUNT_MODULE_USER}"
+    echo "ACCOUNT_MODULE_TOKEN length: $(echo -n "$ACCOUNT_MODULE_TOKEN" | wc -c)"
+    echo "Probando acceso vía curl a account-module..."
+    curl -v -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/maven-metadata.xml" || true
+    mvn test
   artifacts:
     paths:
       - target/surefire-reports/
