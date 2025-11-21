@@ -3,22 +3,19 @@ test:
   stage: test
   needs: ["lint"]
   script:
-    - echo "=== Verificando Variables de Autenticación ==="
-    - echo "ACCOUNT_MODULE_USER = '$ACCOUNT_MODULE_USER'"
-    - echo "ACCOUNT_MODULE_TOKEN length = ${#ACCOUNT_MODULE_TOKEN}"
-    - echo "COMMONS_MODULE_USER = '$COMMONS_MODULE_USER'"
-    - echo "COMMONS_MODULE_TOKEN length = ${#COMMONS_MODULE_TOKEN}"
-    - echo "CREDIT_CARD_MODULE_USER = '$CREDIT_CARD_MODULE_USER'"
-    - echo "CREDIT_CARD_MODULE_TOKEN length = ${#CREDIT_CARD_MODULE_TOKEN}"
-    - echo "=============================================="
-    - echo "=== Probando CURL desde dentro del job ==="
-    - curl -v -u "$ACCOUNT_MODULE_USER:$ACCOUNT_MODULE_TOKEN" "https://gitlab.com/api/v4/projects/74944101/packages/maven/org/jala/university/account-module/1.0.0/account-module-1.0.0.pom"
-    - mvn test
+    - |
+      mvn test \
+        -Dgitlab.account.user=$ACCOUNT_MODULE_USER \
+        -Dgitlab.account.token=$ACCOUNT_MODULE_TOKEN \
+        -Dgitlab.commons.user=$COMMONS_MODULE_USER \
+        -Dgitlab.commons.token=$COMMONS_MODULE_TOKEN
+
   artifacts:
+    when: always
     paths:
       - target/surefire-reports/
       - target/jacoco.exec
       - target/classes/
     reports:
       junit:
-        - "target/surefire-reports/TEST-*.xml"
+        - target/surefire-reports/TEST-*.xml
