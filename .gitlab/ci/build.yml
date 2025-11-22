@@ -1,14 +1,13 @@
-# Build and Publish Stage
+# Build Stage
 
-build_and_publish:
+build_job:
   extends: default
   stage: build
   script:
-    - echo "Building and publishing project..."
-    - mvn $MAVEN_CLI_OPTS clean install deploy -s /root/.m2/settings.xml
+    - echo "Building project..."
+    - mvn $MAVEN_CLI_OPTS clean install -s /root/.m2/settings.xml -U
   artifacts:
     paths:
       - target/*.jar
     expire_in: 1 week
-  # 'only' clause removed as it's handled by the global workflow in gitlab-ci.yml
   allow_failure: false
