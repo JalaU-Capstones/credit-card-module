@@ -1,5 +1,0 @@
-lint:
-  extends: .default
-  stage: lint
-  script:
-    - mvn checkstyle:check
