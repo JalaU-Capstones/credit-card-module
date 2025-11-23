@@ -33,11 +33,6 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * Service implementation for credit card operations.
- * This class is not intended for extension and is only non-final to allow
- * for Spring AOP proxying (e.g., for @Transactional behavior).
- */
 @Service
 public class CreditCardServiceImpl implements CreditCardService {
 
@@ -55,7 +50,7 @@ public class CreditCardServiceImpl implements CreditCardService {
     private static final double CREDIT_PERCENTAGE = 0.4;
     private static final int UNIQUE_PART_LENGTH = 6;
     private static final long NANOS_TO_MILLIS = 1_000_000L;
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
     public CreditCardServiceImpl(CreditCardServiceDependencies dependencies) {
         this.entityManager = dependencies.getEntityManager();
@@ -69,9 +64,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Retrieves a list of credit card applications by user ID.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param userId The ID of the user.
+     * @return A list of CreditCardApplication objects.
      */
     @Override
     public List<CreditCardApplication> getApplicationsByUserId(UUID userId) {
@@ -79,9 +76,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Validates the previous steps of a credit card application.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param application The credit card application to validate.
+     * @return An OperationResult indicating success or failure.
      */
     @Override
     public OperationResult validatePreviousSteps(CreditCardApplication application) {
@@ -92,9 +91,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Submits a credit card application.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param application The credit card application to submit.
+     * @return An OperationResult indicating success or failure.
      */
     @Override
     public OperationResult submitRequest(CreditCardApplication application) {
@@ -107,8 +108,8 @@ public class CreditCardServiceImpl implements CreditCardService {
             String errorMessage = "No se puede enviar la solicitud. "
                     + "Falta completar las siguientes secciones:\n"
                     + errors.stream()
-                          .map(ValidationError::getMessage)
-                          .collect(Collectors.joining("\n- ", "- ", ""));
+                    .map(ValidationError::getMessage)
+                    .collect(Collectors.joining("\n- ", "- ", ""));
             long duration = (System.nanoTime() - startTime) / NANOS_TO_MILLIS;
             LOGGER.warn("Submit request validation failed for requestId: {}. Duration: {} ms. Errors: {}",
                     application.getId(), duration, errorMessage);
@@ -137,16 +138,18 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Saves a credit card application along with its attached documents.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param application The credit card application to save.
+     * @return The saved CreditCardApplication object.
      */
     @Override
     @Transactional
     public CreditCardApplication saveWithDocuments(CreditCardApplication application) {
         LOGGER.info("Saving application with {} documents for requestId: {}",
-                 application.getAttachedDocuments() != null ? application.getAttachedDocuments().size() : 0,
-                 application.getId());
+                application.getAttachedDocuments() != null ? application.getAttachedDocuments().size() : 0,
+                application.getId());
 
         LOGGER.info("Before saving documents - Application ID: {}, User ID: {}",
                 application.getId(), application.getUserId());
@@ -183,7 +186,7 @@ public class CreditCardServiceImpl implements CreditCardService {
         }
 
         LOGGER.info("Application saved successfully with ID: {} and {} documents.",
-                 application.getId(), application.getAttachedDocuments().size());
+                application.getId(), application.getAttachedDocuments().size());
 
         auditService.registerLog(
                 "USR-1045",
@@ -195,9 +198,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Collects validation errors for a given credit card application.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param application The credit card application to validate.
+     * @return A list of ValidationError objects.
      */
     @Override
     public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
@@ -257,9 +262,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Updates the status of a credit card application to "In Review".
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param requestId The ID of the request to update.
+     * @return An OperationResult indicating success or failure.
      */
     @Override
     @Transactional
@@ -287,9 +294,12 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Updates the details of a credit card application.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param requestId The ID of the request to update.
+     * @param updatedApplication The CreditCardApplication object with updated details.
+     * @return An OperationResult indicating success or failure.
      */
     @Override
     @Transactional
@@ -355,9 +365,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Calculates the maximum credit limit based on salary.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param salary The monthly salary.
+     * @return The calculated maximum credit limit.
      */
     public double calculateMaxLimit(double salary) {
         if (salary <= 0) {
@@ -368,33 +380,37 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Validates a selected credit limit against the maximum allowed based on salary.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param selectedLimit The credit limit selected by the user.
+     * @param salary The monthly salary.
      */
     public void validateCreditLimit(double selectedLimit, double salary) {
         if (selectedLimit <= 0) {
-          LOGGER.warn("Credit limit validation failed: Selected limit ({}) is not positive.", selectedLimit);
-          throw new IllegalArgumentException("El límite de crédito debe ser mayor a cero.");
+            LOGGER.warn("Credit limit validation failed: Selected limit ({}) is not positive.", selectedLimit);
+            throw new IllegalArgumentException("El límite de crédito debe ser mayor a cero.");
         }
 
         double maxLimit = calculateMaxLimit(salary);
 
         if (selectedLimit > maxLimit) {
-          LOGGER.warn("Credit limit validation failed: Selected limit ({}) exceeds max limit ({}).",
-                  selectedLimit, maxLimit);
-          throw new IllegalArgumentException("El monto seleccionado ("
-              + selectedLimit
-              + ") excede el máximo permitido ("
-              + maxLimit
-              + ").");
+            LOGGER.warn("Credit limit validation failed: Selected limit ({}) exceeds max limit ({}).",
+                    selectedLimit, maxLimit);
+            throw new IllegalArgumentException("El monto seleccionado ("
+                    + selectedLimit
+                    + ") excede el máximo permitido ("
+                    + maxLimit
+                    + ").");
         }
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Saves an attached document.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param documentDto The DTO of the document to save.
+     * @return The DTO of the saved document.
      */
     @Override
     public AttachedDocumentDto save(final AttachedDocumentDto documentDto) {
@@ -407,9 +423,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Finds attached documents by application ID.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param solicitudId The ID of the application.
+     * @return A list of AttachedDocumentDto objects.
      */
     @Override
     public List<AttachedDocumentDto> findBySolicitudId(final UUID solicitudId) {
@@ -421,9 +439,12 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Finds an attached document by its document ID.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param documentId The ID of the document.
+     * @return The AttachedDocumentDto object.
+     * @throws NoSuchElementException if the document is not found.
      */
     @Override
     public AttachedDocumentDto findByDocumentId(final UUID documentId) {
@@ -433,9 +454,13 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Uploads a document for a client.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param clienteId The ID of the client.
+     * @param type The type of the document.
+     * @param file The file to upload.
+     * @return The DTO of the uploaded document.
      */
     @Override
     public AttachedDocumentDto uploadDocument(final UUID clienteId, final DocumentType type, final File file) {
@@ -471,9 +496,11 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation is not designed for extension.
+     * Validates the documents attached to a credit card application.
+     * This method is part of a Spring-managed service and should not be overridden directly.
+     * If extension is required, consider using composition or a separate service.
+     * @param application The credit card application whose documents are to be validated.
+     * @return A list of error messages if validation fails, an empty list otherwise.
      */
     @Override
     public List<String> validateApplicationDocuments(final CreditCardApplication application) {

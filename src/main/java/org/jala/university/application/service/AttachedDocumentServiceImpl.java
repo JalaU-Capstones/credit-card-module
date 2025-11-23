@@ -11,11 +11,8 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * Implementation of the AttachedDocumentService.
- */
 @Service
-public final class AttachedDocumentServiceImpl implements AttachedDocumentService { // Made final
+public final class AttachedDocumentServiceImpl implements AttachedDocumentService {
 
     private final AttachedDocumentRepository attachedDocumentRepository;
     private final AttachedDocumentMapper attachedDocumentMapper;

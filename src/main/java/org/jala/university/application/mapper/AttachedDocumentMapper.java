@@ -4,17 +4,15 @@ import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.domain.entity.AttachedDocument;
 import org.springframework.stereotype.Component;
 
-/**
- * Mapper for converting between {@link AttachedDocument} entities and {@link AttachedDocumentDto} DTOs.
- */
 @Component
 public class AttachedDocumentMapper {
 
     /**
-     * Maps an {@link AttachedDocument} entity to an {@link AttachedDocumentDto} DTO.
-     *
-     * @param document The {@link AttachedDocument} entity to map.
-     * @return A new {@link AttachedDocumentDto} instance.
+     * Maps an AttachedDocument entity to an AttachedDocumentDto.
+     * This method is part of a Spring-managed component and should not be overridden directly.
+     * If extension is required, consider using composition or a separate mapper.
+     * @param document The AttachedDocument entity to map.
+     * @return The mapped AttachedDocumentDto, or null if the input is null.
      */
     public AttachedDocumentDto mapTo(final AttachedDocument document) {
         if (document == null) {
@@ -23,7 +21,7 @@ public class AttachedDocumentMapper {
         return new AttachedDocumentDto(
                 document.getId(),
                 document.getSolicitudId(),
-                document.getClienteId(), // Added clienteId
+                document.getClienteId(),
                 document.getDocumentType(),
                 document.getDocumentFormat(),
                 document.getFileName(),
@@ -36,10 +34,11 @@ public class AttachedDocumentMapper {
     }
 
     /**
-     * Maps an {@link AttachedDocumentDto} DTO to an {@link AttachedDocument} entity.
-     *
-     * @param documentDto The {@link AttachedDocumentDto} DTO to map.
-     * @return A new {@link AttachedDocument} instance.
+     * Maps an AttachedDocumentDto to an AttachedDocument entity.
+     * This method is part of a Spring-managed component and should not be overridden directly.
+     * If extension is required, consider using composition or a separate mapper.
+     * @param documentDto The AttachedDocumentDto to map.
+     * @return The mapped AttachedDocument entity, or null if the input is null.
      */
     public AttachedDocument mapFrom(final AttachedDocumentDto documentDto) {
         if (documentDto == null) {

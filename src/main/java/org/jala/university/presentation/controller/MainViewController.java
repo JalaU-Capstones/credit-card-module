@@ -3,6 +3,7 @@ package org.jala.university.presentation.controller;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.stage.Stage;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.CreditCardApplication;
@@ -41,15 +42,17 @@ public final class MainViewController {
 
     @FXML
     public void initialize() {
+        refreshForm();
+    }
+
+    public void loadIfNotAuthenticated(Stage stage) {
         if (sessionService.getCurrentUserId() == null) {
             try {
-                sceneSwitcher.switchScene(logoutButton, "/view/LoginView.fxml", "Login");
+                sceneSwitcher.switchScene(stage, "/login-view.fxml", "Login");
             } catch (IOException e) {
                 LOGGER.error("Failed to switch to login view", e);
             }
-            return;
         }
-        refreshForm();
     }
 
     public void refreshForm() {

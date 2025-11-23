@@ -4,8 +4,9 @@ import javafx.application.Application;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import org.jala.university.CreditCardModuleApplication;
+import org.jala.university.config.CreditCardModuleApplication;
 import org.jala.university.commons.presentation.util.SpringFXMLLoader;
+import org.jala.university.presentation.controller.MainViewController;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 
@@ -27,6 +28,9 @@ public final class MainView extends Application {
         primaryStage.setScene(new Scene(root));
         primaryStage.setTitle(APPLICATION_TITLE);
         primaryStage.show();
+
+        MainViewController controller = (MainViewController) loadResult.getController();
+        controller.loadIfNotAuthenticated(primaryStage);
     }
 
     @Override

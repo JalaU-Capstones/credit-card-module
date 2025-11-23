@@ -44,6 +44,11 @@ public final class SceneSwitcher {
     @SuppressWarnings("unchecked")
     public <T> void switchScene(Node eventSource, String fxmlPath, String title,
                                 Consumer<T> controllerConfigurator) throws IOException {
+        Scene currentScene = eventSource.getScene();
+        if (currentScene == null) {
+            throw new IllegalStateException("Node is not attached to a scene. Use switchScene(Stage, ...) instead.");
+        }
+
         Scene scene = sceneCache.get(fxmlPath);
         Parent root;
         T controller;
@@ -75,7 +80,7 @@ public final class SceneSwitcher {
             controllerConfigurator.accept(controller);
         }
 
-        Stage stage = (Stage) eventSource.getScene().getWindow();
+        Stage stage = (Stage) currentScene.getWindow();
         stage.setScene(scene);
         stage.setTitle(title);
         stage.show();

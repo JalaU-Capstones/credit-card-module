@@ -56,7 +56,7 @@ public class LoginController {
             UserDto user = userService.getUserByUsername(email);
             if (user != null && user.getPassword().equals(password)) {
                 sessionService.setCurrentUserId(user.getId());
-                sceneSwitcher.switchScene(event, "/view/MainView.fxml", "Main View");
+                sceneSwitcher.switchScene(event, "/MainView.fxml", "Main View");
             } else {
                 errorLabel.setText("Invalid credentials. Please try again.");
             }
@@ -68,7 +68,7 @@ public class LoginController {
     @FXML
     private void handleGoToRegister(ActionEvent event) {
         try {
-            sceneSwitcher.switchScene(event, "/view/RegisterView.fxml", "Register");
+            sceneSwitcher.switchScene(event, "/RegisterView.fxml", "Register");
         } catch (IOException e) {
             errorLabel.setText("Failed to load registration view.");
         }
