@@ -1,19 +1,21 @@
 package org.jala.university.presentation.controller;
 
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import org.jala.university.ServiceFactory;
 import org.jala.university.application.dto.UserDto;
 import org.jala.university.application.service.UserService;
 import org.jala.university.domain.entity.Role;
 import org.jala.university.presentation.util.SceneSwitcher;
+import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
 import java.util.Collections;
 
+@Controller
 public class RegisterController {
 
     @FXML
@@ -37,13 +39,13 @@ public class RegisterController {
     private final UserService userService;
     private final SceneSwitcher sceneSwitcher;
 
-    public RegisterController() {
-        this.userService = ServiceFactory.getInstance().createUserService();
-        this.sceneSwitcher = new SceneSwitcher();
+    public RegisterController(UserService userService, SceneSwitcher sceneSwitcher) {
+        this.userService = userService;
+        this.sceneSwitcher = sceneSwitcher;
     }
 
     @FXML
-    private void handleRegister() {
+    private void handleRegister(ActionEvent event) {
         String name = nameField.getText();
         String email = emailField.getText();
         String password = passwordField.getText();
@@ -62,16 +64,16 @@ public class RegisterController {
                     .accounts(Collections.emptyList())
                     .build();
             userService.createUser(userDto);
-            sceneSwitcher.switchScene(registerButton.getScene(), "/view/LoginView.fxml");
+            sceneSwitcher.switchScene(event, "/login-view.fxml", "Login");
         } catch (Exception e) {
             errorLabel.setText("Failed to register user. Please try again.");
         }
     }
 
     @FXML
-    private void handleBackToLogin() {
+    private void handleBackToLogin(ActionEvent event) {
         try {
-            sceneSwitcher.switchScene(backToLoginButton.getScene(), "/view/LoginView.fxml");
+            sceneSwitcher.switchScene(event, "/login-view.fxml", "Login");
         } catch (IOException e) {
             errorLabel.setText("Failed to load login view.");
         }

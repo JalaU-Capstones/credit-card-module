@@ -8,4 +8,5 @@ import java.util.UUID;
 public interface CreditCardApplicationDAO {
     List<CreditCardApplication> findAllSentApplications();
     void updateApplicationStatus(UUID requestId, String newStatus);
+    List<CreditCardApplication> findByUserId(UUID userId);
 }

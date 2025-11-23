@@ -5,7 +5,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.jala.university.CreditCardModuleApplication;
-import org.jala.university.presentation.util.SpringFXMLLoader;
+import org.jala.university.commons.presentation.util.SpringFXMLLoader;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 

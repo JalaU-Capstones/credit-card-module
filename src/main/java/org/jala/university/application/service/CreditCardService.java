@@ -40,6 +40,8 @@ public interface CreditCardService {
 
     List<String> validateApplicationDocuments(CreditCardApplication application);
 
+    List<CreditCardApplication> getApplicationsByUserId(UUID userId);
+
     interface DocumentStorageService {
         Path store(UUID applicationId,
                    DocumentType documentType,

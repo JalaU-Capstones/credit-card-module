@@ -2,9 +2,7 @@ package org.jala.university.presentation.controller;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
-import org.jala.university.ServiceFactory;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.CreditCardApplication;
@@ -13,10 +11,12 @@ import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
 import java.util.UUID;
 
+@Controller
 public final class MainViewController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
@@ -31,19 +31,19 @@ public final class MainViewController {
     private final CreditCardService creditCardService;
     private final SessionService sessionService;
 
-    public MainViewController() {
-        ServiceFactory serviceFactory = ServiceFactory.getInstance();
-        this.sceneSwitcher = new SceneSwitcher();
-        this.formularioState = new FormularioState();
-        this.creditCardService = serviceFactory.createCreditCardService();
-        this.sessionService = serviceFactory.createSessionService();
+    public MainViewController(SceneSwitcher sceneSwitcher, FormularioState formularioState,
+                              CreditCardService creditCardService, SessionService sessionService) {
+        this.sceneSwitcher = sceneSwitcher;
+        this.formularioState = formularioState;
+        this.creditCardService = creditCardService;
+        this.sessionService = sessionService;
     }
 
     @FXML
     public void initialize() {
         if (sessionService.getCurrentUserId() == null) {
             try {
-                sceneSwitcher.switchScene(logoutButton.getScene(), "/view/LoginView.fxml");
+                sceneSwitcher.switchScene(logoutButton, "/view/LoginView.fxml", "Login");
             } catch (IOException e) {
                 LOGGER.error("Failed to switch to login view", e);
             }
@@ -65,24 +65,24 @@ public final class MainViewController {
         CreditCardApplication newApplication = new CreditCardApplication();
         formularioState.setSolicitudActual(newApplication);
 
-        sceneSwitcher.switchScene(((Node) event.getSource()).getScene(),
-                CreditCardView.FORMULARIO.getView().getFileName());
+        sceneSwitcher.switchScene(event,
+                CreditCardView.FORMULARIO.getView().getFileName(), "Formulario de Solicitud");
     }
 
     @FXML
     private void onOfficialCreditAccess(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene(((Node) event.getSource()).getScene(),
-                CreditCardView.OFFICIALCREDIT.getView().getFileName());
+        sceneSwitcher.switchScene(event,
+                CreditCardView.OFFICIALCREDIT.getView().getFileName(), "Acceso Oficial de Crédito");
     }
 
     @FXML
     private void onShowInbox(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene(((Node) event.getSource()).getScene(), CreditCardView.INBOX.getView().getFileName());
+        sceneSwitcher.switchScene(event, CreditCardView.INBOX.getView().getFileName(), "Bandeja de Entrada");
     }
 
     @FXML
     private void handleMisSolicitudes(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene(((Node) event.getSource()).getScene(), "/view/UserApplicationsView.fxml");
+        sceneSwitcher.switchScene(event, "/user_applications.fxml", "Mis Solicitudes");
     }
 
     @FXML
@@ -99,7 +99,7 @@ public final class MainViewController {
     private void handleLogout(ActionEvent event) {
         sessionService.clearSession();
         try {
-            sceneSwitcher.switchScene(((Node) event.getSource()).getScene(), "/view/LoginView.fxml");
+            sceneSwitcher.switchScene(event, "/login-view.fxml", "Login");
         } catch (IOException e) {
             LOGGER.error("Failed to switch to login view", e);
         }

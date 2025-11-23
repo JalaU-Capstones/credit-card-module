@@ -9,6 +9,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Implementation of the CreditCardApplicationDAO interface.
+ * This class is not intended for extension and is only non-final to allow
+ * for Spring AOP proxying (e.g., for @Transactional behavior).
+ */
 @Repository
 @Transactional
 public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
@@ -17,20 +22,24 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     private EntityManager entityManager;
 
     /**
-     * Finds all credit card applications with "SENT" status.
+     * Constructor for manual injection, used by ServiceFactory.
+     * @param entityManager The entity manager to be used by this DAO.
+     */
+    public CreditCardApplicationDAOImpl(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
+
+    /**
+     * Default constructor for Spring's dependency injection.
+     */
+    public CreditCardApplicationDAOImpl() {
+        // Spring will use this constructor and inject the EntityManager via @PersistenceContext
+    }
+
+    /**
+     * {@inheritDoc}
      *
-     * <p>This method is designed for extension. Subclasses may override this method
-     * to customize the query or add additional filtering logic. When overriding:
-     * <ul>
-     *   <li>Ensure the EntityManager is properly initialized.</li>
-     *   <li>Maintain the return type as {@code List<CreditCardApplication>}.</li>
-     *   <li>Handle potential {@code jakarta.persistence.PersistenceException} or other
-     *       {@code RuntimeException}s that may arise from database interactions.</li>
-     *   <li>Consider the transactional context provided by {@code @Transactional}.</li>
-     * </ul>
-     *
-     * @return A list of {@link CreditCardApplication} entities that have been sent.
-     *         Returns an empty list if no sent applications are found.
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public List<CreditCardApplication> findAllSentApplications() {
@@ -41,22 +50,9 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     }
 
     /**
-     * Updates the status of a specific credit card application.
+     * {@inheritDoc}
      *
-     * <p>This method is designed for extension. Subclasses may override this method
-     * to customize the update logic, add additional validations, or integrate with
-     * other systems. When overriding:
-     * <ul>
-     *   <li>Ensure the EntityManager is properly initialized.</li>
-     *   <li>The method should be executed within a transactional context.</li>
-     *   <li>Handle cases where the application with the given {@code requestId} is not found.</li>
-     *   <li>Maintain the void return type.</li>
-     *   <li>Handle potential {@code jakarta.persistence.PersistenceException} or other
-     *       {@code RuntimeException}s that may arise from database interactions.</li>
-     * </ul>
-     *
-     * @param requestId The unique identifier (UUID) of the credit card application to update.
-     * @param newStatus The new status to set for the application (e.g., "APPROVED", "REJECTED").
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public void updateApplicationStatus(UUID requestId, String newStatus) {
@@ -65,5 +61,19 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
             app.setStatus(newStatus);
             entityManager.merge(app);
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
+     */
+    @Override
+    public List<CreditCardApplication> findByUserId(UUID userId) {
+        return entityManager.createQuery(
+                        "SELECT c FROM CreditCardApplication c WHERE c.userId = :userId",
+                        CreditCardApplication.class)
+                .setParameter("userId", userId)
+                .getResultList();
     }
 }

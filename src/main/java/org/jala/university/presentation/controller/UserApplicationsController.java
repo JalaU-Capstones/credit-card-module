@@ -4,20 +4,19 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseEvent;
-import org.jala.university.ServiceFactory;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -25,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Controller
 public final class UserApplicationsController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserApplicationsController.class);
@@ -51,18 +51,18 @@ public final class UserApplicationsController {
     private final ObservableList<CreditCardApplication> applications =
             FXCollections.observableArrayList();
 
-    public UserApplicationsController() {
-        ServiceFactory serviceFactory = ServiceFactory.getInstance();
-        this.creditCardService = serviceFactory.createCreditCardService();
-        this.sessionService = serviceFactory.createSessionService();
-        this.sceneSwitcher = new SceneSwitcher();
+    public UserApplicationsController(CreditCardService creditCardService,
+                                      SessionService sessionService, SceneSwitcher sceneSwitcher) {
+        this.creditCardService = creditCardService;
+        this.sessionService = sessionService;
+        this.sceneSwitcher = sceneSwitcher;
     }
 
     @FXML
     public void initialize() {
         if (sessionService.getCurrentUserId() == null) {
             try {
-                sceneSwitcher.switchScene(applicationsTable.getScene(), "/view/LoginView.fxml");
+                sceneSwitcher.switchScene(applicationsTable, "/login-view.fxml", "Login");
             } catch (IOException e) {
                 LOGGER.error("Failed to switch to login view", e);
             }
@@ -105,7 +105,7 @@ public final class UserApplicationsController {
                 LocalDate selectedDate = dateFilter.getValue();
 
                 List<CreditCardApplication> filteredApplications = allApplications.stream()
-                    .filter(app -> (selectedStatus == null || app.getStatus().name().equalsIgnoreCase(selectedStatus)))
+                    .filter(app -> (selectedStatus == null || app.getStatus().equalsIgnoreCase(selectedStatus)))
                     .filter(app -> (selectedDate == null || app.getCreatedAt().toLocalDate().equals(selectedDate)))
                     .collect(Collectors.toList());
 
@@ -125,7 +125,7 @@ public final class UserApplicationsController {
 
     @FXML
     private void handleVolver(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene(((Node) event.getSource()).getScene(), "/view/MainView.fxml");
+        sceneSwitcher.switchScene(event, "/main-view.fxml", "Main View");
     }
 
     private void handleTableClick(MouseEvent event) {

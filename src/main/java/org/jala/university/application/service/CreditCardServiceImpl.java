@@ -7,12 +7,14 @@ import org.jala.university.application.validation.ValidationError;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.application.validation.DocumentValidationFactory;
 import org.jala.university.application.validation.DocumentValidationStrategy;
+import org.jala.university.config.CreditCardServiceDependencies;
 import org.jala.university.domain.entity.*;
 import org.jala.university.domain.enums.DocumentFormat;
 import org.jala.university.domain.enums.DocumentType;
 import org.jala.university.domain.enums.OperationType;
 import org.jala.university.domain.enums.SectionType;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +35,8 @@ import java.util.stream.Collectors;
 
 /**
  * Service implementation for credit card operations.
- * <p>Not intended for manual extension — used by Spring proxy generation.</p>
+ * This class is not intended for extension and is only non-final to allow
+ * for Spring AOP proxying (e.g., for @Transactional behavior).
  */
 @Service
 public class CreditCardServiceImpl implements CreditCardService {
@@ -46,44 +49,39 @@ public class CreditCardServiceImpl implements CreditCardService {
     private final AttachedDocumentRepository attachedDocumentRepository;
     private final AttachedDocumentMapper attachedDocumentMapper;
     private final LocalDocumentStorage localDocumentStorage;
-    private final NotificationService notificationService; // Inyectar NotificationService
+    private final NotificationService notificationService;
+    private final CreditCardApplicationDAO creditCardApplicationDAO;
 
     private static final double CREDIT_PERCENTAGE = 0.4;
     private static final int UNIQUE_PART_LENGTH = 6;
     private static final long NANOS_TO_MILLIS = 1_000_000L;
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-    /**
-     * Constructs a new CreditCardServiceImpl.
-     * @param entityManager the entity manager
-     * @param auditService the audit service
-     * @param documentStorageService the document storage service
-     * @param attachedDocumentRepository the attached document repository
-     * @param attachedDocumentMapper the attached document mapper
-     * @param localDocumentStorage the local document storage
-     * @param notificationService the notification service
-     */
-    public CreditCardServiceImpl(
-            EntityManager entityManager,
-            AuditService auditService,
-            CreditCardService.DocumentStorageService documentStorageService,
-            AttachedDocumentRepository attachedDocumentRepository,
-            AttachedDocumentMapper attachedDocumentMapper,
-            LocalDocumentStorage localDocumentStorage,
-            NotificationService notificationService) {
-        this.entityManager = entityManager;
-        this.auditService = auditService;
-        this.documentStorageService = documentStorageService;
-        this.attachedDocumentRepository = attachedDocumentRepository;
-        this.attachedDocumentMapper = attachedDocumentMapper;
-        this.localDocumentStorage = localDocumentStorage;
-        this.notificationService = notificationService;
+    public CreditCardServiceImpl(CreditCardServiceDependencies dependencies) {
+        this.entityManager = dependencies.getEntityManager();
+        this.auditService = dependencies.getAuditService();
+        this.documentStorageService = dependencies.getDocumentStorageService();
+        this.attachedDocumentRepository = dependencies.getAttachedDocumentRepository();
+        this.attachedDocumentMapper = dependencies.getAttachedDocumentMapper();
+        this.localDocumentStorage = dependencies.getLocalDocumentStorage();
+        this.notificationService = dependencies.getNotificationService();
+        this.creditCardApplicationDAO = dependencies.getCreditCardApplicationDAO();
     }
 
     /**
-     * Validates the previous steps of a credit card application.
-     * @param application the credit card application
-     * @return an OperationResult indicating success or failure
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
+     */
+    @Override
+    public List<CreditCardApplication> getApplicationsByUserId(UUID userId) {
+        return creditCardApplicationDAO.findByUserId(userId);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public OperationResult validatePreviousSteps(CreditCardApplication application) {
@@ -94,9 +92,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Submits a credit card application.
-     * @param application the credit card application
-     * @return an OperationResult indicating success or failure
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public OperationResult submitRequest(CreditCardApplication application) {
@@ -121,10 +119,9 @@ public class CreditCardServiceImpl implements CreditCardService {
 
         application.setSubmittedAt(LocalDateTime.now());
         application.setRequestNumber(generateRequestNumber(application.getSubmittedAt()));
-        application.setStatus("ENVIADA"); // Cambiado a ENVIADA
+        application.setStatus("ENVIADA");
         application.setEnviada(true);
 
-        // Notificar el cambio de estado a ENVIADA
         notificationService.notifyChange(application);
 
         String successMessage = String.format(
@@ -140,9 +137,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Saves a credit card application along with its attached documents.
-     * @param application the credit card application to save
-     * @return the saved credit card application
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     @Transactional
@@ -198,9 +195,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Collects validation errors for a given credit card application.
-     * @param application the credit card application
-     * @return a list of validation errors
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public List<ValidationError> collectValidationErrors(CreditCardApplication application) {
@@ -260,9 +257,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Updates the status of a credit card application to "EN_REVISION".
-     * @param requestId the ID of the application to update
-     * @return an OperationResult indicating success or failure
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     @Transactional
@@ -290,10 +287,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Updates the details of a credit card application.
-     * @param requestId the ID of the application to update
-     * @param updatedApplication the application with updated details
-     * @return an OperationResult indicating success or failure
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     @Transactional
@@ -359,22 +355,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Generates a unique request number for a credit card application.
-     * @param submissionDate the submission date of the application
-     * @return the generated request number
-     */
-    private String generateRequestNumber(LocalDateTime submissionDate) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-        String datePart = submissionDate.format(formatter);
-        String uniquePart = UUID.randomUUID().toString().substring(0, UNIQUE_PART_LENGTH).toUpperCase();
-        return String.format("SOL-%s-%s", datePart, uniquePart);
-    }
-
-    /**
-     * Calculates the maximum credit limit based on the applicant's salary.
-     * @param salary the applicant's monthly salary
-     * @return the maximum credit limit
-     * @throws IllegalArgumentException if the salary is not positive
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     public double calculateMaxLimit(double salary) {
         if (salary <= 0) {
@@ -385,10 +368,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Validates a selected credit limit against the applicant's salary.
-     * @param selectedLimit the credit limit selected by the applicant
-     * @param salary the applicant's monthly salary
-     * @throws IllegalArgumentException if the selected limit is not positive or exceeds the maximum allowed
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     public void validateCreditLimit(double selectedLimit, double salary) {
         if (selectedLimit <= 0) {
@@ -410,9 +392,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Saves an attached document.
-     * @param documentDto the attached document DTO
-     * @return the saved attached document DTO
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public AttachedDocumentDto save(final AttachedDocumentDto documentDto) {
@@ -425,65 +407,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Validates an attached document DTO.
-     * @param documentDto the attached document DTO to validate
-     * @throws IllegalArgumentException if the document DTO is invalid
-     */
-    private void validateDocumentDto(final AttachedDocumentDto documentDto) {
-        if (documentDto.documentSize() > MAX_FILE_SIZE) {
-            LOGGER.warn("Document DTO validation failed: file size exceeded for document {}. "
-                            + "Size: {} bytes, Max: {} bytes",
-                    documentDto.documentId(), documentDto.documentSize(), MAX_FILE_SIZE);
-            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 5 MB");
-        }
-        final DocumentFormat format = documentDto.documentFormat();
-        if (format == null
-                || !(format == DocumentFormat.PDF
-                || format == DocumentFormat.JPG
-                || format == DocumentFormat.PNG)) {
-            LOGGER.warn("Document DTO validation failed: invalid format for document {}. Format: {}",
-                    documentDto.documentId(), format);
-            throw new IllegalArgumentException("Formato de documento no permitido. "
-                    + "Solo se acepta PDF, JPG o PNG");
-        }
-    }
-
-    /**
-     * Validates a document file.
-     * @param file the file to validate
-     * @param type the document type
-     * @throws IllegalArgumentException if the file or type is invalid
-     */
-    private void validateDocument(final File file, final DocumentType type) {
-        if (file == null || !file.exists()) {
-            LOGGER.warn("Document file validation failed: file does not exist or is null. File: {}",
-                    (file != null ? file.getName() : "null"));
-            throw new IllegalArgumentException("El archivo no existe o es nulo");
-        }
-        if (file.length() > MAX_FILE_SIZE) {
-            LOGGER.warn("Document file validation failed: file size exceeded. File: {}, "
-                            + "Size: {} bytes, Max: {} bytes",
-                    file.getName(), file.length(), MAX_FILE_SIZE);
-            throw new IllegalArgumentException("El archivo excede el tamaño permitido de 5 MB");
-        }
-        final String nameDocument = file.getName().toLowerCase();
-        if (!(nameDocument.endsWith(".pdf") || nameDocument.endsWith(".jpg")
-                || nameDocument.endsWith(".png"))) {
-            LOGGER.warn("Document file validation failed: invalid format. File: {}", file.getName());
-            throw new IllegalArgumentException("Formato de archivo no permitido. "
-                    + "Solo se acepta PDF, JPG o PNG");
-        }
-        if (type == null) {
-            LOGGER.warn("Document file validation failed: document type not specified for file: {}",
-                    file.getName());
-            throw new IllegalArgumentException("Debe especificarse el tipo de documento a adjuntar");
-        }
-    }
-
-    /**
-     * Finds attached documents by application ID.
-     * @param solicitudId the application ID
-     * @return a list of attached document DTOs
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public List<AttachedDocumentDto> findBySolicitudId(final UUID solicitudId) {
@@ -495,28 +421,21 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Finds an attached document by its ID.
-     * @param documentId the document ID
-     * @return the attached document DTO
-     * @throws NoSuchElementException if the document is not found
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public AttachedDocumentDto findByDocumentId(final UUID documentId) {
-        final AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId);
-        if (attachedDocument == null) {
-            LOGGER.warn("Document not found for ID: {}", documentId);
-            throw new NoSuchElementException("Document not found");
-        }
+        final AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId)
+                .orElseThrow(() -> new NoSuchElementException("Document not found with ID: " + documentId));
         return attachedDocumentMapper.mapTo(attachedDocument);
     }
 
     /**
-     * Uploads a document for a client.
-     * @param clienteId the client ID
-     * @param type the document type
-     * @param file the document file
-     * @return the uploaded attached document DTO
-     * @throws RuntimeException if there is an error reading or storing the file
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public AttachedDocumentDto uploadDocument(final UUID clienteId, final DocumentType type, final File file) {
@@ -552,9 +471,9 @@ public class CreditCardServiceImpl implements CreditCardService {
     }
 
     /**
-     * Validates the documents attached to a credit card application.
-     * @param application the credit card application
-     * @return a list of error messages if validation fails, an empty list otherwise
+     * {@inheritDoc}
+     *
+     * <p>This implementation is not designed for extension.
      */
     @Override
     public List<String> validateApplicationDocuments(final CreditCardApplication application) {
@@ -571,11 +490,58 @@ public class CreditCardServiceImpl implements CreditCardService {
         return errors;
     }
 
-    /**
-     * Finds the document format from a given file name.
-     * @param fileName the name of the file
-     * @return the DocumentFormat, or UNKNOWN if the format cannot be determined
-     */
+    private String generateRequestNumber(LocalDateTime submissionDate) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+        String datePart = submissionDate.format(formatter);
+        String uniquePart = UUID.randomUUID().toString().substring(0, UNIQUE_PART_LENGTH).toUpperCase();
+        return String.format("SOL-%s-%s", datePart, uniquePart);
+    }
+
+    private void validateDocumentDto(final AttachedDocumentDto documentDto) {
+        if (documentDto.documentSize() > MAX_FILE_SIZE) {
+            LOGGER.warn("Document DTO validation failed: file size exceeded for document {}. "
+                            + "Size: {} bytes, Max: {} bytes",
+                    documentDto.documentId(), documentDto.documentSize(), MAX_FILE_SIZE);
+            throw new IllegalArgumentException("El archivo excede el tamaño máximo permitido de 5 MB");
+        }
+        final DocumentFormat format = documentDto.documentFormat();
+        if (format == null
+                || !(format == DocumentFormat.PDF
+                || format == DocumentFormat.JPG
+                || format == DocumentFormat.PNG)) {
+            LOGGER.warn("Document DTO validation failed: invalid format for document {}. Format: {}",
+                    documentDto.documentId(), format);
+            throw new IllegalArgumentException("Formato de documento no permitido. "
+                    + "Solo se acepta PDF, JPG o PNG");
+        }
+    }
+
+    private void validateDocument(final File file, final DocumentType type) {
+        if (file == null || !file.exists()) {
+            LOGGER.warn("Document file validation failed: file does not exist or is null. File: {}",
+                    (file != null ? file.getName() : "null"));
+            throw new IllegalArgumentException("El archivo no existe o es nulo");
+        }
+        if (file.length() > MAX_FILE_SIZE) {
+            LOGGER.warn("Document file validation failed: file size exceeded. File: {}, "
+                            + "Size: {} bytes, Max: {} bytes",
+                    file.getName(), file.length(), MAX_FILE_SIZE);
+            throw new IllegalArgumentException("El archivo excede el tamaño permitido de 5 MB");
+        }
+        final String nameDocument = file.getName().toLowerCase();
+        if (!(nameDocument.endsWith(".pdf") || nameDocument.endsWith(".jpg")
+                || nameDocument.endsWith(".png"))) {
+            LOGGER.warn("Document file validation failed: invalid format. File: {}", file.getName());
+            throw new IllegalArgumentException("Formato de archivo no permitido. "
+                    + "Solo se acepta PDF, JPG o PNG");
+        }
+        if (type == null) {
+            LOGGER.warn("Document file validation failed: document type not specified for file: {}",
+                    file.getName());
+            throw new IllegalArgumentException("Debe especificarse el tipo de documento a adjuntar");
+        }
+    }
+
     private DocumentFormat findFormatFromFileName(String fileName) {
         if (fileName == null || !fileName.contains(".")) {
             return DocumentFormat.UNKNOWN;

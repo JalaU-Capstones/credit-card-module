@@ -25,7 +25,6 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
-import org.jala.university.ServiceFactory;
 import org.jala.university.application.dto.OperationResult;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
@@ -40,7 +39,9 @@ import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Controller;
 
+@Controller
 public final class FormularioController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FormularioController.class);
@@ -112,14 +113,19 @@ public final class FormularioController {
 
     private StringBuilder currentErrors = new StringBuilder();
 
-    public FormularioController() {
-        ServiceFactory serviceFactory = ServiceFactory.getInstance();
-        this.auditService = serviceFactory.createAuditService();
-        this.creditCardService = serviceFactory.createCreditCardService();
-        this.sceneSwitcher = new SceneSwitcher();
-        this.formularioState = new FormularioState();
-        this.sessionService = serviceFactory.createSessionService();
-        this.userService = serviceFactory.createUserService();
+    public FormularioController(
+            AuditService auditService,
+            CreditCardService creditCardService,
+            SceneSwitcher sceneSwitcher,
+            FormularioState formularioState,
+            SessionService sessionService,
+            UserService userService) {
+        this.auditService = auditService;
+        this.creditCardService = creditCardService;
+        this.sceneSwitcher = sceneSwitcher;
+        this.formularioState = formularioState;
+        this.sessionService = sessionService;
+        this.userService = userService;
     }
 
     private CreditCardApplication getCurrentApplication() {
@@ -140,7 +146,7 @@ public final class FormularioController {
     public void initialize() {
         if (sessionService.getCurrentUserId() == null) {
             try {
-                sceneSwitcher.switchScene(lblTimer.getScene(), "/view/LoginView.fxml");
+                sceneSwitcher.switchScene(lblTimer, "/view/LoginView.fxml", "Login");
             } catch (IOException e) {
                 LOGGER.error("Failed to switch to login view", e);
             }
@@ -726,8 +732,8 @@ public final class FormularioController {
                 mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
                 resetFormState();
 
-                sceneSwitcher.switchScene(verifyAndSubmitButton.getScene(),
-                        CreditCardView.MAIN.getView().getFileName());
+                sceneSwitcher.switchScene(event,
+                        CreditCardView.MAIN.getView().getFileName(), "Main View");
                 auditService.registerLog("USER", LocalDateTime.now(),
                         OperationType.NAVIGATED_TO_MAIN_VIEW,
                         Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
@@ -766,7 +772,7 @@ public final class FormularioController {
         updateApplicationFromForm();
 
         sceneSwitcher.openModalAndRunCallback(
-                verifyAndSubmitButton.getScene(),
+                event,
                 CreditCardView.CREDIT_CARD.getView().getFileName(),
                 "Control de Límite de Crédito",
                 (CreditCardViewController controller) ->
@@ -784,7 +790,7 @@ public final class FormularioController {
         updateApplicationFromForm();
 
         sceneSwitcher.openModalAndRunCallback(
-                verifyAndSubmitButton.getScene(),
+                event,
                 CreditCardView.ATTACHED_DOCUMENT.getView().getFileName(),
                 "Adjuntar Documentos",
                 (AttachedDocumentController controller) ->
@@ -801,7 +807,7 @@ public final class FormularioController {
             timeline.stop();
         }
         resetFormState();
-        sceneSwitcher.switchScene(verifyAndSubmitButton.getScene(), CreditCardView.MAIN.getView().getFileName());
+        sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(), "Main View");
     }
 
     private void mostrarAlerta(final String message, final Alert.AlertType type) {

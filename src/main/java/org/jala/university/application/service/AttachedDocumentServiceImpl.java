@@ -43,10 +43,8 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
     }
 
     public AttachedDocumentDto findByDocumentId(UUID documentId) {
-        AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId);
-        if (attachedDocument == null) {
-            throw new NoSuchElementException("Document not found");
-        }
+        AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId)
+                .orElseThrow(() -> new NoSuchElementException("Document not found with ID: " + documentId));
         return attachedDocumentMapper.mapTo(attachedDocument);
     }
 }

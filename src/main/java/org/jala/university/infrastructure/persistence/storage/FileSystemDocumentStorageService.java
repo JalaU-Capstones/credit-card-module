@@ -6,28 +6,26 @@ import org.jala.university.domain.enums.DocumentType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDateTime; // Import LocalDateTime
-import java.time.format.DateTimeFormatter; // Import DateTimeFormatter
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
-@Service
+
 public final class FileSystemDocumentStorageService implements CreditCardService.DocumentStorageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileSystemDocumentStorageService.class);
-    private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8; // Constant for magic number 8
+    private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8;
     private final Path baseStoragePath;
 
     public FileSystemDocumentStorageService(@Value("${app.document.storage.path:./storage/documents}")
                                             String baseStoragePath) {
         this.baseStoragePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         try {
-            // Ensure the 'storage' directory exists
             Path storagePath = this.baseStoragePath.getParent();
             if (storagePath != null) {
                 Files.createDirectories(storagePath);
@@ -42,7 +40,7 @@ public final class FileSystemDocumentStorageService implements CreditCardService
 
     @Override
     public Path store(UUID clientId, DocumentType documentType, DocumentFormat documentFormat,
-                      String originalFileName, byte[] fileBytes, LocalDateTime uploadedAt) { // Added uploadedAt
+                      String originalFileName, byte[] fileBytes, LocalDateTime uploadedAt) {
         if (fileBytes == null || fileBytes.length == 0) {
             throw new IllegalArgumentException("File content cannot be empty.");
         }
@@ -60,17 +58,17 @@ public final class FileSystemDocumentStorageService implements CreditCardService
             Path clientPath = baseStoragePath.resolve(clientId.toString());
             Files.createDirectories(clientPath);
 
-            String timestamp = uploadedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")); // Format timestamp
+            String timestamp = uploadedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String extension = getFileExtension(originalFileName);
             if (extension == null || extension.isEmpty()) {
                 extension = documentFormat.name().toLowerCase();
             }
 
-            String fileName = String.format("%s_%s_%s_%s.%s", // Updated filename format
+            String fileName = String.format("%s_%s_%s_%s.%s",
                     timestamp,
                     documentType.name().toLowerCase(),
                     UUID.randomUUID().toString().substring(0, UNIQUE_ID_SUBSTRING_LENGTH),
-                    originalFileName.replaceAll("[^a-zA-Z0-9.-]", "_"), // Sanitize filename
+                    originalFileName.replaceAll("[^a-zA-Z0-9.-]", "_"),
                     extension);
 
             Path filePath = clientPath.resolve(fileName);

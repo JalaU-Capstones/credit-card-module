@@ -10,7 +10,11 @@ import org.springframework.context.annotation.Configuration;
  * This class is not a utility class — it serves as the Spring Boot configuration root.
  * A public constructor is explicitly required for Spring Boot's CGLIB proxy generation.
  */
-@SpringBootApplication
+@SpringBootApplication(
+        scanBasePackages = {
+                "org.jala.university"
+        }
+)
 @Configuration
 @SuppressWarnings("checkstyle:FinalClass") // Keep existing suppression
 public class CreditCardModuleApplication {

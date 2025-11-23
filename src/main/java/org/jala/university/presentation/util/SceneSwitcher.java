@@ -6,6 +6,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import org.jala.university.commons.presentation.util.SpringFXMLLoader;
 import org.jala.university.presentation.controller.SeeCardController;
 import org.springframework.stereotype.Component;
 
