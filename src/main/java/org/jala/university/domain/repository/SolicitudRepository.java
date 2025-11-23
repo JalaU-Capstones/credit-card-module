@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-// Minimal interface to resolve compilation errors
 public interface SolicitudRepository {
     Optional<CreditCardApplication> findById(UUID id);
     List<CreditCardApplication> findAll();
+    List<CreditCardApplication> findByUserId(UUID userId);
     CreditCardApplication save(CreditCardApplication application);
     void deleteById(UUID id);
 }

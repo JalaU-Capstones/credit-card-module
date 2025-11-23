@@ -27,6 +27,13 @@ public final class SceneSwitcher {
         this.springFXMLLoader = springFXMLLoader;
     }
 
+    public static void switchScene(Scene scene, String fxmlFile) throws IOException {
+        if (scene != null) {
+            Parent root = (Parent) new SpringFXMLLoader(null).load(fxmlFile).getRoot();
+            scene.setRoot(root);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     public <T> void switchScene(ActionEvent event, String fxmlPath, String title,
                                 Consumer<T> controllerConfigurator) throws IOException {

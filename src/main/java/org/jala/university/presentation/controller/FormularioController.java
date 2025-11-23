@@ -6,7 +6,10 @@ import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
@@ -22,25 +25,23 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
+import org.jala.university.ServiceFactory;
 import org.jala.university.application.dto.OperationResult;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
-import org.jala.university.commons.presentation.BaseController;
+import org.jala.university.application.service.SessionService;
+import org.jala.university.application.service.UserService;
+import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.DocumentType;
-import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.enums.OperationType;
 import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Controller;
 
-import java.util.UUID;
-
-@Controller
-public final class FormularioController extends BaseController {
+public final class FormularioController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FormularioController.class);
 
@@ -106,18 +107,19 @@ public final class FormularioController extends BaseController {
     private final CreditCardService creditCardService;
     private final SceneSwitcher sceneSwitcher;
     private final FormularioState formularioState;
+    private final SessionService sessionService;
+    private final UserService userService;
 
     private StringBuilder currentErrors = new StringBuilder();
 
-    public FormularioController(
-            AuditService auditService,
-            CreditCardService creditCardService,
-            SceneSwitcher sceneSwitcher,
-            FormularioState formularioState) {
-        this.auditService = auditService;
-        this.creditCardService = creditCardService;
-        this.sceneSwitcher = sceneSwitcher;
-        this.formularioState = formularioState;
+    public FormularioController() {
+        ServiceFactory serviceFactory = ServiceFactory.getInstance();
+        this.auditService = serviceFactory.createAuditService();
+        this.creditCardService = serviceFactory.createCreditCardService();
+        this.sceneSwitcher = new SceneSwitcher();
+        this.formularioState = new FormularioState();
+        this.sessionService = serviceFactory.createSessionService();
+        this.userService = serviceFactory.createUserService();
     }
 
     private CreditCardApplication getCurrentApplication() {
@@ -126,7 +128,6 @@ public final class FormularioController extends BaseController {
             LOGGER.error("CreditCardApplication is null in FormularioState. This should not happen.");
             throw new IllegalStateException("No CreditCardApplication found in FormularioState.");
         }
-        // Ensure the application has an ID for UI operations and logging
         if (app.getId() == null) {
             app.setId(UUID.randomUUID());
             LOGGER.info("Assigned a new UUID to a newly created "
@@ -137,6 +138,15 @@ public final class FormularioController extends BaseController {
 
     @FXML
     public void initialize() {
+        if (sessionService.getCurrentUserId() == null) {
+            try {
+                sceneSwitcher.switchScene(lblTimer.getScene(), "/view/LoginView.fxml");
+            } catch (IOException e) {
+                LOGGER.error("Failed to switch to login view", e);
+            }
+            return;
+        }
+
         spAntiguedad.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0,
                 SPINNER_MAX_ANTIQUITY, 0));
 
@@ -178,7 +188,6 @@ public final class FormularioController extends BaseController {
 
     public void refreshForm() {
         CreditCardApplication application = getCurrentApplication();
-        // Use Optional to safely get the ID for logging
         String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.FORM_INITIALIZED, applicationIdForLog);
@@ -282,38 +291,7 @@ public final class FormularioController extends BaseController {
     }
 
     private void disableAll(final boolean value) {
-        cbTipoDoc.setDisable(value);
-        tfNumDoc.setDisable(value);
-        tfNombre.setDisable(value);
-        dpFechaNac.setDisable(value);
-        tfPaisNac.setDisable(value);
-        cbEstadoCivil.setDisable(value);
-        tfTelefono.setDisable(value);
-        tfRefNombre.setDisable(value);
-        tfRefParentesco.setDisable(value);
-        tfTelefonoRef.setDisable(value);
-        tfDirPais.setDisable(value);
-        tfDirCiudad.setDisable(value);
-        tfDirCp.setDisable(value);
-        tfDirCalle.setDisable(value);
-        tfDirNumero.setDisable(value);
-        tfDirZona.setDisable(value);
-        cbVivienda.setDisable(value);
-        cbSituacion.setDisable(value);
-        tfEmpresa.setDisable(value);
-        tfCargo.setDisable(value);
-        spAntiguedad.setDisable(value);
-        cbContrato.setDisable(value);
-        tfIngreso.setDisable(value);
-        cbMoneda.setDisable(value);
-        tfOtrosIngresos.setDisable(value);
-        tfTotalIngresos.setDisable(value);
-        tfSaldoCuenta.setDisable(value);
-        cbMonedaSaldo.setDisable(value);
-        cbTipoTarjeta.setDisable(value);
-        chkTerminos.setDisable(value);
-        chkCentrales.setDisable(value);
-        verifyAndSubmitButton.setDisable(value);
+        setFormEditable(!value);
     }
 
     private void setFormEditable(boolean editable) {
@@ -610,7 +588,7 @@ public final class FormularioController extends BaseController {
 
         final var attachedDocTypes = app.getAttachedDocuments().stream()
             .map(org.jala.university.domain.entity.AttachedDocument::getDocumentType)
-            .collect(java.util.stream.Collectors.toSet());
+            .collect(Collectors.toSet());
 
         boolean allDocsHaveSize = app.getAttachedDocuments().stream()
             .allMatch(doc -> doc.getDocumentSize() != null && doc.getDocumentSize() > 0);
@@ -666,6 +644,15 @@ public final class FormularioController extends BaseController {
 
     private void updateApplicationFromForm() {
         CreditCardApplication application = getCurrentApplication();
+        UUID currentUserId = sessionService.getCurrentUserId();
+
+        if (currentUserId != null) {
+            application.setUserId(currentUserId);
+        } else {
+            LOGGER.error("No authenticated user found. Cannot associate application with a user.");
+            return;
+        }
+
         application.setDocumentType(cbTipoDoc.getValue());
         application.setDocumentNumber(tfNumDoc.getText());
         application.setFullName(tfNombre.getText());
@@ -700,22 +687,6 @@ public final class FormularioController extends BaseController {
         application.setCardTypeRequested(cbTipoTarjeta.getValue());
         application.setTermsAccepted(chkTerminos.isSelected());
         application.setDataProcessingConsent(chkCentrales.isSelected());
-
-        if (application.getUserId() == null) {
-            application.setUserId(UUID.randomUUID());
-            LOGGER.warn("Assigned a new UUID to userId for application {}. "
-                   + "This is a temporary fix.",
-                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
-        }
-        if (application.getAccountId() == null) {
-            application.setAccountId(UUID.randomUUID());
-            LOGGER.warn("Assigned a new UUID to accountId for application {}. "
-                   + "This is a temporary fix.",
-                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
-        }
-        LOGGER.info("After updateApplicationFromForm - Application ID: {}, User ID: {}, Account ID: {}",
-                Optional.ofNullable(application.getId())
-                        .map(UUID::toString).orElse("N/A"), application.getUserId(), application.getAccountId());
 
         formularioState.setSolicitudActual(application);
     }
@@ -755,8 +726,8 @@ public final class FormularioController extends BaseController {
                 mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
                 resetFormState();
 
-                sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(),
-                        "Módulo de Tarjeta de Crédito");
+                sceneSwitcher.switchScene(verifyAndSubmitButton.getScene(),
+                        CreditCardView.MAIN.getView().getFileName());
                 auditService.registerLog("USER", LocalDateTime.now(),
                         OperationType.NAVIGATED_TO_MAIN_VIEW,
                         Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
@@ -794,7 +765,8 @@ public final class FormularioController extends BaseController {
 
         updateApplicationFromForm();
 
-        sceneSwitcher.openModalAndRunCallback(event,
+        sceneSwitcher.openModalAndRunCallback(
+                verifyAndSubmitButton.getScene(),
                 CreditCardView.CREDIT_CARD.getView().getFileName(),
                 "Control de Límite de Crédito",
                 (CreditCardViewController controller) ->
@@ -811,7 +783,8 @@ public final class FormularioController extends BaseController {
 
         updateApplicationFromForm();
 
-        sceneSwitcher.openModalAndRunCallback(event,
+        sceneSwitcher.openModalAndRunCallback(
+                verifyAndSubmitButton.getScene(),
                 CreditCardView.ATTACHED_DOCUMENT.getView().getFileName(),
                 "Adjuntar Documentos",
                 (AttachedDocumentController controller) ->
@@ -828,8 +801,7 @@ public final class FormularioController extends BaseController {
             timeline.stop();
         }
         resetFormState();
-        sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(),
-                "Módulo de Tarjeta de Crédito");
+        sceneSwitcher.switchScene(verifyAndSubmitButton.getScene(), CreditCardView.MAIN.getView().getFileName());
     }
 
     private void mostrarAlerta(final String message, final Alert.AlertType type) {
