@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.jala.university.ServiceFactory; // Importar ServiceFactory
 import org.jala.university.application.service.SessionService;
 import org.jala.university.config.CreditCardModuleApplication;
 import org.jala.university.commons.presentation.util.SpringFXMLLoader;
@@ -19,6 +20,7 @@ public final class MainView extends Application {
     @Override
     public void init() {
         context = SpringApplication.run(CreditCardModuleApplication.class);
+        ServiceFactory.setApplicationContext(context); // Establecer el contexto de Spring en ServiceFactory
     }
 
     @Override

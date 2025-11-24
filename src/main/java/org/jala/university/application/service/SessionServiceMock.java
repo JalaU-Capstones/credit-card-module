@@ -1,5 +1,6 @@
 package org.jala.university.application.service;
 
+import org.jala.university.domain.entity.User; // Importar la clase User
 import java.util.UUID;
 
 /**
@@ -34,5 +35,12 @@ public final class SessionServiceMock implements SessionService {
     @Override
     public void clearSession() {
         this.currentUserId = null;
+    }
+
+    @Override
+    public void createSessionFor(User user) {
+        // En un mock, simplemente establecemos el ID del usuario.
+        // En una implementación real, podríamos almacenar el objeto User completo o más detalles de la sesión.
+        this.currentUserId = user.getId();
     }
 }

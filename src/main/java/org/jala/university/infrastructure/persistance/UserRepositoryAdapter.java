@@ -9,7 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.FluentQuery.FetchableFluentQuery;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Optional; // Importar Optional
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -28,8 +28,13 @@ public final class UserRepositoryAdapter implements UserRepository {
 
     // Custom methods from org.jala.university.domain.repository.UserRepository
     @Override
-    public User findByUsername(String username) {
+    public Optional<User> findByUsername(String username) { // Cambiado a Optional<User>
         return delegate.findByUsername(username);
+    }
+
+    @Override
+    public Optional<User> findByEmail(String email) { // Implementación de findByEmail
+        return delegate.findByEmail(email);
     }
 
     @Override

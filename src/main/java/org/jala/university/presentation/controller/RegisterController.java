@@ -2,23 +2,27 @@ package org.jala.university.presentation.controller;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert; // Importar Alert
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import org.jala.university.application.dto.UserDto;
 import org.jala.university.application.service.UserService;
-import org.jala.university.application.service.UserServiceImpl;
 import org.jala.university.domain.entity.Role;
 import org.jala.university.presentation.util.SceneSwitcher;
+import org.slf4j.Logger; // Importar Logger
+import org.slf4j.LoggerFactory; // Importar LoggerFactory
 import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.NoSuchElementException; // Importar NoSuchElementException
 
 @Controller
 public class RegisterController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(RegisterController.class); // Logger
     private static final int MIN_USERNAME_LENGTH = 3;
     private static final int MIN_PASSWORD_LENGTH = 6;
 
@@ -41,12 +45,10 @@ public class RegisterController {
     private Label errorLabel;
 
     private final UserService userService;
-    private final UserServiceImpl userServiceImpl;
     private final SceneSwitcher sceneSwitcher;
 
-    public RegisterController(UserService userService, UserServiceImpl userServiceImpl, SceneSwitcher sceneSwitcher) {
+    public RegisterController(UserService userService, SceneSwitcher sceneSwitcher) { // Constructor modificado
         this.userService = userService;
-        this.userServiceImpl = userServiceImpl;
         this.sceneSwitcher = sceneSwitcher;
     }
 
@@ -56,30 +58,40 @@ public class RegisterController {
         String email = emailField.getText().trim();
         String password = passwordField.getText();
 
+        // TEMPORAL: LOGUEAR CONTRASEÑA EN TEXTO PLANO PARA DEPURACIÓN
+        LOGGER.info("DEBUG_REGISTER: Contraseña en texto plano antes de encriptar: '{}'", password);
+
         if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
-            errorLabel.setText("All fields are required.");
+            showAlert("Error de Registro", "Todos los campos son obligatorios.");
+            LOGGER.warn("Intento de registro con campos vacíos.");
             return;
         }
 
         if (username.length() < MIN_USERNAME_LENGTH) {
-            errorLabel.setText("Username must be at least 3 characters long.");
+            showAlert("Error de Registro", "El nombre de usuario debe tener al menos 3 caracteres.");
             return;
         }
 
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            errorLabel.setText("Password must be at least 6 characters long.");
+            showAlert("Error de Registro", "La contraseña debe tener al menos 6 caracteres.");
             return;
         }
 
         if (!email.contains("@")) {
-            errorLabel.setText("Please enter a valid email address.");
+            showAlert("Error de Registro", "Por favor, introduce una dirección de correo electrónico válida.");
             return;
         }
 
         try {
-            if (userServiceImpl.findUserByUsernameForAuth(username) != null) {
-                errorLabel.setText("Username already exists. Please choose another.");
+            // Verificar si el usuario ya existe utilizando getUserByUsername
+            try {
+                userService.getUserByUsername(username);
+                showAlert("Error de Registro", "El nombre de usuario ya existe. Por favor, elige otro.");
+                LOGGER.warn("Intento de registro con nombre de usuario ya existente: {}", username);
                 return;
+            } catch (NoSuchElementException e) {
+                // El usuario no existe, podemos continuar con el registro
+                LOGGER.info("Nombre de usuario disponible: {}", username);
             }
 
             UserDto userDto = UserDto.builder()
@@ -91,17 +103,23 @@ public class RegisterController {
                     .build();
 
             userService.createUser(userDto);
-            errorLabel.setText("");
+            LOGGER.info("Usuario registrado exitosamente: {}", username);
+            showAlert("Registro Exitoso", "¡Tu cuenta ha sido creada! Ahora puedes iniciar sesión.");
             nameField.clear();
             emailField.clear();
             passwordField.clear();
             sceneSwitcher.switchScene(event, "/login-view.fxml", "Login");
         } catch (IllegalArgumentException e) {
-            errorLabel.setText(e.getMessage());
+            LOGGER.warn("Error de registro por argumento inválido para {}: {}", username, e.getMessage());
+            showAlert("Error de Registro", e.getMessage());
         } catch (IOException e) {
-            errorLabel.setText("Failed to load login view.");
+            LOGGER.error("Error al cargar la vista de login después del registro exitoso para {}: {}",
+                    username, e.getMessage(), e);
+            showAlert("Error de Navegación", "No se pudo cargar la vista de inicio de sesión.");
         } catch (Exception e) {
-            errorLabel.setText("Registration failed. Please try again.");
+            LOGGER.error("Error inesperado durante el registro para {}: {}", username, e.getMessage(), e);
+            showAlert("Error Interno",
+        "Ocurrió un error inesperado durante el registro. Por favor, contacta al soporte.");
         }
     }
 
@@ -110,7 +128,16 @@ public class RegisterController {
         try {
             sceneSwitcher.switchScene(event, "/login-view.fxml", "Login");
         } catch (IOException e) {
-            errorLabel.setText("Failed to load login view.");
+            LOGGER.error("Error al cargar la vista de login: {}", e.getMessage(), e);
+            showAlert("Error de Navegación", "No se pudo cargar la vista de inicio de sesión.");
         }
+    }
+
+    private void showAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION); // Cambiado a INFORMATION para éxito, ERROR para fallos
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }

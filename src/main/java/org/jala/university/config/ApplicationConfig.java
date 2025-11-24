@@ -16,6 +16,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Central Spring configuration for the application.
@@ -48,6 +50,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "org.jala.university.domain.entity",
         "org.jala.university.account.domain.entity",
 })
+
 public class ApplicationConfig {
 
     /**
@@ -107,5 +110,17 @@ public class ApplicationConfig {
         return new CreditCardServiceDependencies(
                 entityManager, audit, docStorage, attachedDocRepo,
                 attachedDocMapper, localDocStorage, notification, dao);
+    }
+
+    /**
+     * Creates and configures a BCrypt password encoder bean.
+     * This method can be overridden by subclasses to provide a different
+     * password encoding strategy if needed.
+     *
+     * @return a configured PasswordEncoder instance
+     */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }

@@ -7,7 +7,6 @@ import lombok.Data;
 import org.jala.university.commons.domain.entity.BaseEntity;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -55,15 +54,6 @@ public final class User implements BaseEntity<UUID> {
     @Override
     public UUID getId() {
         return id;
-    }
-
-    @PrePersist
-    @PreUpdate
-    private void hashPassword() {
-        if (password != null) {
-            BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-            this.password = encoder.encode(password);
-        }
     }
 
     public User() {
