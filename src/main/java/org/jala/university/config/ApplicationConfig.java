@@ -2,56 +2,57 @@ package org.jala.university.config;
 
 import jakarta.persistence.EntityManager;
 import org.jala.university.application.mapper.AccountMapper;
+import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.application.mapper.UserMapper;
-import org.jala.university.application.service.AccountService;
-import org.jala.university.application.service.AccountServiceImpl;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.NotificationService;
-import org.jala.university.application.service.SessionService;
-import org.jala.university.application.service.SessionServiceMock;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.repository.AccountRepository;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
-import org.jala.university.domain.repository.UserRepository;
 import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
-import org.jala.university.infrastructure.persistance.AccountRepositoryImpl;
-import org.jala.university.infrastructure.persistance.UserRepositoryImpl;
+import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+/**
+ * Central Spring configuration for the application.
+ * <p>
+ * This configuration is placed in the {@code credit-card-module}, which is the
+ * entry point of the JavaFX and Spring Boot application. It is responsible for
+ * enabling and configuring component scanning, JPA repositories, and entity
+ * scanning across all modules of the project.
+ * </p>
+ * <p>
+ * By targeting the root package {@code org.jala.university}, this configuration
+ * ensures that all beans, services, repositories, and entities defined in other
+ * modules (such as {@code account-module}, {@code user-module}, etc.) are
+ * discovered and managed by the Spring container, thus preventing bean definition
+ * conflicts and ensuring a clean and functional application startup.
+ * </p>
+ * <p>
+ * This class also defines specific {@code @Bean} methods that were originally
+ * present in the {@code credit-card-module}'s {@code ApplicationConfig} to ensure
+ * their availability in the centralized context.
+ * </p>
+ */
 @Configuration
-@ComponentScan(basePackages = {
-    "org.jala.university.application",
-    "org.jala.university.infrastructure"
+@ComponentScan(basePackages = "org.jala.university")
+@EnableJpaRepositories(basePackages = {
+        "org.jala.university.domain.repository",
+        "org.jala.university.account.domain.repository",
+})
+@EntityScan(basePackages = {
+        "org.jala.university.domain.entity",
+        "org.jala.university.account.domain.entity",
 })
 public class ApplicationConfig {
 
     /**
-     * Provides a UserRepository bean.
-     * @param entityManager the entity manager
-     * @return a UserRepository instance
-     */
-    @Bean
-    public UserRepository userRepository(final EntityManager entityManager) {
-        return new UserRepositoryImpl(entityManager);
-    }
-
-    /**
-     * Provides an AccountRepository bean.
-     * @param entityManager the entity manager
-     * @return an AccountRepository instance
-     */
-    @Bean
-    public AccountRepository accountRepository(final EntityManager entityManager) {
-        return new AccountRepositoryImpl(entityManager);
-    }
-
-    /**
      * Provides a CreditCardApplication bean.
-     * This method is a Spring configuration method and should not be overridden.
-     * If extension is required, consider using composition or a separate configuration class.
+     *
      * @return a new CreditCardApplication instance
      */
     @Bean
@@ -61,8 +62,7 @@ public class ApplicationConfig {
 
     /**
      * Provides a UserMapper bean.
-     * This method is a Spring configuration method and should not be overridden.
-     * If extension is required, consider using composition or a separate configuration class.
+     *
      * @return a new UserMapper instance
      */
     @Bean
@@ -72,8 +72,7 @@ public class ApplicationConfig {
 
     /**
      * Provides an AccountMapper bean.
-     * This method is a Spring configuration method and should not be overridden.
-     * If extension is required, consider using composition or a separate configuration class.
+     *
      * @return a new AccountMapper instance
      */
     @Bean
@@ -81,38 +80,11 @@ public class ApplicationConfig {
         return new AccountMapper();
     }
 
-    /**
-     * Provides an AccountService bean.
-     * This method is a Spring configuration method and should not be overridden.
-     * If extension is required, consider using composition or a separate configuration class.
-     * @param accountRepository the account repository
-     * @param accountMapper the account mapper
-     * @return a new AccountServiceImpl instance
-     */
-    @Bean
-    public AccountService accountService(
-            final AccountRepository accountRepository,
-            final AccountMapper accountMapper) {
-        return new AccountServiceImpl(accountRepository, accountMapper);
-    }
-
-    /**
-     * Provides a SessionService bean.
-     * This method is a Spring configuration method and should not be overridden.
-     * If extension is required, consider using composition or a separate configuration class.
-     * @param userService the user service
-     * @return a new SessionServiceMock instance
-     */
-    @Bean
-    public SessionService sessionService(final org.jala.university.application.service.UserService userService) {
-        return new SessionServiceMock(userService);
-    }
 
     /**
      * Provides a CreditCardServiceDependencies bean.
-     * This method is a Spring configuration method and should not be overridden.
-     * If extension is required, consider using composition or a separate configuration class.
-     * @param em the entity manager
+     *
+     * @param entityManager the entity manager
      * @param audit the audit service
      * @param docStorage the document storage service
      * @param attachedDocRepo the attached document repository
@@ -124,16 +96,16 @@ public class ApplicationConfig {
      */
     @Bean
     public CreditCardServiceDependencies creditCardServiceDependencies(
-            final EntityManager em,
+            final EntityManager entityManager,
             final AuditService audit,
             final CreditCardService.DocumentStorageService docStorage,
             final AttachedDocumentRepository attachedDocRepo,
-            final org.jala.university.application.mapper.AttachedDocumentMapper attachedDocMapper,
-            final org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage localDocStorage,
+            final AttachedDocumentMapper attachedDocMapper,
+            final LocalDocumentStorage localDocStorage,
             final NotificationService notification,
             final CreditCardApplicationDAO dao) {
         return new CreditCardServiceDependencies(
-                em, audit, docStorage, attachedDocRepo,
+                entityManager, audit, docStorage, attachedDocRepo,
                 attachedDocMapper, localDocStorage, notification, dao);
     }
 }

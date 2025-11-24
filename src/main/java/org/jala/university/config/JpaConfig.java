@@ -1,13 +1,18 @@
 package org.jala.university.config;
 
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 
+/**
+ * Legacy JPA configuration kept for compatibility.
+ * The centralized repository scanning is handled by {@link ApplicationConfig}.
+ * This class intentionally only declares entity scanning to avoid duplicate
+ * registration of repository definitions.
+ */
 @Configuration
-@EnableJpaRepositories(basePackages = {"org.jala.university.domain.repository",
-        "org.jala.university.infrastructure.persistence"})
 @EntityScan(basePackages = {"org.jala.university.domain.entity"})
 public class JpaConfig {
-    // Esta clase no necesita métodos adicionales a menos que haya configuraciones JPA más avanzadas.
+    // Intentionally empty - entity scanning is declared here for environments
+    // that load this configuration directly. Repositories are enabled centrally
+    // in ApplicationConfig to ensure a single source of truth.
 }

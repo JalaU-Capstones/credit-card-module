@@ -9,6 +9,8 @@ import javafx.scene.control.TextField;
 import org.jala.university.application.dto.UserDto;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.application.service.UserService;
+import org.jala.university.application.service.UserServiceImpl;
+import org.jala.university.presentation.util.CurrentUser;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.springframework.stereotype.Controller;
 
@@ -33,42 +35,55 @@ public class LoginController {
     private Label errorLabel;
 
     private final UserService userService;
+    private final UserServiceImpl userServiceImpl;
     private final SessionService sessionService;
+    private final CurrentUser currentUser;
     private final SceneSwitcher sceneSwitcher;
 
-    public LoginController(UserService userService, SessionService sessionService, SceneSwitcher sceneSwitcher) {
+    public LoginController(UserService userService, UserServiceImpl userServiceImpl, SessionService sessionService,
+                          CurrentUser currentUser, SceneSwitcher sceneSwitcher) {
         this.userService = userService;
+        this.userServiceImpl = userServiceImpl;
         this.sessionService = sessionService;
+        this.currentUser = currentUser;
         this.sceneSwitcher = sceneSwitcher;
     }
 
     @FXML
     private void handleLogin(ActionEvent event) {
-        String email = emailField.getText();
+        String username = emailField.getText().trim();
         String password = passwordField.getText();
 
-        if (email.isEmpty() || password.isEmpty()) {
-            errorLabel.setText("Email and password are required.");
+        if (username.isEmpty() || password.isEmpty()) {
+            errorLabel.setText("Username and password are required.");
             return;
         }
 
         try {
-            UserDto user = userService.getUserByUsername(email);
-            if (user != null && user.getPassword().equals(password)) {
-                sessionService.setCurrentUserId(user.getId());
-                sceneSwitcher.switchScene(event, "/MainView.fxml", "Main View");
+            UserDto userDto = userService.getUserByUsername(username);
+
+            if (userDto != null && userServiceImpl.validatePassword(password, userDto.getPassword())) {
+                sessionService.setCurrentUserId(userDto.getId());
+                currentUser.setUserId(userDto.getId());
+                errorLabel.setText("");
+                emailField.clear();
+                passwordField.clear();
+                sceneSwitcher.switchScene(event, "/main-view.fxml", "Main View");
             } else {
-                errorLabel.setText("Invalid credentials. Please try again.");
+                errorLabel.setText("Invalid username or password.");
+                passwordField.clear();
             }
+        } catch (IOException e) {
+            errorLabel.setText("Failed to load main view.");
         } catch (Exception e) {
-            errorLabel.setText("An error occurred during login.");
+            errorLabel.setText("Login failed. Please try again.");
         }
     }
 
     @FXML
     private void handleGoToRegister(ActionEvent event) {
         try {
-            sceneSwitcher.switchScene(event, "/RegisterView.fxml", "Register");
+            sceneSwitcher.switchScene(event, "/register-view.fxml", "Register");
         } catch (IOException e) {
             errorLabel.setText("Failed to load registration view.");
         }
