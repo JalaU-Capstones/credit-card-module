@@ -138,5 +138,15 @@ public class BaseEntityTest {
         assertNotNull(entity.toString());
         assertFalse(entity.toString().isEmpty());
     }
+    @Test
+    void equals_whenComparingWithDifferentClass_shouldReturnFalse() {
+        // Arrange
+        ConcreteEntity entity = new ConcreteEntity();
+        entity.setId(UUID.randomUUID());
+        Object otherObject = new Object(); // Un objeto que NO es ConcreteEntity
+
+        // Act & Assert
+        assertFalse(entity.equals(otherObject));
+    }
 }
 
