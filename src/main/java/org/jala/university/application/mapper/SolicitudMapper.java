@@ -23,7 +23,7 @@ public final class SolicitudMapper {
         dto.setId(application.getId() != null ? application.getId().toString() : null);
         dto.setClienteId(application.getUserId() != null ? application.getUserId().toString() : null);
         dto.setNombreCliente(application.getFullName());
-        dto.setEstado(application.getStatus());
+        dto.setEstado(application.getStatus() != null ? application.getStatus().name() : null);
 
         // Map personal data
         // Assuming full name can be split into first and last names
@@ -96,7 +96,7 @@ public final class SolicitudMapper {
         return new AttachedDocumentDto(
                 doc.getId(),
                 doc.getSolicitudId(),
-                doc.getClienteId(), // Added clienteId
+                doc.getClienteId(),
                 doc.getDocumentType(),
                 doc.getDocumentFormat(),
                 doc.getFileName(),

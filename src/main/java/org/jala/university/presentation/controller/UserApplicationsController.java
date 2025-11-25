@@ -13,6 +13,7 @@ import javafx.scene.input.MouseEvent;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,6 +77,13 @@ public final class UserApplicationsController {
         applicationsTable.setItems(applications);
         applicationsTable.setOnMouseClicked(this::handleTableClick);
 
+        // Inicializar ComboBox de filtro de estado con los valores del enum
+        statusFilter.setItems(FXCollections.observableArrayList(
+            java.util.Arrays.stream(EstadoSolicitud.values())
+                .map(EstadoSolicitud::name)
+                .collect(Collectors.toList())
+        ));
+
         loadApplications();
     }
 
@@ -101,11 +109,16 @@ public final class UserApplicationsController {
                 List<CreditCardApplication> allApplications =
                         creditCardService.getApplicationsByUserId(currentUserId);
 
-                String selectedStatus = statusFilter.getSelectionModel().getSelectedItem();
+                String selectedStatusString = statusFilter.getSelectionModel().getSelectedItem();
+                EstadoSolicitud selectedStatus = null;
+                if (selectedStatusString != null && !selectedStatusString.isEmpty()) {
+                    selectedStatus = EstadoSolicitud.valueOf(selectedStatusString);
+                }
                 LocalDate selectedDate = dateFilter.getValue();
 
+                final EstadoSolicitud finalSelectedStatus = selectedStatus; // Para usar en el lambda
                 List<CreditCardApplication> filteredApplications = allApplications.stream()
-                    .filter(app -> (selectedStatus == null || app.getStatus().equalsIgnoreCase(selectedStatus)))
+                    .filter(app -> (finalSelectedStatus == null || app.getStatus() == finalSelectedStatus))
                     .filter(app -> (selectedDate == null || app.getCreatedAt().toLocalDate().equals(selectedDate)))
                     .collect(Collectors.toList());
 

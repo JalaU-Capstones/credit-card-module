@@ -19,12 +19,21 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.NoSuchElementException; // Importar NoSuchElementException
 
+/**
+ * Controller responsable del registro de nuevos usuarios.
+ */
 @Controller
 public class RegisterController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RegisterController.class); // Logger
     private static final int MIN_USERNAME_LENGTH = 3;
     private static final int MIN_PASSWORD_LENGTH = 6;
+
+    @FXML
+    private TextField firstNameField;
+
+    @FXML
+    private TextField lastNameField;
 
     @FXML
     private TextField nameField;
@@ -52,16 +61,22 @@ public class RegisterController {
         this.sceneSwitcher = sceneSwitcher;
     }
 
+    /**
+     * Maneja el evento de registro; valida campos y crea el usuario.
+     *
+     * @param event evento de acción generado por el botón de registro
+     */
     @FXML
     private void handleRegister(ActionEvent event) {
+        String firstName = firstNameField.getText().trim();
+        String lastName = lastNameField.getText().trim();
         String username = nameField.getText().trim();
         String email = emailField.getText().trim();
         String password = passwordField.getText();
 
-        // TEMPORAL: LOGUEAR CONTRASEÑA EN TEXTO PLANO PARA DEPURACIÓN
         LOGGER.info("DEBUG_REGISTER: Contraseña en texto plano antes de encriptar: '{}'", password);
 
-        if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
+        if (firstName.isEmpty() || lastName.isEmpty() || username.isEmpty() || email.isEmpty() || password.isEmpty()) {
             showAlert("Error de Registro", "Todos los campos son obligatorios.");
             LOGGER.warn("Intento de registro con campos vacíos.");
             return;
@@ -83,14 +98,12 @@ public class RegisterController {
         }
 
         try {
-            // Verificar si el usuario ya existe utilizando getUserByUsername
             try {
                 userService.getUserByUsername(username);
                 showAlert("Error de Registro", "El nombre de usuario ya existe. Por favor, elige otro.");
                 LOGGER.warn("Intento de registro con nombre de usuario ya existente: {}", username);
                 return;
             } catch (NoSuchElementException e) {
-                // El usuario no existe, podemos continuar con el registro
                 LOGGER.info("Nombre de usuario disponible: {}", username);
             }
 
@@ -102,9 +115,15 @@ public class RegisterController {
                     .accounts(Collections.emptyList())
                     .build();
 
+            // Set first and last name using setters to avoid Lombok builder mismatch across modules
+            userDto.setFirstName(firstName);
+            userDto.setLastName(lastName);
+
             userService.createUser(userDto);
             LOGGER.info("Usuario registrado exitosamente: {}", username);
             showAlert("Registro Exitoso", "¡Tu cuenta ha sido creada! Ahora puedes iniciar sesión.");
+            firstNameField.clear();
+            lastNameField.clear();
             nameField.clear();
             emailField.clear();
             passwordField.clear();
@@ -119,7 +138,7 @@ public class RegisterController {
         } catch (Exception e) {
             LOGGER.error("Error inesperado durante el registro para {}: {}", username, e.getMessage(), e);
             showAlert("Error Interno",
-        "Ocurrió un error inesperado durante el registro. Por favor, contacta al soporte.");
+                    "Ocurrió un error inesperado durante el registro. Por favor, contacta al soporte.");
         }
     }
 

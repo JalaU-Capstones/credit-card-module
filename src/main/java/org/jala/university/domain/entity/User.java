@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.jala.university.commons.domain.entity.BaseEntity;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -13,10 +14,16 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
-
+/**
+ * Entidad User para el módulo credit-card-module.
+ * <p>
+ * Esta clase se mantiene sincronizada con la entidad homónima en
+ * account-module para evitar incompatibilidades en tiempo de ejecución.
+ */
 @Entity
 @Data
 @Builder
+@NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "users")
 public final class User implements BaseEntity<UUID> {
@@ -37,6 +44,18 @@ public final class User implements BaseEntity<UUID> {
     @Column
     private String phone;
 
+    /**
+     * Nombre propio del usuario (nullable para retrocompatibilidad).
+     */
+    @Column(name = "first_name", nullable = true)
+    private String firstName;
+
+    /**
+     * Apellido del usuario (nullable para retrocompatibilidad).
+     */
+    @Column(name = "last_name", nullable = true)
+    private String lastName;
+
     @Enumerated(EnumType.ORDINAL)
     private Role role;
 
@@ -55,9 +74,4 @@ public final class User implements BaseEntity<UUID> {
     public UUID getId() {
         return id;
     }
-
-    public User() {
-        super();
-    }
-
 }

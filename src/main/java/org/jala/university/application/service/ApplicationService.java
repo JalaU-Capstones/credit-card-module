@@ -1,58 +1,49 @@
 package org.jala.university.application.service;
 
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.persistence.dao.ApplicationDAO;
-import org.springframework.stereotype.Service;
+// import org.jala.university.domain.enums.EstadoSolicitud; // Eliminado: Unused import
 
-import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * Service for managing and filtering credit card applications.
+ * Interface for the Application Service, defining the business logic
+ * for managing credit card applications.
  */
-@Service
-public class ApplicationService {
-
-    private final ApplicationDAO applicationDAO;
+public interface ApplicationService {
 
     /**
-     * Constructs a new ApplicationService.
+     * Retrieves all credit card applications for a given user ID.
      *
-     * @param applicationDAO The ApplicationDAO to use.
+     * @param userId The unique identifier of the user.
+     * @return A list of {@link CreditCardApplication} objects.
      */
-    public ApplicationService(final ApplicationDAO applicationDAO) {
-        this.applicationDAO = applicationDAO;
-    }
+    List<CreditCardApplication> getApplicationsByUserId(UUID userId);
 
     /**
-     * Gets all applications for a specific user.
+     * Retrieves all pending credit card applications for a given user ID.
+     * A pending application is one that has been submitted but not yet approved or rejected.
      *
-     * @param userId The user's ID.
-     * @return A list of applications.
-     * @throws SQLException If there is a database error.
+     * @param userId The unique identifier of the user.
+     * @return A list of {@link CreditCardApplication} objects with PENDIENTE or ENVIADA status.
      */
-    public List<CreditCardApplication> getApplicationsByUserId(final UUID userId) throws SQLException {
-        return applicationDAO.getApplicationsByUserId(userId);
-    }
+    List<CreditCardApplication> getPendingApplicationsByUserId(UUID userId);
 
     /**
-     * Filters a list of applications by status and/or date.
+     * Saves a new credit card application or updates an existing one.
      *
-     * @param applications The list of applications to filter.
-     * @param status       The status to filter by (can be null or empty).
-     * @param date         The date to filter by (can be null).
-     * @return The filtered list of applications.
+     * @param application The {@link CreditCardApplication} object to save.
+     * @return The saved {@link CreditCardApplication} object, potentially with updated ID or status.
      */
-    public List<CreditCardApplication> filterApplications(
-            final List<CreditCardApplication> applications,
-            final String status,
-            final LocalDate date) {
-        return applications.stream()
-                .filter(app -> status == null || status.isEmpty() || app.getStatus().equalsIgnoreCase(status))
-                .filter(app -> date == null || app.getCreatedAt().toLocalDate().equals(date))
-                .collect(Collectors.toList());
-    }
+    CreditCardApplication saveApplication(CreditCardApplication application);
+
+    /**
+     * Retrieves a credit card application by its unique identifier.
+     *
+     * @param id The unique identifier of the application.
+     * @return An {@link Optional} containing the {@link CreditCardApplication} if found,
+     *         or an empty {@link Optional} otherwise.
+     */
+    Optional<CreditCardApplication> getApplicationById(UUID id);
 }

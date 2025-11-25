@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -43,10 +44,12 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
      */
     @Override
     public List<CreditCardApplication> findAllSentApplications() {
+        // Corregido: Usar el estado ENVIADA del enum
         return entityManager.createQuery(
-                "SELECT c FROM CreditCardApplication c WHERE c.enviada = true",
+                "SELECT c FROM CreditCardApplication c WHERE c.status = :status",
                 CreditCardApplication.class
-        ).getResultList();
+        ).setParameter("status", EstadoSolicitud.ENVIADA)
+         .getResultList();
     }
 
     /**
@@ -58,7 +61,8 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     public void updateApplicationStatus(UUID requestId, String newStatus) {
         CreditCardApplication app = entityManager.find(CreditCardApplication.class, requestId);
         if (app != null) {
-            app.setStatus(newStatus);
+            // Corregido: Convertir String a EstadoSolicitud
+            app.setStatus(EstadoSolicitud.valueOf(newStatus));
             entityManager.merge(app);
         }
     }

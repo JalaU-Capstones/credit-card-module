@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -25,7 +26,7 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.util.Duration;
-import org.jala.university.application.dto.OperationResult;
+import org.jala.university.application.service.ApplicationService;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardService;
 import org.jala.university.application.service.SessionService;
@@ -33,14 +34,23 @@ import org.jala.university.application.service.UserService;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.domain.enums.OperationType;
 import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 
+/**
+ * Controller for the credit card application form view (Formulario.fxml).
+ * Manages user input, form validation, state updates, and submission
+ * of credit card applications. It interacts with {@link FormularioState}
+ * to retrieve and store the current application data, and with various
+ * services for business logic and navigation.
+ */
 @Controller
 public final class FormularioController {
 
@@ -53,6 +63,7 @@ public final class FormularioController {
     private static final int MIN_AGE = 18;
     private static final int MAX_AGE = 100;
 
+    // FXML elements for personal data
     @FXML private ComboBox<String> cbTipoDoc;
     @FXML private TextField tfNumDoc;
     @FXML private TextField tfNombre;
@@ -64,6 +75,7 @@ public final class FormularioController {
     @FXML private TextField tfRefParentesco;
     @FXML private TextField tfTelefonoRef;
 
+    // FXML elements for address data
     @FXML private TextField tfDirPais;
     @FXML private TextField tfDirCiudad;
     @FXML private TextField tfDirCp;
@@ -72,6 +84,7 @@ public final class FormularioController {
     @FXML private TextField tfDirZona;
     @FXML private ComboBox<String> cbVivienda;
 
+    // FXML elements for employment data
     @FXML private ComboBox<String> cbSituacion;
     @FXML private TextField tfEmpresa;
     @FXML private TextField tfCargo;
@@ -82,13 +95,15 @@ public final class FormularioController {
     @FXML private TextField tfOtrosIngresos;
     @FXML private TextField tfTotalIngresos;
 
+    // FXML elements for financial and application details
     @FXML private ComboBox<String> cbMonedaSaldo;
     @FXML private ComboBox<CardType> cbTipoTarjeta;
     @FXML private CheckBox chkTerminos;
     @FXML private CheckBox chkCentrales;
     @FXML private TextField tfSaldoCuenta;
 
-    @FXML private Button verifyAndSubmitButton;
+    // FXML elements for actions and status display
+    @FXML private Button submitButton;
     @FXML private Label lblTimer;
     @FXML private Label lblStatus;
     @FXML private Label creditLimitLabel;
@@ -98,57 +113,94 @@ public final class FormularioController {
     private Timeline timeline;
     private int secondsLeft = TIMER_SECONDS;
 
+    // Regex patterns for input validation
     private final Pattern reOnlyLetters = Pattern.compile("^[A-Za-zÀ-ÿ\\s]+$");
     private final Pattern reNumDoc = Pattern.compile("^\\d{1,10}$");
     private final Pattern rePhone = Pattern.compile("^\\+\\d{4,15}$");
     private final Pattern reCp = Pattern.compile("^\\d{4,11}$");
     private final Pattern reDecimal = Pattern.compile("^\\d+(\\.\\d+)?$");
 
+    // Injected services
     private final AuditService auditService;
     private final CreditCardService creditCardService;
     private final SceneSwitcher sceneSwitcher;
     private final FormularioState formularioState;
     private final SessionService sessionService;
     private final UserService userService;
+    private final ApplicationService applicationService;
 
-    private StringBuilder currentErrors = new StringBuilder();
+    private boolean isSubmitted = false;
 
+    private final StringBuilder currentErrors = new StringBuilder();
+
+    /**
+     * Constructs a new FormularioController with necessary service dependencies.
+     * These dependencies are injected by Spring.
+     *
+     * @param auditService        Service for auditing user and system actions.
+     * @param creditCardService   Service for credit card application business logic.
+     * @param sceneSwitcher       Utility for switching between different FXML scenes.
+     * @param formularioState     State management for the credit card application form.
+     * @param sessionService      Service for managing user session information.
+     * @param userService         Service for user-related operations.
+     * @param applicationService  Service for managing credit card applications.
+     */
+    @Autowired
     public FormularioController(
-            AuditService auditService,
-            CreditCardService creditCardService,
-            SceneSwitcher sceneSwitcher,
-            FormularioState formularioState,
-            SessionService sessionService,
-            UserService userService) {
+            final AuditService auditService,
+            final CreditCardService creditCardService,
+            final SceneSwitcher sceneSwitcher,
+            final FormularioState formularioState,
+            final SessionService sessionService,
+            final UserService userService,
+            final ApplicationService applicationService) {
         this.auditService = auditService;
         this.creditCardService = creditCardService;
         this.sceneSwitcher = sceneSwitcher;
         this.formularioState = formularioState;
         this.sessionService = sessionService;
         this.userService = userService;
+        this.applicationService = applicationService;
     }
 
+    /**
+     * Retrieves the current {@link CreditCardApplication} from {@link FormularioState}.
+     * If the application is null in the state, it logs an error and throws an
+     * {@link IllegalStateException}, as the application should always be present
+     * when this controller is active. If the application has no ID, a new UUID
+     * is assigned for UI purposes.
+     *
+     * @return The current {@link CreditCardApplication} instance.
+     * @throws IllegalStateException if no {@link CreditCardApplication} is found in state.
+     */
     private CreditCardApplication getCurrentApplication() {
-        CreditCardApplication app = formularioState.getSolicitudActual();
+        CreditCardApplication app = formularioState.getCreditCardApplication();
         if (app == null) {
             LOGGER.error("CreditCardApplication is null in FormularioState. This should not happen.");
             throw new IllegalStateException("No CreditCardApplication found in FormularioState.");
         }
-        if (app.getId() == null) {
+        if (app.getId() == null && !formularioState.isEditMode()) {
             app.setId(UUID.randomUUID());
             LOGGER.info("Assigned a new UUID to a newly created "
-                   + "CreditCardApplication for UI purposes: {}", app.getId());
+                    + "CreditCardApplication for UI purposes: {}", app.getId());
         }
         return app;
     }
 
+    /**
+     * Initializes the controller after its root element has been completely processed.
+     * This method sets up spinner value factories, default combo box selections,
+     * and event listeners for form validation. It then loads the application data
+     * into the form fields.
+     */
     @FXML
     public void initialize() {
         if (sessionService.getCurrentUserId() == null) {
             try {
-                sceneSwitcher.switchScene(lblTimer, "/view/LoginView.fxml", "Login");
+                sceneSwitcher.switchScene(lblTimer, "/login-view.fxml", "Login");
             } catch (IOException e) {
-                LOGGER.error("Failed to switch to login view", e);
+                LOGGER.error("Failed to switch to login view during initialization", e);
+                showAlert("No se pudo cargar la vista de inicio de sesión.", Alert.AlertType.ERROR);
             }
             return;
         }
@@ -184,15 +236,23 @@ public final class FormularioController {
         chkTerminos.selectedProperty().addListener((o, oldV, newV) -> validateForm());
         chkCentrales.selectedProperty().addListener((o, oldV, newV) -> validateForm());
         cbTipoTarjeta.valueProperty().addListener((o, oldV, newV) -> {
-            getCurrentApplication().setCardTypeRequested(newV);
-            formularioState.setSolicitudActual(getCurrentApplication());
+            CreditCardApplication currentApp = getCurrentApplication();
+            currentApp.setCardTypeRequested(newV);
+            formularioState.setCreditCardApplication(currentApp);
             validateForm();
         });
 
-        refreshForm();
+        loadApplicationData();
     }
 
-    public void refreshForm() {
+    /**
+     * Loads the {@link CreditCardApplication} data from {@link FormularioState}
+     * into the form fields. This method is called upon initialization and
+     * whenever the form needs to be refreshed with the current application state.
+     * It also starts the form timer and sets the form's editability based on
+     * whether the application has already been submitted.
+     */
+    public void loadApplicationData() {
         CreditCardApplication application = getCurrentApplication();
         String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
@@ -223,7 +283,26 @@ public final class FormularioController {
         tfDirCalle.setText(application.getAddressStreet() != null ? application.getAddressStreet() : "");
         tfDirNumero.setText(application.getAddressNumber() != null ? application.getAddressNumber() : "");
         tfDirZona.setText(application.getAddressZone() != null ? application.getAddressZone() : "");
-        cbVivienda.setValue(application.getHousingType());
+
+        // --- INICIO DE CORRECCIÓN PARA EL CAMPO "TIPO DE VIVIENDA" ---
+        String housingTypeFromApp = application.getHousingType();
+        if (housingTypeFromApp != null && !housingTypeFromApp.isEmpty()) {
+            Optional<String> matchingItem = cbVivienda.getItems().stream()
+                    .filter(item -> item.equals(housingTypeFromApp))
+                    .findFirst();
+            if (matchingItem.isPresent()) {
+                cbVivienda.getSelectionModel().select(matchingItem.get());
+                LOGGER.debug("ComboBox cbVivienda selected item: '{}'", matchingItem.get());
+            } else {
+                LOGGER.warn("Housing type '{}' from application not found in ComboBox items. "
+                        + "Setting cbVivienda to null. Application ID: {}", housingTypeFromApp, application.getId());
+                cbVivienda.setValue(null); // Opcional: seleccionar un valor por defecto si no se encuentra
+            }
+        } else {
+            cbVivienda.setValue(null); // Asegurarse de que esté vacío si no hay valor
+            LOGGER.debug("Housing type from application is null or empty. cbVivienda set to null.");
+        }
+        // --- FIN DE CORRECCIÓN PARA EL CAMPO "TIPO DE VIVIENDA" ---
 
         cbSituacion.setValue(application.getEmploymentStatus());
         tfEmpresa.setText(application.getCompanyName() != null ? application.getCompanyName() : "");
@@ -252,20 +331,30 @@ public final class FormularioController {
         recalcTotal();
         validateForm();
 
-        if (application.isEnviada()) {
-            setFormEditable(false);
-            mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.INFORMATION);
+        if (application.getStatus() != EstadoSolicitud.PENDIENTE && application.getStatus() != null) {
+            makeFormReadOnly();
+            showAlert("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.INFORMATION);
         } else {
             setFormEditable(true);
         }
     }
 
+    /**
+     * Sets the default selection for a given ComboBox to its first item, if available.
+     *
+     * @param <T>      The type of items in the ComboBox.
+     * @param comboBox The ComboBox to set the default selection for.
+     */
     private <T> void setDefaultComboBoxSelection(final ComboBox<T> comboBox) {
         if (comboBox != null && !comboBox.getItems().isEmpty()) {
             comboBox.getSelectionModel().selectFirst();
         }
     }
 
+    /**
+     * Starts a countdown timer for the form. If the timer runs out, the form
+     * becomes disabled and the application is marked as unattended.
+     */
     private void startTimer() {
         lblStatus.setText("Completa en " + TIMER_MINUTES + " minutos");
         timeline = new Timeline(new KeyFrame(Duration.seconds(1), ev -> {
@@ -284,23 +373,28 @@ public final class FormularioController {
                 Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
+    /**
+     * Handles the event when the form timer runs out. Disables the form
+     * and updates the status label.
+     */
     private void onTimeout() {
         validationStatusLabel.setText("Tiempo agotado. Solicitud marcada como inatendida.");
         validationStatusLabel.setStyle("-fx-text-fill: #FF0000; -fx-font-weight: bold;"
                 + " -fx-font-size: 14px; -fx-padding: 10;");
-        verifyAndSubmitButton.setDisable(true);
-        disableAll(true);
+        submitButton.setDisable(true);
+        setFormEditable(false);
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMEOUT,
                 Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
         LOGGER.warn("Form timeout for application ID: {}",
                 Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
-    private void disableAll(final boolean value) {
-        setFormEditable(!value);
-    }
-
-    private void setFormEditable(boolean editable) {
+    /**
+     * Sets the editability of all form fields.
+     *
+     * @param editable true to enable editing, false to disable.
+     */
+    private void setFormEditable(final boolean editable) {
         cbTipoDoc.setDisable(!editable);
         tfNumDoc.setDisable(!editable);
         tfNombre.setDisable(!editable);
@@ -332,9 +426,23 @@ public final class FormularioController {
         cbTipoTarjeta.setDisable(!editable);
         chkTerminos.setDisable(!editable);
         chkCentrales.setDisable(!editable);
-        verifyAndSubmitButton.setDisable(!editable);
+        submitButton.setDisable(!editable);
     }
 
+    /**
+     * Makes the form read-only, disabling all input fields and the submit button.
+     * This method is called when an application has already been submitted.
+     */
+    private void makeFormReadOnly() {
+        setFormEditable(false);
+        submitButton.setText("Solicitud Enviada");
+        LOGGER.info("Form set to read-only mode - application already submitted.");
+    }
+
+    /**
+     * Recalculates the total income based on monthly income and other incomes.
+     * Updates the corresponding text field.
+     */
     private void recalcTotal() {
         final double monthlyIncome = parseDoubleSafe(tfIngreso.getText());
         final double otherIncome = parseDoubleSafe(tfOtrosIngresos.getText());
@@ -347,6 +455,13 @@ public final class FormularioController {
                 Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
+    /**
+     * Safely parses a string to a double. Returns 0.0 if the string is null,
+     * blank, or cannot be parsed. Logs an error for parsing failures.
+     *
+     * @param s The string to parse.
+     * @return The parsed double value, or 0.0 if parsing fails.
+     */
     private double parseDoubleSafe(final String s) {
         try {
             if (s == null || s.isBlank()) {
@@ -363,7 +478,15 @@ public final class FormularioController {
         }
     }
 
-    private boolean validatePersonalData(StringBuilder errors, StringBuilder validationStatusMessages) {
+    /**
+     * Validates the personal data section of the form.
+     *
+     * @param errors                 StringBuilder to append detailed error messages.
+     * @param validationStatusMessages StringBuilder to append concise validation status messages.
+     * @return true if personal data is valid, false otherwise.
+     */
+    private boolean validatePersonalData(final StringBuilder errors,
+                                         final StringBuilder validationStatusMessages) {
         boolean isValid = true;
         if (cbTipoDoc.getValue() == null || cbTipoDoc.getValue().isEmpty()) {
             errors.append("Tipo de documento es obligatorio.\n");
@@ -424,7 +547,15 @@ public final class FormularioController {
         return isValid;
     }
 
-    private boolean validateAddressData(StringBuilder errors, StringBuilder validationStatusMessages) {
+    /**
+     * Validates the address data section of the form.
+     *
+     * @param errors                 StringBuilder to append detailed error messages.
+     * @param validationStatusMessages StringBuilder to append concise validation status messages.
+     * @return true if address data is valid, false otherwise.
+     */
+    private boolean validateAddressData(final StringBuilder errors,
+                                        final StringBuilder validationStatusMessages) {
         boolean isValid = true;
         if (tfDirPais.getText().trim().isEmpty()) {
             errors.append("País de dirección es obligatorio.\n");
@@ -465,7 +596,15 @@ public final class FormularioController {
         return isValid;
     }
 
-    private boolean validateEmploymentData(StringBuilder errors, StringBuilder validationStatusMessages) {
+    /**
+     * Validates the employment data section of the form.
+     *
+     * @param errors                 StringBuilder to append detailed error messages.
+     * @param validationStatusMessages StringBuilder to append concise validation status messages.
+     * @return true if employment data is valid, false otherwise.
+     */
+    private boolean validateEmploymentData(final StringBuilder errors,
+                                           final StringBuilder validationStatusMessages) {
         boolean isValid = true;
         if (cbSituacion.getValue() == null || cbSituacion.getValue().isEmpty()) {
             errors.append("Situación laboral es obligatoria.\n");
@@ -519,7 +658,15 @@ public final class FormularioController {
         return isValid;
     }
 
-    private boolean validateFinancialData(StringBuilder errors, StringBuilder validationStatusMessages) {
+    /**
+     * Validates the financial data section of the form.
+     *
+     * @param errors                 StringBuilder to append detailed error messages.
+     * @param validationStatusMessages StringBuilder to append concise validation status messages.
+     * @return true if financial data is valid, false otherwise.
+     */
+    private boolean validateFinancialData(final StringBuilder errors,
+                                          final StringBuilder validationStatusMessages) {
         boolean isValid = true;
         if (tfSaldoCuenta.getText().trim().isEmpty()
                 || !reDecimal.matcher(tfSaldoCuenta.getText().trim()).matches()
@@ -552,7 +699,15 @@ public final class FormularioController {
         return isValid;
     }
 
-    private boolean validateCreditAndDocuments(StringBuilder errors, StringBuilder validationStatusMessages) {
+    /**
+     * Validates the credit limit and attached documents status.
+     *
+     * @param errors                 StringBuilder to append detailed error messages.
+     * @param validationStatusMessages StringBuilder to append concise validation status messages.
+     * @return true if credit limit is calculated and documents are attached, false otherwise.
+     */
+    private boolean validateCreditAndDocuments(final StringBuilder errors,
+                                               final StringBuilder validationStatusMessages) {
         CreditCardApplication application = getCurrentApplication();
         boolean isValid = true;
         if (application.getCreditLimit() == null || application.getCreditLimit() <= 0) {
@@ -577,7 +732,28 @@ public final class FormularioController {
         return isValid;
     }
 
-    private boolean areAllRequiredDocumentsAttached(CreditCardApplication app) {
+    /**
+     * Checks if the given birth date corresponds to a valid age (between MIN_AGE and MAX_AGE).
+     *
+     * @param birthDate The birth date to validate.
+     * @return true if the age is valid, false otherwise.
+     */
+    private boolean validAge(final LocalDate birthDate) {
+        if (birthDate == null) {
+            return false;
+        }
+        final int years = Period.between(birthDate, LocalDate.now()).getYears();
+        return years >= MIN_AGE && years <= MAX_AGE;
+    }
+
+    /**
+     * Checks if all required documents for the selected card type are attached
+     * to the application.
+     *
+     * @param app The {@link CreditCardApplication} to check.
+     * @return true if all required documents are attached and have a size, false otherwise.
+     */
+    private boolean areAllRequiredDocumentsAttached(final CreditCardApplication app) {
         if (app.getAttachedDocuments() == null || app.getAttachedDocuments().isEmpty()) {
             return false;
         }
@@ -589,21 +765,27 @@ public final class FormularioController {
             requiredDocs = List.of(DocumentType.IDENTIFICACION);
         } else {
             requiredDocs = List.of(DocumentType.IDENTIFICACION, DocumentType.COMPROBANTE_INGRESOS,
-                DocumentType.REPORTE_CENTRAL_RIESGO);
+                    DocumentType.REPORTE_CENTRAL_RIESGO);
         }
 
         final var attachedDocTypes = app.getAttachedDocuments().stream()
-            .map(org.jala.university.domain.entity.AttachedDocument::getDocumentType)
-            .collect(Collectors.toSet());
+                .map(org.jala.university.domain.entity.AttachedDocument::getDocumentType)
+                .collect(Collectors.toSet());
 
         boolean allDocsHaveSize = app.getAttachedDocuments().stream()
-            .allMatch(doc -> doc.getDocumentSize() != null && doc.getDocumentSize() > 0);
+                .allMatch(doc -> doc.getDocumentSize() != null && doc.getDocumentSize() > 0);
         if (!allDocsHaveSize) {
             return false;
         }
         return attachedDocTypes.containsAll(requiredDocs);
     }
 
+    /**
+     * Performs a full validation of the form fields. Updates the validation
+     * status label and enables/disables the submit button accordingly.
+     *
+     * @return true if the entire form is valid, false otherwise.
+     */
     private boolean validateForm() {
         currentErrors.setLength(0);
         final StringBuilder validationStatusMessages = new StringBuilder("⚠ Falta: ");
@@ -616,7 +798,7 @@ public final class FormularioController {
         formIsValid &= validateCreditAndDocuments(currentErrors, validationStatusMessages);
 
         if (currentErrors.length() > 0) {
-            verifyAndSubmitButton.setDisable(true);
+            submitButton.setDisable(true);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED_VALIDATION,
                     Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
@@ -630,7 +812,7 @@ public final class FormularioController {
             return false;
         }
 
-        verifyAndSubmitButton.setDisable(false);
+        submitButton.setDisable(false);
         validationStatusLabel.setText("✅ Formulario completo y listo para enviar.");
         validationStatusLabel.setStyle("-fx-text-fill: #008000; -fx-font-weight: bold;"
                 + " -fx-font-size: 14px; -fx-padding: 10;");
@@ -640,14 +822,10 @@ public final class FormularioController {
         return true;
     }
 
-    private boolean validAge(final LocalDate birthDate) {
-        if (birthDate == null) {
-            return false;
-        }
-        final int years = Period.between(birthDate, LocalDate.now()).getYears();
-        return years >= MIN_AGE && years <= MAX_AGE;
-    }
-
+    /**
+     * Updates the {@link CreditCardApplication} object in {@link FormularioState}
+     * with the current values from the form fields.
+     */
     private void updateApplicationFromForm() {
         CreditCardApplication application = getCurrentApplication();
         UUID currentUserId = sessionService.getCurrentUserId();
@@ -656,6 +834,8 @@ public final class FormularioController {
             application.setUserId(currentUserId);
         } else {
             LOGGER.error("No authenticated user found. Cannot associate application with a user.");
+            showAlert("No se encontró un usuario autenticado. La aplicación no se puede guardar.",
+                    Alert.AlertType.ERROR);
             return;
         }
 
@@ -676,7 +856,7 @@ public final class FormularioController {
         application.setAddressStreet(tfDirCalle.getText());
         application.setAddressNumber(tfDirNumero.getText());
         application.setAddressZone(tfDirZona.getText());
-        application.setHousingType(cbVivienda.getValue());
+        application.setHousingType(cbVivienda.getValue()); // El valor se obtiene directamente del ComboBox
 
         application.setEmploymentStatus(cbSituacion.getValue());
         application.setCompanyName(tfEmpresa.getText());
@@ -686,7 +866,8 @@ public final class FormularioController {
         application.setMonthlyIncome(parseDoubleSafe(tfIngreso.getText()));
         application.setIncomeCurrency(cbMoneda.getValue());
         application.setOtherIncome(parseDoubleSafe(tfOtrosIngresos.getText()));
-        application.setTotalIncome(parseDoubleSafe(tfTotalIngresos.getText().split(" ")[0]));
+        String totalIncomeText = tfTotalIngresos.getText().split(" ")[0];
+        application.setTotalIncome(parseDoubleSafe(totalIncomeText));
 
         application.setAccountBalance(parseDoubleSafe(tfSaldoCuenta.getText()));
         application.setAccountBalanceCurrency(cbMonedaSaldo.getValue());
@@ -694,15 +875,31 @@ public final class FormularioController {
         application.setTermsAccepted(chkTerminos.isSelected());
         application.setDataProcessingConsent(chkCentrales.isSelected());
 
-        formularioState.setSolicitudActual(application);
+        formularioState.setCreditCardApplication(application);
     }
 
+    /**
+     * Handles the submission of the credit card application.
+     * This method is triggered when the "Submit" button is clicked.
+     * It stops the timer, updates the application object from the form,
+     * performs final validation, and attempts to save the application.
+     *
+     * @param event The ActionEvent triggered by the button click.
+     */
     @FXML
-    private void onVerifyAndSubmit(final ActionEvent event) throws IOException {
+    private void handleSubmit(final ActionEvent event) {
         CreditCardApplication application = getCurrentApplication();
+        String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
+
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED,
-                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED, applicationIdForLog);
+
+        if (isSubmitted || (application.getStatus() != EstadoSolicitud.PENDIENTE && application.getStatus() != null)) {
+            showAlert("Esta solicitud ya ha sido enviada o está en proceso y no puede ser modificada.",
+                    Alert.AlertType.WARNING);
+            LOGGER.warn("Attempted to submit an already submitted or processed application: {}", applicationIdForLog);
+            return;
+        }
 
         if (timeline != null) {
             timeline.stop();
@@ -711,57 +908,72 @@ public final class FormularioController {
         updateApplicationFromForm();
 
         if (!validateForm()) {
-            mostrarAlerta("Por favor, corrija los siguientes errores:\n" + currentErrors.toString(),
+            showAlert("Por favor, corrija los siguientes errores:\n" + currentErrors.toString(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED_VALIDATION,
-                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+                    OperationType.APP_SUBMISSION_FAILED_VALIDATION, applicationIdForLog);
             return;
         }
 
-        final OperationResult validationResult = creditCardService.submitRequest(application);
+        try {
+            application.setStatus(EstadoSolicitud.ENVIADA);
+            application.setSubmittedAt(LocalDateTime.now());
 
-        if (validationResult.success()) {
-            try {
-                creditCardService.saveWithDocuments(application);
+            CreditCardApplication savedApplication = applicationService.saveApplication(application);
 
-                auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                        OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
-                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+            isSubmitted = true;
 
-                mostrarAlerta("Solicitud enviada con éxito.", Alert.AlertType.INFORMATION);
-                resetFormState();
+            makeFormReadOnly();
 
-                sceneSwitcher.switchScene(event,
-                        CreditCardView.MAIN.getView().getFileName(), "Main View");
-                auditService.registerLog("USER", LocalDateTime.now(),
-                        OperationType.NAVIGATED_TO_MAIN_VIEW,
-                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
-            } catch (Exception e) {
-                LOGGER.error("Error saving application with documents for ID: {}. Reason: {}",
-                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"), e.getMessage(), e);
-                mostrarAlerta("Error al guardar la solicitud y documentos: " + e.getMessage(),
-                        Alert.AlertType.ERROR);
-                auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                        OperationType.APP_SUBMISSION_FAILED,
-                        Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
-            }
-        } else {
-            mostrarAlerta("Error al enviar la solicitud: " + validationResult.message(),
+            auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                    OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
+                    Optional.ofNullable(savedApplication.getId()).map(UUID::toString).orElse("N/A"));
+
+            showAlert("Solicitud enviada con éxito. Será revisada por nuestro equipo.", Alert.AlertType.INFORMATION);
+
+            Platform.runLater(() -> {
+                try {
+                    formularioState.clear();
+
+                    sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(), "Dashboard");
+                    auditService.registerLog("USER", LocalDateTime.now(),
+                            OperationType.NAVIGATED_TO_MAIN_VIEW,
+                            Optional.ofNullable(savedApplication.getId()).map(UUID::toString).orElse("N/A"));
+                } catch (IOException e) {
+                    LOGGER.error("Error navigating back to dashboard after successful submission", e);
+                    showAlert("Error al navegar al dashboard.", Alert.AlertType.ERROR);
+                }
+            });
+
+        } catch (Exception e) {
+            LOGGER.error("Error submitting application for ID: {}. Reason: {}",
+                    applicationIdForLog, e.getMessage(), e);
+            showAlert("Error al enviar la solicitud: " + e.getMessage(),
                     Alert.AlertType.ERROR);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED,
-                    Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
-            LOGGER.error("Application submission failed for ID: {}. Reason: {}",
-                    Optional.ofNullable(application.getId())
-                            .map(UUID::toString).orElse("N/A"), validationResult.message());
+                    OperationType.APP_SUBMISSION_FAILED, applicationIdForLog);
+            application.setStatus(EstadoSolicitud.PENDIENTE);
+            application.setSubmittedAt(null);
+            isSubmitted = false;
+            setFormEditable(true);
         }
     }
 
+    /**
+     * Resets the form state by clearing the {@link CreditCardApplication}
+     * from {@link FormularioState}.
+     */
     private void resetFormState() {
-        formularioState.reset();
+        formularioState.clear();
     }
 
+    /**
+     * Handles the action to calculate the credit limit. Opens a modal window
+     * for credit limit control and updates the label upon return.
+     *
+     * @param event The ActionEvent triggered by the button click.
+     * @throws IOException if there is an error opening the modal.
+     */
     @FXML
     private void onCalculateCreditLimit(final ActionEvent event) throws IOException {
         CreditCardApplication application = getCurrentApplication();
@@ -780,6 +992,13 @@ public final class FormularioController {
                 this::updateCreditLimitLabel);
     }
 
+    /**
+     * Handles the action to upload documents. Opens a modal window for
+     * attaching documents and updates the status label upon return.
+     *
+     * @param event The ActionEvent triggered by the button click.
+     * @throws IOException if there is an error opening the modal.
+     */
     @FXML
     private void onUploadDocuments(final ActionEvent event) throws IOException {
         CreditCardApplication application = getCurrentApplication();
@@ -798,6 +1017,13 @@ public final class FormularioController {
                 this::updateDocumentsStatusLabel);
     }
 
+    /**
+     * Handles the action to cancel the application process. Stops the timer,
+     * clears the form state, and navigates back to the main view.
+     *
+     * @param event The ActionEvent triggered by the button click.
+     * @throws IOException if there is an error switching scenes.
+     */
     @FXML
     private void onCancel(final ActionEvent event) throws IOException {
         auditService.registerLog("USER", LocalDateTime.now(),
@@ -810,8 +1036,14 @@ public final class FormularioController {
         sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(), "Main View");
     }
 
-    private void mostrarAlerta(final String message, final Alert.AlertType type) {
-        final Alert alert = new Alert(type);
+    /**
+     * Displays an alert dialog to the user.
+     *
+     * @param message the message content to display
+     * @param alertType the type of alert (ERROR, WARNING, INFORMATION, etc.)
+     */
+    private void showAlert(final String message, final Alert.AlertType alertType) {
+        final Alert alert = new Alert(alertType);
         alert.setTitle("Validación de Formulario");
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -821,6 +1053,10 @@ public final class FormularioController {
                 Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
     }
 
+    /**
+     * Updates the credit limit label on the form based on the current
+     * {@link CreditCardApplication} in state.
+     */
     public void updateCreditLimitLabel() {
         CreditCardApplication application = getCurrentApplication();
         if (application.getCreditLimit() != null && application.getCreditLimit() > 0) {
@@ -832,6 +1068,10 @@ public final class FormularioController {
         validateForm();
     }
 
+    /**
+     * Updates the documents status label on the form based on the current
+     * {@link CreditCardApplication} in state.
+     */
     public void updateDocumentsStatusLabel() {
         CreditCardApplication application = getCurrentApplication();
         if (application.getAttachedDocuments() != null

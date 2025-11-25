@@ -4,7 +4,7 @@ import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.domain.enums.OperationType;
-import org.jala.university.domain.enums.StatusResultCardApplication; // Import StatusResultCardApplication
+import org.jala.university.domain.enums.StatusResultCardApplication;
 import org.jala.university.domain.repository.NotificationGateway;
 import org.jala.university.domain.repository.ResultCardApplicationRepository;
 import org.springframework.context.annotation.Primary;
@@ -29,8 +29,8 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationGateway notificationGateway;
     private final ResultCardApplicationRepository resultRepository;
-    private final EmailNotificationService emailNotificationService; // Changed name and type
-    private final EmailNotificationSender emailSender; // Added new field
+    private final EmailNotificationService emailNotificationService;
+    private final EmailNotificationSender emailSender;
     private final SmsNotificationSender smsNotificationSender;
     private final AppNotificationSender appNotificationSender;
     private final AuditService auditService;
@@ -48,15 +48,15 @@ public class NotificationServiceImpl implements NotificationService {
      */
     public NotificationServiceImpl(NotificationGateway notificationGateway,
                                    ResultCardApplicationRepository resultRepository,
-                                   EmailNotificationService emailNotificationService, // Updated parameter
-                                   EmailNotificationSender emailSender, // Added new parameter
+                                   EmailNotificationService emailNotificationService,
+                                   EmailNotificationSender emailSender,
                                    SmsNotificationSender smsNotificationSender,
                                    AppNotificationSender appNotificationSender,
                                    AuditService auditService) {
         this.notificationGateway = notificationGateway;
         this.resultRepository = resultRepository;
-        this.emailNotificationService = emailNotificationService; // Assigned to new field
-        this.emailSender = emailSender; // Assigned to new field
+        this.emailNotificationService = emailNotificationService;
+        this.emailSender = emailSender;
         this.smsNotificationSender = smsNotificationSender;
         this.appNotificationSender = appNotificationSender;
         this.auditService = auditService;
@@ -82,27 +82,27 @@ public class NotificationServiceImpl implements NotificationService {
      */
     @Override
     public void notifyChange(CreditCardApplication application) {
-        EstadoSolicitud estado = EstadoSolicitud.valueOf(application.getStatus());
+        EstadoSolicitud estado = application.getStatus(); // Corregido: Obtener el enum directamente
         String message = "Su solicitud ha sido " + estado.name().toLowerCase();
 
         ResultCardApplication notificationResult = new ResultCardApplication();
         notificationResult.setApplicationId(application.getId());
-        notificationResult.setUserId(application.getUserId()); // Corrected from getUser()
-        notificationResult.setStatus(StatusResultCardApplication.valueOf(estado.name())); // Corrected enum conversion
+        notificationResult.setUserId(application.getUserId());
+        notificationResult.setStatus(StatusResultCardApplication.valueOf(estado.name()));
         notificationResult.setMessage(message);
         notificationResult.setCreatedAt(LocalDateTime.now());
 
         resultRepository.save(notificationResult);
         LOGGER.info("Notification created for application {} with status {}",
-                application.getId(), application.getStatus());
+                application.getId(), application.getStatus().name()); // Corregido: Usar name()
 
         // Assuming a user ID and contact info are available in CreditCardApplication
         // For simplicity, sending to all channels. In a real app, this would be user-configurable.
         String recipient;
         recipient = application.getUserId().toString(); // Or get email/phone from user details
 
-        emailNotificationService.notifyChange(application); // Corrected call for service
-        emailSender.sendNotification(recipient, message); // Corrected call for sender
+        emailNotificationService.notifyChange(application);
+        emailSender.sendNotification(recipient, message);
         smsNotificationSender.sendNotification(recipient, message);
         appNotificationSender.sendNotification(recipient, message);
 

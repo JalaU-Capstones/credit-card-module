@@ -29,7 +29,8 @@ import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.enums.DocumentType;
 import org.jala.university.domain.entity.AttachedDocument;
-import org.jala.university.domain.enums.DocumentFormat; // Import DocumentFormat
+import org.jala.university.domain.enums.DocumentFormat;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,7 +76,7 @@ public final class AttachedDocumentController extends BaseController implements 
         String fileName;
         byte[] fileData;
         DocumentType documentType;
-        DocumentFormat documentFormat; // Added document format
+        DocumentFormat documentFormat;
         LocalDateTime uploadedAt;
 
         DocumentData(String fileName, byte[] fileData, DocumentType documentType, DocumentFormat documentFormat) {
@@ -99,18 +100,14 @@ public final class AttachedDocumentController extends BaseController implements 
 
     public void initData(CreditCardApplication application) {
         this.tempApplication = application;
-        LOGGER.info("Received temporary application with ID: {}", application.getId()); // Changed from getRequestId()
+        LOGGER.info("Received temporary application with ID: {}", application.getId());
         // Si ya hay documentos cargados previamente, cargarlos en la memoria
         if (application.getAttachedDocuments() != null) {
             for (AttachedDocument doc : application.getAttachedDocuments()) {
-                // When re-initializing, if a document already has fileContent, preserve it.
-                // If it has urlStorage, it means it's already persisted, and fileContent will be null (transient).
-                // In that case, we don't need to store fileData in DocumentData, as it won't be re-uploaded.
-                // We just need to mark it as "uploaded" in the UI.
                 uploadedDocuments.put(doc.getDocumentType(),
                     new DocumentData(
                         doc.getFileName(),
-                        doc.getFileContent(), // Preserve fileContent if it exists
+                        doc.getFileContent(), // Note: fileContent might be null if not loaded from storage
                         doc.getDocumentType(),
                         doc.getDocumentFormat()
                     )
@@ -120,7 +117,8 @@ public final class AttachedDocumentController extends BaseController implements 
         }
         configurarSeccionesPorSolicitud();
         validarBotonGuardarYContinuar();
-        setFormEditable(!application.isEnviada());
+        // Corregido: Usar el estado del enum para determinar si es editable
+        setFormEditable(application.getStatus() == EstadoSolicitud.PENDIENTE);
     }
 
     @Override
@@ -143,7 +141,8 @@ public final class AttachedDocumentController extends BaseController implements 
 
     @FXML
     private void onSubirIdentificacion() {
-        if (tempApplication != null && tempApplication.isEnviada()) {
+        // Corregido: Usar el estado del enum
+        if (tempApplication != null && tempApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.WARNING);
             return;
         }
@@ -158,7 +157,8 @@ public final class AttachedDocumentController extends BaseController implements 
 
     @FXML
     private void onSubirComprobante() {
-        if (tempApplication != null && tempApplication.isEnviada()) {
+        // Corregido: Usar el estado del enum
+        if (tempApplication != null && tempApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.WARNING);
             return;
         }
@@ -173,7 +173,8 @@ public final class AttachedDocumentController extends BaseController implements 
 
     @FXML
     private void onSubirReporte() {
-        if (tempApplication != null && tempApplication.isEnviada()) {
+        // Corregido: Usar el estado del enum
+        if (tempApplication != null && tempApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.WARNING);
             return;
         }
@@ -349,20 +350,20 @@ public final class AttachedDocumentController extends BaseController implements 
         for (Map.Entry<DocumentType, DocumentData> entry : uploadedDocuments.entrySet()) {
             DocumentData docData = entry.getValue();
             AttachedDocument doc = new AttachedDocument();
-            doc.setId(UUID.randomUUID()); // Changed from setDocumentId()
+            doc.setId(UUID.randomUUID());
             doc.setDocumentType(docData.documentType);
             doc.setFileName(docData.fileName);
-            doc.setFileContent(docData.fileData);
+            doc.setFileContent(docData.fileData); // Ensure fileContent is set for the service layer
             doc.setDocumentFormat(docData.documentFormat);
             doc.setUploadedAt(docData.uploadedAt);
-            doc.setSolicitudId(tempApplication.getId()); // Changed from getRequestId()
-            doc.setClienteId(tempApplication.getUserId()); // Set the clienteId here
-            // Establecer el tamaño del documento aquí
+            doc.setSolicitudId(tempApplication.getId());
+            doc.setClienteId(tempApplication.getUserId());
             if (docData.fileData != null) {
                 doc.setDocumentSize((long) docData.fileData.length);
             } else {
                 doc.setDocumentSize(0L);
             }
+            // urlStorage will be set by the CreditCardService.saveWithDocuments method
             documentsToAttach.add(doc);
         }
         tempApplication.setAttachedDocuments(documentsToAttach);

@@ -58,7 +58,7 @@ public class EvaluarSolicitudUseCase {
             }
 
             List<CreditCardApplication> applications = solicitudRepository.findAll().stream()
-                    .filter(app -> app.getStatus().equalsIgnoreCase(EstadoSolicitud.EN_REVISION.name()))
+                    .filter(app -> app.getStatus() == EstadoSolicitud.EN_REVISION)
                     .collect(Collectors.toList());
 
             verificarTiempoRespuesta(inicio);
@@ -83,16 +83,16 @@ public class EvaluarSolicitudUseCase {
             }
 
             CreditCardApplication application = solicitudRepository
-                    .findById(UUID.fromString(request.getSolicitudId())) // Converted String to UUID
+                    .findById(UUID.fromString(request.getSolicitudId()))
                     .orElseThrow(() -> new SolicitudNoEncontradaException(request.getSolicitudId()));
 
             application.setCreditLimit(request.getLimiteCredito());
-            application.setStatus(EstadoSolicitud.APROBADA.name());
+            application.setStatus(EstadoSolicitud.APROBADA); // Corregido: Asignar enum directamente
 
             solicitudRepository.save(application);
 
             // Create the card automatically upon approval
-            cardService.createCard(application); // Fix: Pass the CreditCardApplication object
+            cardService.createCard(application);
 
             // Notify about the status change
             notificationService.notifyChange(application);
@@ -117,10 +117,10 @@ public class EvaluarSolicitudUseCase {
             }
 
             CreditCardApplication application = solicitudRepository
-                    .findById(UUID.fromString(request.getSolicitudId())) // Converted String to UUID
+                    .findById(UUID.fromString(request.getSolicitudId()))
                     .orElseThrow(() -> new SolicitudNoEncontradaException(request.getSolicitudId()));
 
-            application.setStatus(EstadoSolicitud.RECHAZADA.name());
+            application.setStatus(EstadoSolicitud.RECHAZADA); // Corregido: Asignar enum directamente
 
             solicitudRepository.save(application);
 

@@ -2,6 +2,7 @@ package org.jala.university.infrastructure.persistence.dao;
 
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
@@ -43,7 +44,7 @@ public class ApplicationDAO {
         final List<CreditCardApplication> applications = new ArrayList<>();
         final String query = "SELECT "
                 + "id, created_at, updated_at, "
-                + "request_number, status, started, form_complete, enviada, credit_limit, "
+                + "request_number, status, started, form_complete, credit_limit, " // Eliminado 'enviada'
                 + "document_type, document_number, full_name, date_of_birth, country_of_birth, "
                 + "marital_status, phone_number, reference_name, reference_relationship, "
                 + "reference_phone_number, address_country, address_city, address_zip_code, "
@@ -67,10 +68,11 @@ public class ApplicationDAO {
 
                     // CreditCardApplication specific fields
                     application.setRequestNumber(resultSet.getString("request_number"));
-                    application.setStatus(resultSet.getString("status"));
+                    // Corregido: Convertir String a EstadoSolicitud
+                    application.setStatus(EstadoSolicitud.valueOf(resultSet.getString("status")));
                     application.setStarted(resultSet.getBoolean("started"));
                     application.setFormComplete(resultSet.getBoolean("form_complete"));
-                    application.setEnviada(resultSet.getBoolean("enviada"));
+                    // application.setEnviada(resultSet.getBoolean("enviada")); // Eliminado
                     application.setCreditLimit(resultSet.getObject("credit_limit", Double.class));
                     application.setDocumentType(resultSet.getString("document_type"));
                     application.setDocumentNumber(resultSet.getString("document_number"));

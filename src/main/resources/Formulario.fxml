@@ -252,9 +252,9 @@
                 <!-- Botones de acción -->
                 <HBox spacing="10" alignment="CENTER">
                     <Label fx:id="lblTimer" text="Tiempo restante: 15:00" styleClass="label-bold"/>
-                    <Button fx:id="verifyAndSubmitButton"
+                    <Button fx:id="submitButton"
                             text="Verificar y Enviar"
-                            onAction="#onVerifyAndSubmit"
+                            onAction="#handleSubmit"
                             disable="true"
                             style="-fx-font-size: 14px; -fx-padding: 10 20;"/>
                     <Button text="Cancelar"

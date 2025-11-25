@@ -11,6 +11,7 @@ import org.jala.university.config.CreditCardServiceDependencies;
 import org.jala.university.domain.entity.*;
 import org.jala.university.domain.enums.DocumentFormat;
 import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.jala.university.domain.enums.OperationType;
 import org.jala.university.domain.enums.SectionType;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
@@ -120,8 +121,8 @@ public class CreditCardServiceImpl implements CreditCardService {
 
         application.setSubmittedAt(LocalDateTime.now());
         application.setRequestNumber(generateRequestNumber(application.getSubmittedAt()));
-        application.setStatus("ENVIADA");
-        application.setEnviada(true);
+        application.setStatus(EstadoSolicitud.ENVIADA); // Corregido: Usar enum
+        // application.setEnviada(true); // Eliminado: Campo 'enviada' ya no existe
 
         notificationService.notifyChange(application);
 
@@ -280,11 +281,12 @@ public class CreditCardServiceImpl implements CreditCardService {
             return OperationResult.failure("Solicitud no encontrada.");
         }
 
-        if (application.isEnviada()) {
-            return OperationResult.failure("No se puede actualizar el estado de una solicitud ya enviada.");
+        // Corregido: Usar el estado del enum en lugar del campo 'enviada'
+        if (application.getStatus() != EstadoSolicitud.PENDIENTE) {
+            return OperationResult.failure("No se puede actualizar el estado de una solicitud que no está PENDIENTE.");
         }
 
-        application.setStatus("EN_REVISION");
+        application.setStatus(EstadoSolicitud.EN_REVISION); // Corregido: Usar enum
         entityManager.merge(application);
         LOGGER.info("Request status updated to EN_REVISION for requestId: {}", requestId);
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
@@ -313,11 +315,12 @@ public class CreditCardServiceImpl implements CreditCardService {
             return OperationResult.failure("Solicitud no encontrada.");
         }
 
-        if (existingApplication.isEnviada()) {
-            LOGGER.warn("Rejected attempt to modify a submitted application. Request ID: {}", requestId);
+        // Corregido: Usar el estado del enum en lugar del campo 'enviada'
+        if (existingApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
+            LOGGER.warn("Rejected attempt to modify a non-PENDING application. Request ID: {}", requestId);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APPLICATION_FAILED, requestId.toString());
-            String errorMessage = "La solicitud no puede modificarse porque ya fue enviada.";
+            String errorMessage = "La solicitud no puede modificarse porque ya fue enviada o está en proceso.";
             return OperationResult.failure(errorMessage);
         }
 
