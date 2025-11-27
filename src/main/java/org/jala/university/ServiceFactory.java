@@ -10,6 +10,7 @@ import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
 import org.jala.university.domain.repository.AttachedDocumentRepositoryImpl;
 import org.jala.university.domain.repository.AuditRepositoryImpl;
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.jala.university.infrastructure.persistence.dao.CreditCardDAO;
 import org.jala.university.infrastructure.persistence.dao.CreditCardDAOImpl;
 import org.jala.university.infrastructure.persistence.dao.TransactionDAO;
@@ -42,6 +43,7 @@ public final class ServiceFactory {
     private static DataSource dataSource; // Añadir DataSource estático
     private static TransactionHistoryService transactionHistoryService;
     private static TransactionRecordRepository transactionRecordRepository;
+    private static CreditCardApplicationDAO creditCardApplicationDAO;
 
     /**
      * Private constructor to prevent instantiation of this factory class.
@@ -59,7 +61,11 @@ public final class ServiceFactory {
         dataSource = ds;
     }
 
-    /**
+    public static void setCreditCardApplicationDAO(CreditCardApplicationDAO dao) {
+      creditCardApplicationDAO = dao;
+    }
+
+  /**
      * Provides a singleton instance of {@link EntityManager}.
      * Initializes {@link EntityManagerFactory} and {@link EntityManager}
      * if they are not already set.
@@ -164,7 +170,8 @@ public final class ServiceFactory {
             creditCardService = new CreditCardServiceImpl(
                     creditCardDAO,
                     transactionDAO,
-                    dataSource
+                    dataSource,
+                    creditCardApplicationDAO
             );
         }
         return creditCardService;

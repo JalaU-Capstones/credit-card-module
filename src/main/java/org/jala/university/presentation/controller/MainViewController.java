@@ -113,4 +113,40 @@ public final class MainViewController extends BaseController {
                 null
         );
     }
+
+    @FXML
+    public void onUpdateCard(ActionEvent event) {
+      try {
+        // Obtener la solicitud de tarjeta actual del usuario
+        CreditCardApplication currentApplication =
+            cardService.getCreditCardApplicationByUserId(
+                currentUser.getUserId()
+            );
+        if (currentApplication == null) {
+          LOGGER.warn("No se encontró una solicitud de tarjeta para el usuario: {}", currentUser.getUserId());
+          return;
+        }
+
+        // Abrir el modal de actualización usando SceneSwitcher
+        sceneSwitcher.openModalAndRunCallback(
+            event,
+            "/credit-card-update.fxml", // Este es tu FXML de actualizar tarjeta
+            "Actualizar Tarjeta",
+            (controller) -> {
+              if (controller instanceof org.jala.university.presentation.controller.CreditCardViewController) {
+                CreditCardViewController ccController =
+                    (CreditCardViewController) controller;
+                ccController.setCreditCardApplication(currentApplication); // Pasamos la aplicación actual
+              } else {
+                LOGGER.error("Controller no es CreditCardViewController: {}", controller.getClass());
+              }
+            },
+            null // Callback adicional si quieres ejecutar algo después de cerrar
+        );
+
+      } catch (Exception ex) {
+        LOGGER.error("Error al abrir el modal de actualización de tarjeta: {}", ex.getMessage(), ex);
+      }
+    }
+
 }

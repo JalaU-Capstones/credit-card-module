@@ -3,6 +3,8 @@ package org.jala.university.infrastructure.persistence.dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
+import java.util.Optional;
+import javax.sql.DataSource;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.springframework.stereotype.Repository;
 
@@ -16,7 +18,10 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     @PersistenceContext
     private EntityManager entityManager;
 
-    /**
+  public CreditCardApplicationDAOImpl(DataSource dataSource) {
+  }
+
+  /**
      * Finds all credit card applications with "SENT" status.
      *
      * <p>This method is designed for extension. Subclasses may override this method
@@ -65,5 +70,45 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
             app.setStatus(newStatus);
             entityManager.merge(app);
         }
+    }
+
+    /**
+     * Finds a credit card application by its unique identifier.
+     *
+     * <p>This method is designed for extension. Subclasses may override this method
+     * to customize the lookup logic or enrich the returned information. When overriding:
+     * <ul>
+     *   <li>Ensure the EntityManager is properly initialized.</li>
+     *   <li>Handle cases where no entity is found.</li>
+     *   <li>Maintain the return type as {@code Optional<CreditCardApplication>}.</li>
+     *   <li>Be cautious of lazy-loading issues when returning the result.</li>
+     * </ul>
+     *
+     * @param id The unique identifier of the application.
+     * @return An {@link Optional} containing the application if found, or empty otherwise.
+     */
+    @Override
+    public Optional<CreditCardApplication> findById(UUID id) {
+      return Optional.ofNullable(entityManager.find(CreditCardApplication.class, id));
+    }
+
+    /**
+     * Updates an existing credit card application entity.
+     *
+     * <p>This method is designed for extension. Subclasses may override this method
+     * to include additional validations, trigger events, or modify update behavior.
+     * When overriding:
+     * <ul>
+     *   <li>Ensure the entity is not null before merging.</li>
+     *   <li>Maintain the void return type.</li>
+     *   <li>Ensure the method is executed within a transactional context.</li>
+     *   <li>Handle {@code jakarta.persistence.PersistenceException} on merge failures.</li>
+     * </ul>
+     *
+     * @param application The application entity to update.
+     */
+    @Override
+    public void update(CreditCardApplication application) {
+      entityManager.merge(application);
     }
 }

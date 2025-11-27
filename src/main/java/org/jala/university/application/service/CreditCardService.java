@@ -20,4 +20,6 @@ public interface CreditCardService {
     double calculateMaxLimit(double monthlyIncome);
     OperationResult submitRequest(CreditCardApplication application); // Cambiado el tipo de retorno a OperationResult
     void saveWithDocuments(CreditCardApplication application);
+
+    void updateCreditCardApplication(CreditCardApplication application);
 }

@@ -1,0 +1,18 @@
+# Test and Coverage Stage
+
+test_and_coverage:
+  extends: default
+  stage: test
+  script:
+    - echo "Running tests and measuring code coverage..."
+    - mvn $MAVEN_CLI_OPTS verify -s /root/.m2/settings.xml -U
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/site/jacoco/
+      - target/surefire-reports/
+    expire_in: 1 week
+  coverage: /Code Coverage is \d+%/
