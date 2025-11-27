@@ -1,5 +1,7 @@
 package org.jala.university.application.service;
 
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAOImpl;
 import org.jala.university.infrastructure.persistence.dao.CreditCardDAO;
 import org.jala.university.infrastructure.persistence.dao.CreditCardDAOImpl;
 import org.jala.university.infrastructure.persistence.dao.TransactionDAO;
@@ -20,7 +22,8 @@ public class ServiceFactory {
     public final CreditCardService createCreditCardService() {
         CreditCardDAO creditCardDAO = new CreditCardDAOImpl(dataSource);
         TransactionDAO transactionDAO = new TransactionDAOImpl(dataSource);
-        return new CreditCardServiceImpl(creditCardDAO, transactionDAO, dataSource);
+        CreditCardApplicationDAO creditCardApplicationDAO = new CreditCardApplicationDAOImpl(dataSource);
+      return new CreditCardServiceImpl(creditCardDAO, transactionDAO, dataSource, creditCardApplicationDAO);
     }
 
     public final DocumentStorageService createLocalDocumentStorageService() {

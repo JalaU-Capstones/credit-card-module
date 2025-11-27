@@ -21,6 +21,7 @@
         <Button fx:id="transactionHistoryButton" onAction="#onGoToTransactionHistory"
                 text="Historial de Transacciones" styleClass="button-primary" visible="false" />
         <Button fx:id="seeCardButton" onAction="#onSeeCard" text="Ver Tarjeta" styleClass="button-primary" visible="false" />
+        <Button fx:id="updateCardButton" onAction="#onUpdateCard" text="Actualizar Tarjeta" styleClass="button-primary" visible="false"/>
     </children>
     <children>
         <Button onAction="#onShowInbox" text="Notificacion app" styleClass="button-primary" />
