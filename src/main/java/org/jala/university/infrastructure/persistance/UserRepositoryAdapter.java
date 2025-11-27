@@ -1,6 +1,7 @@
 package org.jala.university.infrastructure.persistance;
 
 import org.jala.university.domain.entity.User;
+import org.jala.university.domain.enums.UserRole; // Import UserRole
 import org.jala.university.domain.repository.UserRepository;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,11 @@ public final class UserRepositoryAdapter implements UserRepository {
     @Override
     public boolean existsByUsername(String username) {
         return delegate.existsByUsername(username);
+    }
+
+    @Override
+    public List<User> findByRole(UserRole role) { // Add findByRole method
+        return delegate.findByRole(role);
     }
 
     // CrudRepository methods

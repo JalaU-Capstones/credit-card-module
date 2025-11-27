@@ -15,6 +15,9 @@
             files="CreditCardServiceDependencies.java"
             checks="ParameterNumber"/>
     <suppress
+            files="NotificationServiceImpl.java"
+            checks="ParameterNumber"/>
+    <suppress
             files="ApplicationConfig.java"
             checks="ParameterNumber"/>
 </suppressions>

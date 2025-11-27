@@ -176,14 +176,11 @@ public final class FormularioController {
     private CreditCardApplication getCurrentApplication() {
         CreditCardApplication app = formularioState.getCreditCardApplication();
         if (app == null) {
-            LOGGER.error("CreditCardApplication is null in FormularioState. This should not happen.");
+            LOGGER.error("CreditCardApplication is null in FormularioState. "
+                    + "This should not happen.");
             throw new IllegalStateException("No CreditCardApplication found in FormularioState.");
         }
-        if (app.getId() == null && !formularioState.isEditMode()) {
-            app.setId(UUID.randomUUID());
-            LOGGER.info("Assigned a new UUID to a newly created "
-                    + "CreditCardApplication for UI purposes: {}", app.getId());
-        }
+        // The temporary ID assignment logic is now handled in initialize()
         return app;
     }
 
@@ -203,6 +200,33 @@ public final class FormularioController {
                 showAlert("No se pudo cargar la vista de inicio de sesión.", Alert.AlertType.ERROR);
             }
             return;
+        }
+
+        CreditCardApplication application = formularioState.getCreditCardApplication();
+        if (application == null) {
+            // Nueva solicitud
+            LOGGER.info("Creating new credit card application (in-memory only)");
+            application = CreditCardApplication.builder()
+                .userId(sessionService.getCurrentUserId())
+                .status(EstadoSolicitud.PENDIENTE)
+                .started(true) // Corregido: de LocalDateTime.now() a true
+                .build();
+            // Generar UUID temporal SOLO para la UI
+            application.setId(UUID.randomUUID());
+            LOGGER.info("Assigned temporary UUID for UI: {}", application.getId());
+            formularioState.setCreditCardApplication(application);
+        } else {
+            // Cargar solicitud existente
+            LOGGER.info("Loading existing application: {}", application.getId());
+            // Dividir la condición en variables booleanas explícitas para evitar ambigüedades del compilador
+            boolean isStatusNotPending = application.getStatus() != EstadoSolicitud.PENDIENTE;
+            LocalDateTime submittedTimestamp = application.getSubmittedAt();
+            boolean hasBeenSubmitted = submittedTimestamp != null;
+
+            if (isStatusNotPending || hasBeenSubmitted) {
+                // Ya fue enviada, hacer read-only
+                makeFormReadOnly();
+            }
         }
 
         spAntiguedad.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0,
@@ -254,7 +278,8 @@ public final class FormularioController {
      */
     public void loadApplicationData() {
         CreditCardApplication application = getCurrentApplication();
-        String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
+        String applicationIdForLog = Optional.ofNullable(application.getId())
+                .map(UUID::toString).orElse("N/A");
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.FORM_INITIALIZED, applicationIdForLog);
 
@@ -265,24 +290,34 @@ public final class FormularioController {
         startTimer();
 
         cbTipoDoc.setValue(application.getDocumentType());
-        tfNumDoc.setText(application.getDocumentNumber() != null ? application.getDocumentNumber() : "");
+        tfNumDoc.setText(application.getDocumentNumber() != null
+                ? application.getDocumentNumber() : "");
         tfNombre.setText(application.getFullName() != null ? application.getFullName() : "");
         dpFechaNac.setValue(application.getDateOfBirth());
-        tfPaisNac.setText(application.getCountryOfBirth() != null ? application.getCountryOfBirth() : "");
+        tfPaisNac.setText(application.getCountryOfBirth() != null
+                ? application.getCountryOfBirth() : "");
         cbEstadoCivil.setValue(application.getMaritalStatus());
-        tfTelefono.setText(application.getPhoneNumber() != null ? application.getPhoneNumber() : "");
-        tfRefNombre.setText(application.getReferenceName() != null ? application.getReferenceName() : "");
+        tfTelefono.setText(application.getPhoneNumber() != null
+                ? application.getPhoneNumber() : "");
+        tfRefNombre.setText(application.getReferenceName() != null
+                ? application.getReferenceName() : "");
         tfRefParentesco.setText(application.getReferenceRelationship()
                 != null ? application.getReferenceRelationship() : "");
         tfTelefonoRef.setText(application.getReferencePhoneNumber()
                 != null ? application.getReferencePhoneNumber() : "");
 
-        tfDirPais.setText(application.getAddressCountry() != null ? application.getAddressCountry() : "");
-        tfDirCiudad.setText(application.getAddressCity() != null ? application.getAddressCity() : "");
-        tfDirCp.setText(application.getAddressZipCode() != null ? application.getAddressZipCode() : "");
-        tfDirCalle.setText(application.getAddressStreet() != null ? application.getAddressStreet() : "");
-        tfDirNumero.setText(application.getAddressNumber() != null ? application.getAddressNumber() : "");
-        tfDirZona.setText(application.getAddressZone() != null ? application.getAddressZone() : "");
+        tfDirPais.setText(application.getAddressCountry() != null
+                ? application.getAddressCountry() : "");
+        tfDirCiudad.setText(application.getAddressCity() != null
+                ? application.getAddressCity() : "");
+        tfDirCp.setText(application.getAddressZipCode() != null
+                ? application.getAddressZipCode() : "");
+        tfDirCalle.setText(application.getAddressStreet() != null
+                ? application.getAddressStreet() : "");
+        tfDirNumero.setText(application.getAddressNumber() != null
+                ? application.getAddressNumber() : "");
+        tfDirZona.setText(application.getAddressZone() != null
+                ? application.getAddressZone() : "");
 
         // --- INICIO DE CORRECCIÓN PARA EL CAMPO "TIPO DE VIVIENDA" ---
         String housingTypeFromApp = application.getHousingType();
@@ -295,7 +330,8 @@ public final class FormularioController {
                 LOGGER.debug("ComboBox cbVivienda selected item: '{}'", matchingItem.get());
             } else {
                 LOGGER.warn("Housing type '{}' from application not found in ComboBox items. "
-                        + "Setting cbVivienda to null. Application ID: {}", housingTypeFromApp, application.getId());
+                        + "Setting cbVivienda to null. Application ID: {}",
+                        housingTypeFromApp, application.getId());
                 cbVivienda.setValue(null); // Opcional: seleccionar un valor por defecto si no se encuentra
             }
         } else {
@@ -305,18 +341,21 @@ public final class FormularioController {
         // --- FIN DE CORRECCIÓN PARA EL CAMPO "TIPO DE VIVIENDA" ---
 
         cbSituacion.setValue(application.getEmploymentStatus());
-        tfEmpresa.setText(application.getCompanyName() != null ? application.getCompanyName() : "");
+        tfEmpresa.setText(application.getCompanyName() != null
+                ? application.getCompanyName() : "");
         tfCargo.setText(application.getPosition() != null ? application.getPosition() : "");
         spAntiguedad.getValueFactory().setValue(application.getEmploymentTenureMonths()
                 != null ? application.getEmploymentTenureMonths() : 0);
         cbContrato.setValue(application.getContractType());
-        tfIngreso.setText(application.getMonthlyIncome() != null ? String.valueOf(application.getMonthlyIncome()) : "");
+        tfIngreso.setText(application.getMonthlyIncome() != null
+                ? String.valueOf(application.getMonthlyIncome()) : "");
         String incomeCurrency = application.getIncomeCurrency();
         cbMoneda.setValue(incomeCurrency);
         tfOtrosIngresos.setText(application.getOtherIncome()
                 != null ? String.valueOf(application.getOtherIncome()) : "");
         tfTotalIngresos.setText(String.format("%.2f %s", application.getTotalIncome()
-                != null ? application.getTotalIncome() : 0.0, incomeCurrency != null ? incomeCurrency : ""));
+                != null ? application.getTotalIncome() : 0.0, incomeCurrency != null
+                ? incomeCurrency : ""));
 
         tfSaldoCuenta.setText(application.getAccountBalance()
                 != null ? String.valueOf(application.getAccountBalance()) : "");
@@ -331,9 +370,11 @@ public final class FormularioController {
         recalcTotal();
         validateForm();
 
-        if (application.getStatus() != EstadoSolicitud.PENDIENTE && application.getStatus() != null) {
+        if (application.getStatus() != EstadoSolicitud.PENDIENTE
+                && application.getStatus() != null) {
             makeFormReadOnly();
-            showAlert("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.INFORMATION);
+            showAlert("Esta solicitud ya fue enviada y no puede ser modificada.",
+                    Alert.AlertType.INFORMATION);
         } else {
             setFormEditable(true);
         }
@@ -370,7 +411,8 @@ public final class FormularioController {
         timeline.setCycleCount(Timeline.INDEFINITE);
         timeline.play();
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMER_STARTED,
-                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                        .orElse("N/A"));
     }
 
     /**
@@ -384,9 +426,11 @@ public final class FormularioController {
         submitButton.setDisable(true);
         setFormEditable(false);
         auditService.registerLog("SYSTEM", LocalDateTime.now(), OperationType.FORM_TIMEOUT,
-                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                        .orElse("N/A"));
         LOGGER.warn("Form timeout for application ID: {}",
-                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                        .orElse("N/A"));
     }
 
     /**
@@ -452,7 +496,8 @@ public final class FormularioController {
         tfTotalIngresos.setText(String.format("%.2f %s", total, currency));
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.TOTAL_INCOME_RECALCULATED,
-                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                        .orElse("N/A"));
     }
 
     /**
@@ -471,7 +516,8 @@ public final class FormularioController {
         } catch (final NumberFormatException e) {
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.DOUBLE_PARSE_ERROR,
-                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                            .orElse("N/A"));
             LOGGER.error("Error parsing string to double: '{}'. Returning 0.0. Error: {}",
                     s, e.getMessage(), e);
             return 0.0;
@@ -494,7 +540,8 @@ public final class FormularioController {
             isValid = false;
         }
         final String numDoc = tfNumDoc.getText();
-        if (numDoc.trim().isEmpty() || !reNumDoc.matcher(numDoc.trim()).matches()) {
+        if (numDoc.trim().isEmpty()
+                || !reNumDoc.matcher(numDoc.trim()).matches()) {
             errors.append("Número de documento inválido (solo dígitos, máx 10).\n");
             validationStatusMessages.append("Número de documento, ");
             isValid = false;
@@ -522,7 +569,8 @@ public final class FormularioController {
             isValid = false;
         }
         final String telefono = tfTelefono.getText();
-        if (telefono.trim().isEmpty() || !rePhone.matcher(telefono.trim()).matches()) {
+        if (telefono.trim().isEmpty()
+                || !rePhone.matcher(telefono.trim()).matches()) {
             errors.append("Teléfono móvil inválido. Debe incluir '+' y prefijo (ej. +5917...).\n");
             validationStatusMessages.append("Teléfono móvil, ");
             isValid = false;
@@ -764,7 +812,8 @@ public final class FormularioController {
         if (cardType == CardType.DEBIT) {
             requiredDocs = List.of(DocumentType.IDENTIFICACION);
         } else {
-            requiredDocs = List.of(DocumentType.IDENTIFICACION, DocumentType.COMPROBANTE_INGRESOS,
+            requiredDocs = List.of(DocumentType.IDENTIFICACION,
+                    DocumentType.COMPROBANTE_INGRESOS,
                     DocumentType.REPORTE_CENTRAL_RIESGO);
         }
 
@@ -801,7 +850,8 @@ public final class FormularioController {
             submitButton.setDisable(true);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
                     OperationType.APP_SUBMISSION_FAILED_VALIDATION,
-                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                    Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                            .orElse("N/A"));
             String finalStatus = validationStatusMessages.toString();
             if (finalStatus.endsWith(", ")) {
                 finalStatus = finalStatus.substring(0, finalStatus.length() - 2);
@@ -818,7 +868,8 @@ public final class FormularioController {
                 + " -fx-font-size: 14px; -fx-padding: 10;");
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.FORM_VALIDATION_SUCCESSFUL,
-                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+                Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString)
+                        .orElse("N/A"));
         return true;
     }
 
@@ -879,83 +930,77 @@ public final class FormularioController {
     }
 
     /**
-     * Handles the submission of the credit card application.
-     * This method is triggered when the "Submit" button is clicked.
-     * It stops the timer, updates the application object from the form,
-     * performs final validation, and attempts to save the application.
+     * Handles the submission of the credit card application form.
+     * Validates all data and saves the application with documents to the database.
+     * This method can be overridden by subclasses for custom submission logic.
      *
-     * @param event The ActionEvent triggered by the button click.
+     * @param event the action event
      */
     @FXML
-    private void handleSubmit(final ActionEvent event) {
-        CreditCardApplication application = getCurrentApplication();
-        String applicationIdForLog = Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A");
-
-        auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.VERIFY_AND_SEND_BUTTON_CLICKED, applicationIdForLog);
-
-        if (isSubmitted || (application.getStatus() != EstadoSolicitud.PENDIENTE && application.getStatus() != null)) {
-            showAlert("Esta solicitud ya ha sido enviada o está en proceso y no puede ser modificada.",
-                    Alert.AlertType.WARNING);
-            LOGGER.warn("Attempted to submit an already submitted or processed application: {}", applicationIdForLog);
+    private void handleSubmit(ActionEvent event) {
+        if (isSubmitted) {
+            showAlert(Alert.AlertType.WARNING, "Advertencia", "Esta solicitud ya ha sido enviada");
             return;
         }
-
-        if (timeline != null) {
-            timeline.stop();
-        }
-
-        updateApplicationFromForm();
-
         if (!validateForm()) {
-            showAlert("Por favor, corrija los siguientes errores:\n" + currentErrors.toString(),
-                    Alert.AlertType.ERROR);
-            auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED_VALIDATION, applicationIdForLog);
+            showAlert(Alert.AlertType.ERROR, "Error", "Por favor complete todos los campos requeridos");
             return;
         }
-
         try {
-            application.setStatus(EstadoSolicitud.ENVIADA);
+            // Obtener aplicación temporal de FormularioState
+            CreditCardApplication application = formularioState.getCreditCardApplication();
+            if (application == null) {
+                showAlert(Alert.AlertType.ERROR, "Error", "No se encontró la solicitud");
+                return;
+            }
+            // Guardar el ID temporal para usarlo en el servicio
+            UUID tempId = application.getId();
+            // Establecer estado como PENDIENTE
+            application.setStatus(EstadoSolicitud.PENDIENTE);
             application.setSubmittedAt(LocalDateTime.now());
 
-            CreditCardApplication savedApplication = applicationService.saveApplication(application);
+            LOGGER.info("Submitting application for user: {} (temp ID was: {})",
+                application.getUserId(), tempId);
 
+            // Guardar en BD (ahora SÍ se guardará correctamente)
+            CreditCardApplication saved = applicationService.saveApplication(application);
+            LOGGER.info("Application submitted successfully with new ID: {}", saved.getId());
             isSubmitted = true;
-
-            makeFormReadOnly();
-
-            auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_DATA_SUBMITTED_SUCCESSFULLY,
-                    Optional.ofNullable(savedApplication.getId()).map(UUID::toString).orElse("N/A"));
-
-            showAlert("Solicitud enviada con éxito. Será revisada por nuestro equipo.", Alert.AlertType.INFORMATION);
-
+            // Mostrar mensaje de éxito
+            showAlert(Alert.AlertType.INFORMATION,
+                "Éxito",
+                "Solicitud enviada correctamente con número: " + saved.getRequestNumber());
+            // Navegar de vuelta al dashboard
             Platform.runLater(() -> {
                 try {
                     formularioState.clear();
-
-                    sceneSwitcher.switchScene(event, CreditCardView.MAIN.getView().getFileName(), "Dashboard");
-                    auditService.registerLog("USER", LocalDateTime.now(),
-                            OperationType.NAVIGATED_TO_MAIN_VIEW,
-                            Optional.ofNullable(savedApplication.getId()).map(UUID::toString).orElse("N/A"));
-                } catch (IOException e) {
-                    LOGGER.error("Error navigating back to dashboard after successful submission", e);
-                    showAlert("Error al navegar al dashboard.", Alert.AlertType.ERROR);
+                    sceneSwitcher.switchScene(event, "/main-view.fxml", "Dashboard");
+                } catch (Exception e) {
+                    LOGGER.error("Error navigating to dashboard", e);
                 }
             });
-
-        } catch (Exception e) {
-            LOGGER.error("Error submitting application for ID: {}. Reason: {}",
-                    applicationIdForLog, e.getMessage(), e);
-            showAlert("Error al enviar la solicitud: " + e.getMessage(),
-                    Alert.AlertType.ERROR);
+        } catch (jakarta.persistence.OptimisticLockException e) { // Se mantiene por si acaso
+            LOGGER.error("OptimisticLockException when submitting application for ID: {}. "
+                    + "Reason: {}",
+                    Optional.ofNullable(formularioState.getCreditCardApplication().getId())
+                            .map(UUID::toString).orElse("N/A"), e.getMessage(), e);
+            showAlert("La solicitud ha sido modificada por otro usuario o proceso. "
+                            + "Por favor, recargue el formulario e intente de nuevo.",
+                    Alert.AlertType.WARNING);
             auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                    OperationType.APP_SUBMISSION_FAILED, applicationIdForLog);
-            application.setStatus(EstadoSolicitud.PENDIENTE);
-            application.setSubmittedAt(null);
+                    OperationType.APP_SUBMISSION_FAILED_OPTIMISTIC_LOCK,
+                    Optional.ofNullable(formularioState.getCreditCardApplication().getId())
+                            .map(UUID::toString).orElse("N/A"));
+            // Revertir estado si falla
+            formularioState.getCreditCardApplication().setStatus(EstadoSolicitud.PENDIENTE);
+            formularioState.getCreditCardApplication().setSubmittedAt(null);
             isSubmitted = false;
             setFormEditable(true);
+        } catch (Exception e) {
+            LOGGER.error("Error submitting application", e);
+            showAlert(Alert.AlertType.ERROR,
+                "Error",
+                "No se pudo enviar la solicitud: " + e.getMessage());
         }
     }
 
@@ -1051,6 +1096,25 @@ public final class FormularioController {
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.VALIDATION_ALERT_DISPLAYED,
                 Optional.ofNullable(getCurrentApplication().getId()).map(UUID::toString).orElse("N/A"));
+    }
+
+    /**
+     * Displays an alert dialog to the user.
+     *
+     * @param alertType the type of alert (ERROR, WARNING, INFORMATION, etc.)
+     * @param title the title of the alert
+     * @param message the message content to display
+     */
+    private void showAlert(Alert.AlertType alertType, String title, String message) {
+        Alert alert = new Alert(alertType);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+        auditService.registerLog("SYSTEM", LocalDateTime.now(),
+                OperationType.VALIDATION_ALERT_DISPLAYED, // Added missing OperationType
+                Optional.ofNullable(formularioState.getCreditCardApplication().getId())
+                        .map(UUID::toString).orElse("N/A"));
     }
 
     /**

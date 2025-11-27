@@ -5,6 +5,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder; // Import SuperBuilder
 
 /**
  * Represents a persistent audit log entity.
@@ -14,6 +15,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@SuperBuilder // Add SuperBuilder
 public final class AuditLog extends BaseEntity { // Extend BaseEntity
 
     private String userId;

@@ -5,6 +5,7 @@ import org.jala.university.domain.entity.Account;
 import org.jala.university.domain.repository.AccountRepository;
 
 import java.util.List;
+import java.util.Optional; // Import Optional
 import java.util.UUID;
 
 /**
@@ -20,7 +21,7 @@ public final class AccountRepositoryAdapter implements Repository<Account, UUID>
     }
 
     @Override
-    public Account findById(UUID id) {
+    public Optional<Account> findById(UUID id) { // Change return type to Optional<Account>
         return delegate.findById(id);
     }
 
@@ -44,12 +45,17 @@ public final class AccountRepositoryAdapter implements Repository<Account, UUID>
         delegate.deleteById(entityId);
     }
 
+    @Override
+    public void deleteAll() { // Add deleteAll method
+        delegate.deleteAll();
+    }
+
     /**
      * Delegates to the underlying AccountRepository.
      * @param accountNumber The account number to search for.
      * @return The account associated with the given account number, or null if not found.
      */
-    public Account findByAccountNumber(String accountNumber) {
+    public Optional<Account> findByAccountNumber(String accountNumber) { // Change return type to Optional<Account>
         return delegate.findByAccountNumber(accountNumber);
     }
 }

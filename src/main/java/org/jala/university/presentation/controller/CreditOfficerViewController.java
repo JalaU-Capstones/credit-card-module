@@ -38,14 +38,6 @@ public final class CreditOfficerViewController {
     @FXML
     private TableColumn<CreditCardApplication, String> requestNumberColumn;
 
-    // Sprint 2 Refactor: moved to evaluacion-solicitudes.fxml
-    // @FXML
-    // private Button approveButton;
-
-    // Sprint 2 Refactor: moved to evaluacion-solicitudes.fxml
-    // @FXML
-    // private Button rejectButton;
-
     private final CreditCardApplicationDAO dao;
     private final SceneSwitcher sceneSwitcher;
 
@@ -84,7 +76,7 @@ public final class CreditOfficerViewController {
 
     private void loadApplications() {
         ObservableList<CreditCardApplication> data =
-                FXCollections.observableArrayList(dao.findAllSentApplications());
+                FXCollections.observableArrayList(dao.findAll()); // CAMBIO AQUI: Usar findAll()
         applicationsTable.setItems(data);
     }
 
@@ -116,24 +108,4 @@ public final class CreditOfficerViewController {
         sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
                 "/main-view.fxml", "Menú Principal");
     }
-
-    // Sprint 2 Refactor: moved to evaluacion-solicitudes.fxml
-    // @FXML
-    // private void onApproveApplication() {
-    //     CreditCardApplication selected = applicationsTable.getSelectionModel().getSelectedItem();
-    //     if (selected != null) {
-    //         dao.updateApplicationStatus(selected.getId(), "APPROVED"); // Changed from getRequestId()
-    //         loadApplications();
-    //     }
-    // }
-
-    // Sprint 2 Refactor: moved to evaluacion-solicitudes.fxml
-    // @FXML
-    // private void onRejectApplication() {
-    //     CreditCardApplication selected = applicationsTable.getSelectionModel().getSelectedItem();
-    //     if (selected != null) {
-    //         dao.updateApplicationStatus(selected.getId(), "REJECTED"); // Changed from getRequestId()
-    //         loadApplications();
-    //     }
-    // }
 }

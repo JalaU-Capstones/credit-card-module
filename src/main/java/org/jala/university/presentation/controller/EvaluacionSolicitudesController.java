@@ -128,23 +128,23 @@ public final class EvaluacionSolicitudesController {
     @FXML
     private void handleAprobar(ActionEvent event) throws IOException {
         if (currentApplication != null) {
-            creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "APPROVED");
+            creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "APROBADA");
             cardService.createCard(currentApplication);
             System.out.println("Solicitud " + currentApplication.getRequestNumber() + " aprobada y tarjeta creada.");
             // Corrected: Pass Node directly
             sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
-                    "/credit-officer-view.fxml", "Panel del Oficial de Crédito"); // Corrected path
+                    "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
         }
     }
 
     @FXML
     private void handleRechazar(ActionEvent event) throws IOException {
         if (currentApplication != null) {
-            creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "REJECTED");
+            creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "RECHAZADA");
             System.out.println("Solicitud " + currentApplication.getRequestNumber() + " rechazada.");
             // Corrected: Pass Node directly
             sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
-                    "/credit-officer-view.fxml", "Panel del Oficial de Crédito"); // Corrected path
+                    "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
         }
     }
 

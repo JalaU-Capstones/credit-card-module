@@ -1,36 +1,30 @@
 package org.jala.university.domain.entity;
 
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import org.jala.university.commons.domain.entity.BaseEntity;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.jala.university.domain.enums.UserRole;
 
 /**
- * Entidad User para el módulo credit-card-module.
- * <p>
- * Esta clase se mantiene sincronizada con la entidad homónima en
- * account-module para evitar incompatibilidades en tiempo de ejecución.
+ * Represents a user entity in the domain layer.
+ * This class is designed for extension and is not final.
  */
 @Entity
 @Data
-@Builder
+@SuperBuilder // Changed to SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "users")
-public final class User implements BaseEntity<UUID> {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+@EqualsAndHashCode(callSuper = true) // Add callSuper = true
+public class User extends BaseEntity { // Changed to extend BaseEntity
 
     @Column(nullable = false, unique = true)
     private String username;
@@ -45,33 +39,165 @@ public final class User implements BaseEntity<UUID> {
     private String phone;
 
     /**
-     * Nombre propio del usuario (nullable para retrocompatibilidad).
+     * The first name of the user.
+     * This method can be overridden by subclasses if customization is required.
      */
-    @Column(name = "first_name", nullable = true)
+    @Column(name = "first_name")
     private String firstName;
 
     /**
-     * Apellido del usuario (nullable para retrocompatibilidad).
+     * The last name of the user.
+     * This method can be overridden by subclasses if customization is required.
      */
-    @Column(name = "last_name", nullable = true)
+    @Column(name = "last_name")
     private String lastName;
 
-    @Enumerated(EnumType.ORDINAL)
-    private Role role;
+    /**
+     * The role of the user within the system.
+     * This method can be overridden by subclasses if customization is required.
+     */
+    @Enumerated(EnumType.STRING) // Changed to String for better readability in DB
+    private UserRole role;
 
-    @OneToMany
-    @JoinColumn(name = "user_id")
-    @Builder.Default
-    private List<Account> accounts = new ArrayList<>();
+    // Removed redundant createdAt and updatedAt fields as they are inherited from BaseEntity
 
-    @CreatedDate
-    private Date created;
+    /**
+     * Returns the username of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The username.
+     */
+    public String getUsername() {
+        return username;
+    }
 
-    @LastModifiedDate
-    private Date updated;
+    /**
+     * Sets the username of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param username The username to set.
+     */
+    public void setUsername(final String username) {
+        this.username = username;
+    }
 
-    @Override
-    public UUID getId() {
-        return id;
+    /**
+     * Returns the password of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The password.
+     */
+    public String getPassword() {
+        return password;
+    }
+
+    /**
+     * Sets the password of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param password The password to set.
+     */
+    public void setPassword(final String password) {
+        this.password = password;
+    }
+
+    /**
+     * Returns the email of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The email.
+     */
+    public String getEmail() {
+        return email;
+    }
+
+    /**
+     * Sets the email of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param email The email to set.
+     */
+    public void setEmail(final String email) {
+        this.email = email;
+    }
+
+    /**
+     * Returns the phone number of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The phone number.
+     */
+    public String getPhone() {
+        return phone;
+    }
+
+    /**
+     * Sets the phone number of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param phone The phone number to set.
+     */
+    public void setPhone(final String phone) {
+        this.phone = phone;
+    }
+
+    /**
+     * Returns the first name of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The first name.
+     */
+    public String getFirstName() {
+        return firstName;
+    }
+
+    /**
+     * Sets the first name of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param firstName The first name to set.
+     */
+    public void setFirstName(final String firstName) {
+        this.firstName = firstName;
+    }
+
+    /**
+     * Returns the last name of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The last name.
+     */
+    public String getLastName() {
+        return lastName;
+    }
+
+    /**
+     * Sets the last name of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param lastName The last name to set.
+     */
+    public void setLastName(final String lastName) {
+        this.lastName = lastName;
+    }
+
+    /**
+     * Returns the role of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @return The user role.
+     */
+    public UserRole getRole() {
+        return role;
+    }
+
+    /**
+     * Sets the role of the user.
+     * This method can be overridden by subclasses if customization is required.
+     *
+     * @param role The user role to set.
+     */
+    public void setRole(final UserRole role) {
+        this.role = role;
     }
 }

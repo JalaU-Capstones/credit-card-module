@@ -13,6 +13,7 @@ import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.User;
+import org.jala.university.domain.enums.UserRole; // Importar UserRole
 import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
@@ -40,7 +41,7 @@ public final class MainViewController {
     private Label welcomeLabel;
 
     @FXML
-    private FlowPane buttonContainer; // Este FlowPane puede ser usado para ocultar/mostrar botones dinámicamente
+    private FlowPane buttonContainer;
 
     @FXML
     private Button newCardButton;
@@ -65,6 +66,9 @@ public final class MainViewController {
 
     @FXML
     private Button updateButton;
+
+    @FXML
+    private Button adminCardsButton;
 
     private final SceneSwitcher sceneSwitcher;
     private final SessionService sessionService;
@@ -126,31 +130,48 @@ public final class MainViewController {
 
         final UUID currentUserId = currentUser.getId();
         final String displayName = getDisplayName(currentUser);
-        final String roleName = currentUser.getRole() != null ? currentUser.getRole().name() : "";
+        final UserRole userRole = currentUser.getRole(); // Usar el enum directamente
 
-        hideAllButtons(); // Ocultar todos los botones por defecto
+        hideAllButtons(); // Oculta todos los botones, excepto el de cerrar sesión que se maneja aparte.
 
-        if ("CUSTOMER".equalsIgnoreCase(roleName) || "CLIENT".equalsIgnoreCase(roleName)) {
-            handleCustomerView(currentUserId, displayName);
-        } else if ("CREDIT_OFFICER".equalsIgnoreCase(roleName)
-                || "EXTERNAL_PROVIDER".equalsIgnoreCase(roleName)) {
-            handleCreditOfficerView(displayName);
-        } else if ("ADMIN".equalsIgnoreCase(roleName)) {
-            handleAdminView(displayName);
-        } else {
-            LOGGER.warn("Unknown or unsupported role '{}' for user ID: {}. Showing default customer view.",
-                    roleName, currentUserId);
-            showNewCustomerView(displayName); // Corregido: Llamar a showNewCustomerView
+        // El botón de cerrar sesión siempre debe estar visible
+        logoutButton.setVisible(true);
+        logoutButton.setManaged(true);
+        logoutButton.setOnAction(this::handleCerrarSesion);
+
+        if (userRole == null) {
+            LOGGER.warn("User ID: {} has a null role. Showing default customer view.", currentUserId);
+            showNewCustomerView(displayName); // Vista por defecto si el rol es nulo
+            return;
+        }
+
+        switch (userRole) {
+            case USER:
+                handleUserView(currentUserId, displayName);
+                break;
+            case OFICIAL_CREDITO:
+                handleCreditOfficerView(displayName);
+                break;
+            case ADMIN:
+                handleAdminView(displayName);
+                break;
+            default:
+                LOGGER.warn("Unsupported role '{}' for user ID: {}. Showing default customer view.",
+                        userRole.name(), currentUserId);
+                showNewCustomerView(displayName); // Vista por defecto para roles no esperados
+                break;
         }
     }
 
     /**
-     * Handles the view configuration for a customer user.
+     * Handles the view configuration for a standard user (USER role).
+     * This method determines the specific view based on whether the user has
+     * an active card, pending applications, or neither.
      *
      * @param userId The UUID of the current user.
      * @param displayName The display name of the current user.
      */
-    private void handleCustomerView(final UUID userId, final String displayName) {
+    private void handleUserView(final UUID userId, final String displayName) {
         boolean hasCard = userHasCard(userId);
         boolean hasPendingApplications = userHasPendingApplications(userId);
 
@@ -171,7 +192,8 @@ public final class MainViewController {
     private void showNewCustomerView(final String displayName) {
         welcomeLabel.setText(String.format("Bienvenido, %s", displayName));
         newCardButton.setVisible(true);
-        logoutButton.setVisible(true);
+        newCardButton.setManaged(true);
+        newCardButton.setOnAction(this::handleSolicitarTarjeta);
         LOGGER.info("Displaying new customer view for user: {}", displayName);
     }
 
@@ -183,8 +205,12 @@ public final class MainViewController {
     private void showCustomerWithApplicationsView(final String displayName) {
         welcomeLabel.setText(String.format("Gusto tenerte nuevamente aquí, %s", displayName));
         applicationsButton.setVisible(true);
+        applicationsButton.setManaged(true);
+        applicationsButton.setText("Mis Solicitudes");
+        applicationsButton.setOnAction(this::handleMisSolicitudes);
         notificationsButton.setVisible(true);
-        logoutButton.setVisible(true);
+        notificationsButton.setManaged(true);
+        notificationsButton.setOnAction(this::handleVerNotificaciones);
         LOGGER.info("Displaying customer with pending applications view for user: {}", displayName);
     }
 
@@ -196,11 +222,20 @@ public final class MainViewController {
     private void showCustomerWithCardView(final String displayName) {
         welcomeLabel.setText(String.format("¿Preparado para gastar como millonario?, %s", displayName));
         seeCardButton.setVisible(true);
+        seeCardButton.setManaged(true);
+        seeCardButton.setOnAction(this::handleVerTarjeta);
         notificationsButton.setVisible(true);
+        notificationsButton.setManaged(true);
+        notificationsButton.setOnAction(this::handleVerNotificaciones);
         buyButton.setVisible(true);
+        buyButton.setManaged(true);
+        buyButton.setOnAction(this::handleComprar);
         movementsButton.setVisible(true);
+        movementsButton.setManaged(true);
+        movementsButton.setOnAction(this::handleMovimientos);
         updateButton.setVisible(true);
-        logoutButton.setVisible(true);
+        updateButton.setManaged(true);
+        updateButton.setOnAction(this::handleActualizar);
         LOGGER.info("Displaying customer with card view for user: {}", displayName);
     }
 
@@ -212,9 +247,12 @@ public final class MainViewController {
     private void handleCreditOfficerView(final String displayName) {
         welcomeLabel.setText(String.format("¿Qué tal las solicitudes de tarjetas hoy?, %s", displayName));
         applicationsButton.setVisible(true);
-        applicationsButton.setText("Ver Solicitudes");
+        applicationsButton.setManaged(true);
+        applicationsButton.setText("Solicitudes"); // Cambiado de "Ver Solicitudes" a "Solicitudes"
+        applicationsButton.setOnAction(this::handleVerSolicitudesOfficer);
         notificationsButton.setVisible(true);
-        logoutButton.setVisible(true);
+        notificationsButton.setManaged(true);
+        notificationsButton.setOnAction(this::handleVerNotificaciones);
         LOGGER.info("Displaying credit officer view for user: {}", displayName);
     }
 
@@ -224,10 +262,13 @@ public final class MainViewController {
      * @param displayName The display name of the current user.
      */
     private void handleAdminView(final String displayName) {
-        welcomeLabel.setText(String.format("Hola %s - Panel Administrativo", displayName));
-        applicationsButton.setVisible(true);
+        welcomeLabel.setText(String.format("Panel de Administración, %s", displayName));
+        adminCardsButton.setVisible(true);
+        adminCardsButton.setManaged(true);
+        adminCardsButton.setOnAction(this::handleVerTodasLasTarjetas);
         notificationsButton.setVisible(true);
-        logoutButton.setVisible(true);
+        notificationsButton.setManaged(true);
+        notificationsButton.setOnAction(this::handleVerNotificaciones);
         LOGGER.info("Displaying admin view for user: {}", displayName);
     }
 
@@ -266,17 +307,27 @@ public final class MainViewController {
     }
 
     /**
-     * Hides all optional buttons on the dashboard.
+     * Hides all optional buttons on the dashboard and removes them from layout.
+     * The logout button is handled separately as it should always be visible.
      */
     private void hideAllButtons() {
         newCardButton.setVisible(false);
+        newCardButton.setManaged(false);
         applicationsButton.setVisible(false);
+        applicationsButton.setManaged(false);
         notificationsButton.setVisible(false);
+        notificationsButton.setManaged(false);
         seeCardButton.setVisible(false);
+        seeCardButton.setManaged(false);
         buyButton.setVisible(false);
+        buyButton.setManaged(false);
         movementsButton.setVisible(false);
+        movementsButton.setManaged(false);
         updateButton.setVisible(false);
-        // El botón de logout siempre es visible, no se oculta aquí
+        updateButton.setManaged(false);
+        adminCardsButton.setVisible(false);
+        adminCardsButton.setManaged(false);
+        // logoutButton is intentionally not hidden here, it's managed in configureViewForUser
     }
 
     /**
@@ -353,25 +404,23 @@ public final class MainViewController {
                 return;
             }
 
-            // Limpiar cualquier estado previo del formulario y preparar para una nueva solicitud
             formularioState.clear();
             formularioState.prepareForNewApplication(userId);
 
             LOGGER.info("Opening new credit card application form for user: {}", userId);
 
-            // Navegar a formulario
             sceneSwitcher.switchScene(event, "/Formulario.fxml", "Nueva Solicitud");
 
         } catch (IOException e) {
             LOGGER.error("Failed to open Formulario view", e);
             showAlert(Alert.AlertType.ERROR,
-                "Error",
-                "No se pudo abrir el formulario de solicitud.");
+                    "Error",
+                    "No se pudo abrir el formulario de solicitud.");
         } catch (Exception e) {
             LOGGER.error("An unexpected error occurred while preparing for new application", e);
             showAlert(Alert.AlertType.ERROR,
-                "Error Inesperado",
-                "Ocurrió un error al preparar el formulario. Intente de nuevo.");
+                    "Error Inesperado",
+                    "Ocurrió un error al preparar el formulario. Intente de nuevo.");
         }
     }
 
@@ -385,8 +434,43 @@ public final class MainViewController {
         try {
             sceneSwitcher.switchScene(event, "/user_applications.fxml", "Mis Solicitudes");
         } catch (IOException e) {
-            LOGGER.error("Failed to open user applications view: {}", e.getMessage());
+            // Modificado para loguear la excepción completa
+            LOGGER.error("Failed to open user applications view.", e);
             showAlert(Alert.AlertType.ERROR, "Error", "No se pudo abrir la vista de mis solicitudes.");
+        }
+    }
+
+    /**
+     * Handles the action when credit officer clicks "Solicitudes".
+     * Navigates to credit officer view to review applications.
+     *
+     * @param event the action event
+     */
+    @FXML
+    private void handleVerSolicitudesOfficer(ActionEvent event) {
+        try {
+            LOGGER.info("Credit officer navigating to review applications");
+            sceneSwitcher.switchScene(event, "/credit-officer-view.fxml", "Evaluar Solicitudes");
+        } catch (Exception e) {
+            LOGGER.error("Error opening credit officer view", e);
+            showAlert(Alert.AlertType.ERROR, "Error", "No se pudo abrir la vista de evaluación");
+        }
+    }
+
+    /**
+     * Handles the action when admin clicks "Ver Todas las Tarjetas".
+     * Navigates to admin cards view showing all cards in the system.
+     *
+     * @param event the action event
+     */
+    @FXML
+    private void handleVerTodasLasTarjetas(ActionEvent event) {
+        try {
+            LOGGER.info("Admin navigating to view all cards");
+            sceneSwitcher.switchScene(event, "/admin-cards-view.fxml", "Todas las Tarjetas");
+        } catch (Exception e) {
+            LOGGER.error("Error opening admin cards view", e);
+            showAlert(Alert.AlertType.ERROR, "Error", "No se pudo abrir la vista de tarjetas");
         }
     }
 

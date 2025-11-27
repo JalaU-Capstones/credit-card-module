@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ResourceBundle;
-import java.util.UUID;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -350,13 +349,12 @@ public final class AttachedDocumentController extends BaseController implements 
         for (Map.Entry<DocumentType, DocumentData> entry : uploadedDocuments.entrySet()) {
             DocumentData docData = entry.getValue();
             AttachedDocument doc = new AttachedDocument();
-            doc.setId(UUID.randomUUID());
             doc.setDocumentType(docData.documentType);
             doc.setFileName(docData.fileName);
             doc.setFileContent(docData.fileData); // Ensure fileContent is set for the service layer
             doc.setDocumentFormat(docData.documentFormat);
             doc.setUploadedAt(docData.uploadedAt);
-            doc.setSolicitudId(tempApplication.getId());
+            doc.setSolicitud(tempApplication);
             doc.setClienteId(tempApplication.getUserId());
             if (docData.fileData != null) {
                 doc.setDocumentSize((long) docData.fileData.length);

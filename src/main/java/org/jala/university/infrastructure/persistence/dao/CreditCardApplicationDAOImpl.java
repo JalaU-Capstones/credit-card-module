@@ -2,9 +2,9 @@ package org.jala.university.infrastructure.persistence.dao;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -79,5 +79,17 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
                         CreditCardApplication.class)
                 .setParameter("userId", userId)
                 .getResultList();
+    }
+
+    /**
+     * Finds all credit card applications.
+     *
+     * @return A list of all credit card applications.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreditCardApplication> findAll() {
+        return entityManager.createQuery("SELECT c FROM CreditCardApplication c LEFT JOIN FETCH c.attachedDocuments",
+                        CreditCardApplication.class).getResultList();
     }
 }

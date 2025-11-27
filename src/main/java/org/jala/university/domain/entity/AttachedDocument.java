@@ -26,10 +26,11 @@ import java.util.UUID;
 public final class AttachedDocument extends BaseEntity { // Extend the new BaseEntity
 
     /**
-     * The unique identifier of the solicitud (credit card application) this document is attached to.
+     * The credit card application this document is attached to.
      */
-    @Column(name = "solicitud_id")
-    private UUID solicitudId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "solicitud_id", nullable = false)
+    private CreditCardApplication solicitud;
 
     /**
      * The unique identifier of the client who owns this document.
@@ -81,6 +82,4 @@ public final class AttachedDocument extends BaseEntity { // Extend the new BaseE
      */
     @Transient
     private byte[] fileContent;
-
-    // No need to override getId() if BaseEntity provides it
 }

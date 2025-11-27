@@ -1,6 +1,7 @@
 package org.jala.university.application.service;
 
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.entity.Notification;
 import org.jala.university.domain.entity.ResultCardApplication;
 import org.jala.university.domain.enums.StatusResultCardApplication;
 import org.springframework.stereotype.Service;
@@ -51,7 +52,17 @@ public final class EmailNotificationService implements NotificationService {
     }
 
     @Override
-    public List<ResultCardApplication> findNotificationsByUserId(UUID userId) {
+    public List<Notification> getNotificationsByUserId(UUID userId) {
         return Collections.emptyList();
+    }
+
+    @Override
+    public Notification createNotification(UUID userId, String message, UUID relatedEntityId) {
+        System.out.println("EmailNotificationService: Creating notification for user " + userId + ": " + message);
+        return Notification.builder()
+                .userId(userId)
+                .message(message)
+                .relatedEntityId(relatedEntityId)
+                .build();
     }
 }

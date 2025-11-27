@@ -90,6 +90,10 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
         }
     }
 
+    public String getStoragePath() {
+        return storagePath;
+    }
+
     private String getFileExtension(String fileName) {
         if (fileName == null || fileName.isBlank()) {
             return null;

@@ -9,14 +9,13 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import org.jala.university.application.dto.UserDto;
 import org.jala.university.application.service.UserService;
-import org.jala.university.domain.entity.Role;
+import org.jala.university.domain.enums.UserRole; // Import UserRole
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger; // Importar Logger
 import org.slf4j.LoggerFactory; // Importar LoggerFactory
 import org.springframework.stereotype.Controller;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.NoSuchElementException; // Importar NoSuchElementException
 
 /**
@@ -111,8 +110,7 @@ public class RegisterController {
                     .username(username)
                     .email(email)
                     .password(password)
-                    .role(Role.CLIENT)
-                    .accounts(Collections.emptyList())
+                    .role(UserRole.USER)
                     .build();
 
             // Set first and last name using setters to avoid Lombok builder mismatch across modules

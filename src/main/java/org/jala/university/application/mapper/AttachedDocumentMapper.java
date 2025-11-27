@@ -20,15 +20,15 @@ public class AttachedDocumentMapper {
         }
         return new AttachedDocumentDto(
                 document.getId(),
-                document.getSolicitudId(),
+                document.getSolicitud() != null ? document.getSolicitud().getId() : null,
                 document.getClienteId(),
                 document.getDocumentType(),
                 document.getDocumentFormat(),
                 document.getFileName(),
                 document.getUrlStorage(),
                 document.getDocumentSize(),
-                document.getCreatedAt(),
-                document.getUpdatedAt(),
+                document.getCreatedAt(), // Use getCreatedAt from BaseEntity
+                document.getUpdatedAt(), // Use getUpdatedAt from BaseEntity
                 document.getUploadedAt()
         );
     }
@@ -46,15 +46,14 @@ public class AttachedDocumentMapper {
         }
         AttachedDocument entity = new AttachedDocument();
         entity.setId(documentDto.documentId());
-        entity.setSolicitudId(documentDto.solicitudId());
         entity.setClienteId(documentDto.clienteId());
         entity.setDocumentType(documentDto.documentType());
         entity.setDocumentFormat(documentDto.documentFormat());
         entity.setFileName(documentDto.fileName());
         entity.setUrlStorage(documentDto.urlStorage());
         entity.setDocumentSize(documentDto.documentSize());
-        entity.setCreatedAt(documentDto.created());
-        entity.setUpdatedAt(documentDto.updated());
+        entity.setCreatedAt(documentDto.created()); // Use created from DTO
+        entity.setUpdatedAt(documentDto.updated()); // Use updated from DTO
         entity.setUploadedAt(documentDto.uploadedAt());
         return entity;
     }

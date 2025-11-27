@@ -1,6 +1,12 @@
 package org.jala.university.domain.enums;
 
 public enum OperationType {
+    CREATE,
+    SUBMIT,
+    APPROVE,
+    REJECT,
+    UPDATE,
+    DELETE,
     APPLICATION_SUBMITTED,
     APPLICATION_FAILED,
     DOCUMENT_UPLOADED,
@@ -22,5 +28,6 @@ public enum OperationType {
     VALIDATION_ALERT_DISPLAYED,
     USER_RETURNED_TO_FORM,
     FORM_CANCELLED,
-    NOTIFICATION_SENT
+    NOTIFICATION_SENT,
+    APP_SUBMISSION_FAILED_OPTIMISTIC_LOCK
 }
