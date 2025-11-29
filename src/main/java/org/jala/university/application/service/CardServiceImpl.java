@@ -68,7 +68,7 @@ public class CardServiceImpl implements CardService {
                 .type(requestedType)
                 .cardNumber(generateCardNumber())
                 .expirationDate(LocalDate.now().plusYears(CARD_EXPIRATION_YEARS))
-                .cardHolderName(application.getFullName())
+                .cardholderName(application.getFullName())
                 .status("ACTIVE")
                 .requestId(application.getId())
                 .userId(application.getUserId())
