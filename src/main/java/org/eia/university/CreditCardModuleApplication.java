@@ -38,6 +38,7 @@ public class CreditCardModuleApplication extends Application {
     @Override
     public void stop() throws Exception {
         super.stop();
+
         System.out.println("Aplicación cerrada correctamente");
     }
 
