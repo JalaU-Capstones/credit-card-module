@@ -21,5 +21,42 @@ public interface CreditCardService {
     OperationResult submitRequest(CreditCardApplication application); // Cambiado el tipo de retorno a OperationResult
     void saveWithDocuments(CreditCardApplication application);
 
-    void updateCreditCardApplication(CreditCardApplication application);
+    OperationResult submitRequest(CreditCardApplication application);
+
+    CreditCardApplication saveWithDocuments(CreditCardApplication application);
+
+    List<ValidationError> collectValidationErrors(CreditCardApplication application);
+
+    OperationResult updateRequestStatusToReview(UUID requestId);
+
+    OperationResult updateApplicationDetails(UUID requestId, CreditCardApplication updatedApplication);
+
+    double calculateMaxLimit(double salary);
+
+    void validateCreditLimit(double selectedLimit, double salary);
+
+    AttachedDocumentDto save(AttachedDocumentDto documentDto);
+
+    List<AttachedDocumentDto> findBySolicitudId(UUID solicitudId);
+
+    AttachedDocumentDto findByDocumentId(UUID documentId);
+
+    AttachedDocumentDto uploadDocument(UUID clienteId, DocumentType type, File file);
+
+    List<String> validateApplicationDocuments(CreditCardApplication application);
+
+    List<CreditCardApplication> getApplicationsByUserId(UUID userId);
+
+    interface DocumentStorageService {
+        Path store(UUID applicationId,
+                   DocumentType documentType,
+                   DocumentFormat documentFormat,
+                   String originalFileName,
+                   byte[] fileBytes,
+                   LocalDateTime uploadedAt);
+
+        byte[] read(Path filePath);
+
+        void delete(Path filePath);
+    }
 }

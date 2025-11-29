@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * An in-memory implementation of the {@link SolicitudRepository} interface.
@@ -56,6 +57,19 @@ public final class InMemorySolicitudRepository implements SolicitudRepository {
     @Override
     public List<CreditCardApplication> findAll() {
         return new ArrayList<>(solicitudes);
+    }
+
+    /**
+     * Finds all {@link CreditCardApplication}s for a given user ID.
+     *
+     * @param userId The ID of the user.
+     * @return A list of applications for the given user.
+     */
+    @Override
+    public List<CreditCardApplication> findByUserId(UUID userId) {
+        return solicitudes.stream()
+                .filter(app -> userId.equals(app.getUserId()))
+                .collect(Collectors.toList());
     }
 
     /**

@@ -71,9 +71,8 @@ public class MainApplication extends Application {
     @Override
     public void start(Stage primaryStage) throws Exception {
         primaryStage.setTitle("Bank System - Credit Card Module");
-        // Initial scene switch to the credit officer view
-        sceneSwitcher.switchScene(primaryStage, "credit-officer-view.fxml",
-                "Panel del Oficial de Crédito");
+        // Initial scene switch to the login view
+        sceneSwitcher.switchScene(primaryStage, "/login-view.fxml", "Login");
         primaryStage.show();
     }
 

@@ -6,31 +6,27 @@ import org.jala.university.domain.enums.DocumentType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Optional;
 import java.util.UUID;
 
-@Service
-public final class FileSystemDocumentStorageService implements DocumentStorageService {
+
+public final class FileSystemDocumentStorageService implements CreditCardService.DocumentStorageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileSystemDocumentStorageService.class);
-    private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8; // Constant for magic number 8
+    private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8;
     private final Path baseStoragePath;
 
     public FileSystemDocumentStorageService(@Value("${app.document.storage.path:./storage/documents}")
                                             String baseStoragePath) {
         this.baseStoragePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         try {
-            // Ensure the 'storage' directory exists
             Path storagePath = this.baseStoragePath.getParent();
             if (storagePath != null) {
                 Files.createDirectories(storagePath);

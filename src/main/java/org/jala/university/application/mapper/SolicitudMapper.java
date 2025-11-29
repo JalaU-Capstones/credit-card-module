@@ -23,7 +23,7 @@ public final class SolicitudMapper {
         dto.setId(application.getId() != null ? application.getId().toString() : null);
         dto.setClienteId(application.getUserId() != null ? application.getUserId().toString() : null);
         dto.setNombreCliente(application.getFullName());
-        dto.setEstado(application.getStatus());
+        dto.setEstado(application.getStatus() != null ? application.getStatus().name() : null);
 
         // Map personal data
         // Assuming full name can be split into first and last names
@@ -79,7 +79,7 @@ public final class SolicitudMapper {
         dto.setLimiteCreditoMaximo(0.0);
         dto.setLimiteCredito(application.getCreditLimit() != null
             ? application.getCreditLimit() : 0.0);
-        dto.setFechaEnvio(application.getCreatedAt());
+        dto.setFechaEnvio(application.getCreatedAt()); // Use getCreatedAt from BaseEntity
 
         // Evaluation is not directly in CreditCardApplication, setting to null
         dto.setEvaluacion(null);
@@ -95,15 +95,15 @@ public final class SolicitudMapper {
     private AttachedDocumentDto attachedDocumentToDto(AttachedDocument doc) {
         return new AttachedDocumentDto(
                 doc.getId(),
-                doc.getSolicitudId(),
-                doc.getClienteId(), // Added clienteId
+                doc.getSolicitud() != null ? doc.getSolicitud().getId() : null, // CAMBIO AQUI
+                doc.getClienteId(),
                 doc.getDocumentType(),
                 doc.getDocumentFormat(),
                 doc.getFileName(),
                 doc.getUrlStorage(),
                 doc.getDocumentSize(),
-                doc.getCreatedAt(),
-                doc.getUpdatedAt(),
+                doc.getCreatedAt(), // Use getCreatedAt from BaseEntity
+                doc.getUpdatedAt(), // Use getUpdatedAt from BaseEntity
                 doc.getUploadedAt()
         );
     }

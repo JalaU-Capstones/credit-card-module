@@ -26,10 +26,11 @@ import java.util.UUID;
 public final class AttachedDocument extends BaseEntity { // Extend the new BaseEntity
 
     /**
-     * The unique identifier of the solicitud (credit card application) this document is attached to.
+     * The credit card application this document is attached to.
      */
-    @Column(name = "solicitud_id")
-    private UUID solicitudId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "solicitud_id", nullable = false)
+    private CreditCardApplication solicitud;
 
     /**
      * The unique identifier of the client who owns this document.
@@ -81,77 +82,4 @@ public final class AttachedDocument extends BaseEntity { // Extend the new BaseE
      */
     @Transient
     private byte[] fileContent;
-
-    // Manually added getters and setters to resolve "cannot find symbol" errors
-    public UUID getSolicitudId() {
-        return solicitudId;
-    }
-
-    public void setSolicitudId(UUID solicitudId) {
-        this.solicitudId = solicitudId;
-    }
-
-    public UUID getClienteId() {
-        return clienteId;
-    }
-
-    public void setClienteId(UUID clienteId) {
-        this.clienteId = clienteId;
-    }
-
-    public DocumentType getDocumentType() {
-        return documentType;
-    }
-
-    public void setDocumentType(DocumentType documentType) {
-        this.documentType = documentType;
-    }
-
-    public DocumentFormat getDocumentFormat() {
-        return documentFormat;
-    }
-
-    public void setDocumentFormat(DocumentFormat documentFormat) {
-        this.documentFormat = documentFormat;
-    }
-
-    public String getFileName() {
-        return fileName;
-    }
-
-    public void setFileName(String fileName) {
-        this.fileName = fileName;
-    }
-
-    public String getUrlStorage() {
-        return urlStorage;
-    }
-
-    public void setUrlStorage(String urlStorage) {
-        this.urlStorage = urlStorage;
-    }
-
-    public Long getDocumentSize() {
-        return documentSize;
-    }
-
-    public void setDocumentSize(Long documentSize) {
-        this.documentSize = documentSize;
-    }
-
-    public LocalDateTime getUploadedAt() {
-        return uploadedAt;
-    }
-
-    public void setUploadedAt(LocalDateTime uploadedAt) {
-        this.uploadedAt = uploadedAt;
-    }
-
-    public byte[] getFileContent() {
-        return fileContent;
-    }
-
-    public void setFileContent(byte[] fileContent) {
-        this.fileContent = fileContent;
-    }
 }

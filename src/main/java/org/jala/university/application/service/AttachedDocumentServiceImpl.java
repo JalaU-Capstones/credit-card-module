@@ -11,11 +11,8 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * Implementation of the AttachedDocumentService.
- */
 @Service
-public final class AttachedDocumentServiceImpl implements AttachedDocumentService { // Made final
+public final class AttachedDocumentServiceImpl implements AttachedDocumentService {
 
     private final AttachedDocumentRepository attachedDocumentRepository;
     private final AttachedDocumentMapper attachedDocumentMapper;
@@ -44,7 +41,7 @@ public final class AttachedDocumentServiceImpl implements AttachedDocumentServic
 
     public AttachedDocumentDto findByDocumentId(UUID documentId) {
         AttachedDocument attachedDocument = attachedDocumentRepository.findById(documentId)
-                .orElseThrow(() -> new NoSuchElementException("Document not found"));
+                .orElseThrow(() -> new NoSuchElementException("Document not found with ID: " + documentId));
         return attachedDocumentMapper.mapTo(attachedDocument);
     }
 }

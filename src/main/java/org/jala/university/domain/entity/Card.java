@@ -33,7 +33,7 @@ public final class Card {
     private LocalDate expirationDate;
 
     @Column(name = "cardholder_name", nullable = false)
-    private String cardHolderName;
+    private String cardholderName;
 
     @Column(name = "status", nullable = false)
     private String status;
@@ -58,7 +58,7 @@ public final class Card {
         this.type = builder.type;
         this.cardNumber = builder.cardNumber;
         this.expirationDate = builder.expirationDate;
-        this.cardHolderName = builder.cardHolderName;
+        this.cardholderName = builder.cardholderName;
         this.status = builder.status;
         this.requestId = builder.requestId;
         this.userId = builder.userId;
@@ -69,7 +69,7 @@ public final class Card {
         private CardType type;
         private String cardNumber;
         private LocalDate expirationDate;
-        private String cardHolderName;
+        private String cardholderName;
         private String status;
         private UUID requestId;
         private UUID userId;
@@ -94,8 +94,8 @@ public final class Card {
             return this;
         }
 
-        public Builder cardHolderName(String cardHolderName) {
-            this.cardHolderName = cardHolderName;
+        public Builder cardholderName(String cardholderName) {
+            this.cardholderName = cardholderName;
             return this;
         }
 
@@ -151,12 +151,12 @@ public final class Card {
         this.expirationDate = expirationDate;
     }
 
-    public String getCardHolderName() {
-        return cardHolderName;
+    public String getCardholderName() {
+        return cardholderName;
     }
 
-    public void setCardHolderName(String cardHolderName) {
-        this.cardHolderName = cardHolderName;
+    public void setCardholderName(String cardholderName) {
+        this.cardholderName = cardholderName;
     }
 
     public String getStatus() {

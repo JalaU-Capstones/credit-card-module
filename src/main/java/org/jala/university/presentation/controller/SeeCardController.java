@@ -46,7 +46,7 @@ public final class SeeCardController {
                 lblCardType.setText(card.getType().toString());
                 lblCardNumber.setText(card.getMaskedCardNumber());
                 lblExpirationDate.setText(card.getExpirationDate().toString());
-                lblCardHolder.setText(card.getCardHolderName());
+                lblCardHolder.setText(card.getCardholderName());
                 lblCardStatus.setText(card.getStatus());
             }
         } catch (Exception e) {
