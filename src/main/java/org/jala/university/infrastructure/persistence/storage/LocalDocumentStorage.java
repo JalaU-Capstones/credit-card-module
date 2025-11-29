@@ -1,6 +1,6 @@
 package org.jala.university.infrastructure.persistence.storage;
 
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.DocumentStorageService;
 import org.jala.university.domain.enums.DocumentFormat;
 import org.jala.university.domain.enums.DocumentType;
 import org.slf4j.Logger;
@@ -9,19 +9,21 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.*;
-import java.time.LocalDateTime; // Importar LocalDateTime
-import java.time.format.DateTimeFormatter; // Importar DateTimeFormatter
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Manages local storage of documents for the credit card application.
  * This class handles the physical storage, retrieval, and deletion of files on the local filesystem.
- * It implements {@link CreditCardService.DocumentStorageService} to provide document storage capabilities.
+ * It implements {@link DocumentStorageService} to provide document storage capabilities.
  */
 @Primary
 @Component
-public final class LocalDocumentStorage implements CreditCardService.DocumentStorageService {
+public final class LocalDocumentStorage implements DocumentStorageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LocalDocumentStorage.class);
     private static final String STORAGE_ROOT = "storage/documents";
@@ -42,6 +44,55 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
         }
     }
 
+    // --- Implementación de DocumentStorageService ---
+
+    @Override
+    public void saveDocument(String documentId, InputStream content) {
+        Path filePath = Paths.get(STORAGE_ROOT, documentId);
+        try {
+            Files.createDirectories(filePath.getParent()); // Ensure parent directories exist
+            Files.copy(content, filePath, StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.info("Document saved to: {}", filePath);
+        } catch (IOException e) {
+            LOGGER.error("Error saving document {}: {}", documentId, e.getMessage(), e);
+            throw new RuntimeException("Error saving document: " + documentId, e);
+        }
+    }
+
+    @Override
+    public Optional<InputStream> loadDocument(String documentId) {
+        Path filePath = Paths.get(STORAGE_ROOT, documentId);
+        if (Files.exists(filePath) && Files.isReadable(filePath)) {
+            try {
+                return Optional.of(Files.newInputStream(filePath));
+            } catch (IOException e) {
+                LOGGER.error("Error loading document {}: {}", documentId, e.getMessage(), e);
+                throw new RuntimeException("Error loading document: " + documentId, e);
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public void deleteDocument(String documentId) {
+        Path filePath = Paths.get(STORAGE_ROOT, documentId);
+        try {
+            Files.deleteIfExists(filePath);
+            LOGGER.info("Document deleted: {}", filePath);
+        } catch (IOException e) {
+            LOGGER.error("Error deleting document {}: {}", documentId, e.getMessage(), e);
+            throw new RuntimeException("Error deleting document: " + documentId, e);
+        }
+    }
+
+    @Override
+    public boolean documentExists(String documentId) {
+        Path filePath = Paths.get(STORAGE_ROOT, documentId);
+        return Files.exists(filePath);
+    }
+
+    // --- Métodos internos de LocalDocumentStorage (mantenerlos sin @Override) ---
+
     /**
      * Stores a document in the local filesystem.
      * The document is organized by application ID and document type.
@@ -55,15 +106,13 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
      * @return The {@link Path} where the document was stored.
      * @throws RuntimeException if an I/O error occurs during storage.
      */
-    @Override
     public Path store(UUID applicationId,
                       DocumentType documentType,
                       DocumentFormat documentFormat,
                       String originalFileName,
                       byte[] fileBytes,
-                      LocalDateTime uploadedAt) { // Updated signature
+                      LocalDateTime uploadedAt) {
         try {
-            // Use application ID as the folder name
             Path applicationDir = Paths.get(STORAGE_ROOT, applicationId.toString());
             Files.createDirectories(applicationDir);
 
@@ -73,7 +122,6 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
                 extension = documentFormat.name().toLowerCase();
             }
 
-            // New file name format: timestamp_documentType_uniquePart.extension
             String newFileName = String.format("%s_%s_%s.%s",
                     timestamp,
                     documentType.name().toLowerCase(),
@@ -98,7 +146,6 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
      * @return The content of the document as a byte array.
      * @throws RuntimeException if an I/O error occurs during reading.
      */
-    @Override
     public byte[] read(Path filePath) {
         try {
             return Files.readAllBytes(filePath);
@@ -114,7 +161,6 @@ public final class LocalDocumentStorage implements CreditCardService.DocumentSto
      * @param filePath The {@link Path} to the document to delete.
      * @throws RuntimeException if an I/O error occurs during deletion.
      */
-    @Override
     public void delete(Path filePath) {
         try {
             Files.deleteIfExists(filePath);

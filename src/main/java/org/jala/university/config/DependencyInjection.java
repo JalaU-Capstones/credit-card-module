@@ -12,6 +12,7 @@ import org.jala.university.domain.repository.CardRepository;
 import org.jala.university.domain.repository.InMemoryCardRepository;
 import org.jala.university.domain.repository.InMemorySolicitudRepository;
 import org.jala.university.domain.repository.SolicitudRepository;
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 
 /**
  * Configuración de inyección de dependencias (Manual).
@@ -27,6 +28,7 @@ public final class DependencyInjection {
     private final CardService cardService;
     private final SolicitudMapper solicitudMapper;
     private final EvaluarSolicitudUseCase evaluarSolicitudUseCase;
+    private final CreditCardApplicationDAO creditCardApplicationDAO;
 
     private DependencyInjection() {
         // Crear instancias de infraestructura
@@ -34,7 +36,8 @@ public final class DependencyInjection {
         this.securityService = new SimpleSecurityService();
         this.notificationService = new EmailNotificationService();
         this.cardRepository = new InMemoryCardRepository();
-        this.cardService = new CardServiceImpl(cardRepository);
+        this.creditCardApplicationDAO = new InMemoryCreditCardApplicationDAO();
+        this.cardService = new CardServiceImpl(cardRepository, creditCardApplicationDAO);
         this.solicitudMapper = new SolicitudMapper();
 
         // Crear caso de uso con dependencias inyectadas

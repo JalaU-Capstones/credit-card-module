@@ -27,6 +27,8 @@ public final class MainViewController extends BaseController {
     @FXML
     private Button seeCardButton;
 
+    @FXML
+    private Button transactionHistoryButton;
     private final SceneSwitcher sceneSwitcher;
     private final FormularioState formularioState;
     private final CardService cardService;
@@ -49,6 +51,7 @@ public final class MainViewController extends BaseController {
         // Modificado para verificar si existe CUALQUIER tarjeta en el sistema
         boolean cardExists = cardService.existsAnyCard();
         seeCardButton.setVisible(cardExists);
+        transactionHistoryButton.setVisible(cardExists);
         LOGGER.info("See Card Button visibility set to: {}", cardExists);
     }
 
@@ -87,4 +90,63 @@ public final class MainViewController extends BaseController {
     private void onSeeCard(ActionEvent event) throws IOException {
         sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Detalles de la Tarjeta", currentUser.getUserId());
     }
+
+    @FXML
+    private void onGoToTransactionHistory(ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene(event,
+                CreditCardView.TRANSACTION_HISTORY.getView().getFileName(), "Historial de Transacciones");
+    }
+
+    @FXML
+    private void onSeeReceipt(ActionEvent event) throws IOException {
+        sceneSwitcher.openModalAndRunCallback(
+                event,
+                "/receipt-view.fxml",
+                "Comprobante Digital",
+                (controller) -> {
+                    if (controller instanceof ReceiptViewController) {
+                        ((ReceiptViewController) controller).loadNullReceipt();
+                    } else {
+                        System.err.println("Controller no es ReceiptViewController: " + controller.getClass());
+                    }
+                },
+                null
+        );
+    }
+
+    @FXML
+    public void onUpdateCard(ActionEvent event) {
+      try {
+        // Obtener la solicitud de tarjeta actual del usuario
+        CreditCardApplication currentApplication =
+            cardService.getCreditCardApplicationByUserId(
+                currentUser.getUserId()
+            );
+        if (currentApplication == null) {
+          LOGGER.warn("No se encontró una solicitud de tarjeta para el usuario: {}", currentUser.getUserId());
+          return;
+        }
+
+        // Abrir el modal de actualización usando SceneSwitcher
+        sceneSwitcher.openModalAndRunCallback(
+            event,
+            "/credit-card-update.fxml", // Este es tu FXML de actualizar tarjeta
+            "Actualizar Tarjeta",
+            (controller) -> {
+              if (controller instanceof org.jala.university.presentation.controller.CreditCardViewController) {
+                CreditCardViewController ccController =
+                    (CreditCardViewController) controller;
+                ccController.setCreditCardApplication(currentApplication); // Pasamos la aplicación actual
+              } else {
+                LOGGER.error("Controller no es CreditCardViewController: {}", controller.getClass());
+              }
+            },
+            null // Callback adicional si quieres ejecutar algo después de cerrar
+        );
+
+      } catch (Exception ex) {
+        LOGGER.error("Error al abrir el modal de actualización de tarjeta: {}", ex.getMessage(), ex);
+      }
+    }
+
 }

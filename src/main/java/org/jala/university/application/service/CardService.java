@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public interface CardService {
     Card getCardByUserId(UUID userId);
+    CreditCardApplication getCreditCardApplicationByUserId(UUID userId);
     Card createCard(CreditCardApplication application);
     boolean existsAnyCard(); // Nuevo método
 }

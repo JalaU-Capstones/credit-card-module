@@ -5,7 +5,7 @@ build_job:
   stage: build
   script:
     - echo "Building project..."
-    - mvn $MAVEN_CLI_OPTS clean install
+    - mvn $MAVEN_CLI_OPTS clean install -s /root/.m2/settings.xml -U
   artifacts:
     paths:
       - target/*.jar
