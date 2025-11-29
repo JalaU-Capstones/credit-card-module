@@ -14,6 +14,30 @@ import java.util.UUID;
 
 public interface TransactionRecordRepository extends Repository<TransactionRecord, UUID> {
 
+    // Los métodos save y findById se asumen que vienen de Repository<TransactionRecord, UUID>.
+    // Si no es así, también deberían declararse aquí.
+
+    /**
+     * Deletes a transaction record by its ID.
+     *
+     * @param id The ID of the transaction record to delete.
+     */
+    void deleteById(UUID id);
+
+    /**
+     * Deletes a given transaction record entity.
+     *
+     * @param entity The transaction record to be deleted.
+     */
+    void delete(TransactionRecord entity);
+
+    /**
+     * Finds all {@link TransactionRecord} entities.
+     *
+     * @return A list of all transaction records.
+     */
+    List<TransactionRecord> findAll();
+
     /**
      * Finds all transaction records associated with a specific card number that occurred
      * within a given date range.

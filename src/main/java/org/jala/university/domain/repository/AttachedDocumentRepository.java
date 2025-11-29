@@ -13,6 +13,30 @@ import java.util.UUID;
  */
 public interface AttachedDocumentRepository extends Repository<AttachedDocument, UUID> {
 
+    // Los métodos save y findById se asumen que vienen de Repository<AttachedDocument, UUID>.
+    // Si no es así, también deberían declararse aquí.
+
+    /**
+     * Deletes an attached document by its ID.
+     *
+     * @param id The ID of the attached document to delete.
+     */
+    void deleteById(UUID id);
+
+    /**
+     * Deletes a given attached document entity.
+     *
+     * @param entity The attached document to be deleted.
+     */
+    void delete(AttachedDocument entity);
+
+    /**
+     * Finds all {@link AttachedDocument} entities.
+     *
+     * @return A list of all attached documents.
+     */
+    List<AttachedDocument> findAll();
+
     /**
      * Retrieves a list of {@link AttachedDocument} entities associated with a specific solicitud ID.
      *

@@ -82,5 +82,76 @@ public final class AttachedDocument extends BaseEntity { // Extend the new BaseE
     @Transient
     private byte[] fileContent;
 
-    // No need to override getId() if BaseEntity provides it
+    // Manually added getters and setters to resolve "cannot find symbol" errors
+    public UUID getSolicitudId() {
+        return solicitudId;
+    }
+
+    public void setSolicitudId(UUID solicitudId) {
+        this.solicitudId = solicitudId;
+    }
+
+    public UUID getClienteId() {
+        return clienteId;
+    }
+
+    public void setClienteId(UUID clienteId) {
+        this.clienteId = clienteId;
+    }
+
+    public DocumentType getDocumentType() {
+        return documentType;
+    }
+
+    public void setDocumentType(DocumentType documentType) {
+        this.documentType = documentType;
+    }
+
+    public DocumentFormat getDocumentFormat() {
+        return documentFormat;
+    }
+
+    public void setDocumentFormat(DocumentFormat documentFormat) {
+        this.documentFormat = documentFormat;
+    }
+
+    public String getFileName() {
+        return fileName;
+    }
+
+    public void setFileName(String fileName) {
+        this.fileName = fileName;
+    }
+
+    public String getUrlStorage() {
+        return urlStorage;
+    }
+
+    public void setUrlStorage(String urlStorage) {
+        this.urlStorage = urlStorage;
+    }
+
+    public Long getDocumentSize() {
+        return documentSize;
+    }
+
+    public void setDocumentSize(Long documentSize) {
+        this.documentSize = documentSize;
+    }
+
+    public LocalDateTime getUploadedAt() {
+        return uploadedAt;
+    }
+
+    public void setUploadedAt(LocalDateTime uploadedAt) {
+        this.uploadedAt = uploadedAt;
+    }
+
+    public byte[] getFileContent() {
+        return fileContent;
+    }
+
+    public void setFileContent(byte[] fileContent) {
+        this.fileContent = fileContent;
+    }
 }

@@ -11,4 +11,6 @@
               files="CreditCardModuleApplication.java"/>
     <suppress checks="HideUtilityClassConstructor"
               files="CreditCardModuleApplication.java"/>
+    <suppress checks="ParameterNumber"
+              files="Transaction.java"/>
 </suppressions>

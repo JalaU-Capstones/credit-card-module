@@ -88,7 +88,7 @@ public final class ServiceFactory {
      */
     public static AttachedDocumentRepository getAttachedDocumentRepository() {
         if (attachedDocumentRepository == null) {
-            attachedDocumentRepository = new AttachedDocumentRepositoryImpl(getEntityManager());
+            attachedDocumentRepository = new AttachedDocumentRepositoryImpl(); // Call no-arg constructor
         }
         return attachedDocumentRepository;
     }
@@ -183,7 +183,7 @@ public final class ServiceFactory {
      */
     public static TransactionRecordRepository getTransactionRecordRepository() {
         if (transactionRecordRepository == null) {
-            transactionRecordRepository = new TransactionRecordRepositoryImpl(getEntityManager());
+            transactionRecordRepository = new TransactionRecordRepositoryImpl(); // Call no-arg constructor
         }
         return transactionRecordRepository;
     }

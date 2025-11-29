@@ -1,6 +1,8 @@
 package org.jala.university.presentation.controller;
 
 import java.io.IOException;
+import java.util.ArrayList; // Added import for ArrayList
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javafx.event.ActionEvent;
@@ -108,12 +110,11 @@ public final class EvaluacionSolicitudesController {
 
             if (application.getAttachedDocuments() != null
                     && !application.getAttachedDocuments().isEmpty()) {
-                listaDocumentos.getItems().setAll(
-                        application.getAttachedDocuments().stream()
+                List<String> documentStrings = application.getAttachedDocuments().stream()
                                 .map(doc -> doc.getDocumentType().name() + ": "
                                         + doc.getFileName())
-                                .collect(Collectors.toList())
-                );
+                                .collect(Collectors.toCollection(ArrayList::new));
+                listaDocumentos.getItems().setAll(documentStrings);
             } else {
                 listaDocumentos.getItems().clear();
                 listaDocumentos.getItems().add("No hay documentos adjuntos.");

@@ -15,7 +15,7 @@ import java.util.UUID;
  * will be inherited by subclasses and mapped to their respective tables.
  */
 @MappedSuperclass
-public abstract class BaseEntity implements org.jala.university.commons.domain.entity.BaseEntity<UUID> {
+public abstract class BaseEntity extends org.jala.university.commons.domain.entity.BaseEntity {
 
     /**
      * The unique identifier for the entity.
@@ -63,7 +63,7 @@ public abstract class BaseEntity implements org.jala.university.commons.domain.e
      *
      * @return The entity's ID.
      */
-    @Override
+    // Removed @Override
     public UUID getId() {
         return id;
     }
@@ -138,7 +138,8 @@ public abstract class BaseEntity implements org.jala.university.commons.domain.e
     }
 
     /**
-     * Returns a hash code value for the entity. The hash code is based on the entity's ID.
+     * Returns a hash code value for the entity.
+     * The hash code is based on the entity's ID.
      *
      * @return A hash code value for this object.
      */
