@@ -1,12 +1,10 @@
 package org.eia.university.presentation.controller;
 
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.eia.university.application.dto.PurchaseRequest;
 import org.eia.university.application.dto.PurchaseResponse;
@@ -16,7 +14,7 @@ import org.eia.university.domain.repository.IDebitCardRepository;
 import org.eia.university.domain.repository.ITransactionRepository;
 import org.eia.university.infrastructure.config.DatabaseConfig;
 import org.eia.university.infrastructure.repository.DebitCardRepository;
-import org.eia.university.infrastructure.repository.TransactionRepository;
+import org.eia.university.infrastructure.repository.TransactionRepository; // Añadido
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -27,7 +25,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 

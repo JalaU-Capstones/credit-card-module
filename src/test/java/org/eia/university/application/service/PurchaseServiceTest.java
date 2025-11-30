@@ -62,11 +62,16 @@ class PurchaseServiceTest {
         validCard = new DebitCard(
                 1L,
                 "1234567890123456",
+                "**** **** **** 3456", // maskedNumber
+                "Juan Perez", // cardHolderName
+                "123", // cvv
                 1L,
                 new BigDecimal("1000.00"),
                 "COP",
-                CardStatus.ACTIVA,
-                LocalDate.now().plusYears(5)
+                CardStatus.ACTIVE, // Corregido de ACTIVA a ACTIVE
+                LocalDate.now().plusYears(5),
+                LocalDateTime.now(),
+                LocalDateTime.now()
         );
 
         // Configurar request válido
@@ -158,7 +163,7 @@ class PurchaseServiceTest {
     @DisplayName("CA8: Debe rechazar compra si tarjeta está bloqueada")
     void shouldRejectPurchaseWhenCardIsBlocked() throws Exception {
         // Arrange
-        validCard.setStatus(CardStatus.BLOQUEADA);
+        validCard.setStatus(CardStatus.BLOCKED); // Corregido de BLOQUEADA a BLOCKED
         when(debitCardRepository.findById(1L)).thenReturn(Optional.of(validCard));
 
         // Act

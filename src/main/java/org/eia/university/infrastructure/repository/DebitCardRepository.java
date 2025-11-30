@@ -7,6 +7,7 @@ import org.eia.university.domain.repository.IDebitCardRepository;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -43,10 +44,11 @@ public class DebitCardRepository implements IDebitCardRepository {
      */
     @Override
     public List<DebitCard> findActiveCardsByUserId(Long userId) {
-        String sql = "SELECT id_tarjeta, numero_tarjeta, id_usuario, saldo_disponible, " +
-                "moneda, estado, fecha_vencimiento " +
+        // Corregidos los nombres de las columnas para que coincidan con init_db.sql
+        String sql = "SELECT id_tarjeta, card_number, masked_number, card_holder_name, user_id, available_balance, " +
+                "currency, status, expiration_date, cvv, created_at, updated_at " +
                 "FROM tarjetas_debito " +
-                "WHERE id_usuario = ? AND estado = 'ACTIVA'";
+                "WHERE user_id = ? AND status = 'ACTIVE'"; // Corregido nombre de columna y valor de estado
 
         List<DebitCard> cards = new ArrayList<>();
 
@@ -77,8 +79,9 @@ public class DebitCardRepository implements IDebitCardRepository {
      */
     @Override
     public Optional<DebitCard> findById(Long id) {
-        String sql = "SELECT id_tarjeta, numero_tarjeta, id_usuario, saldo_disponible, " +
-                "moneda, estado, fecha_vencimiento " +
+        // Corregidos los nombres de las columnas para que coincidan con init_db.sql
+        String sql = "SELECT id_tarjeta, card_number, masked_number, card_holder_name, user_id, available_balance, " +
+                "currency, status, expiration_date, cvv, created_at, updated_at " +
                 "FROM tarjetas_debito " +
                 "WHERE id_tarjeta = ?";
 
@@ -111,7 +114,8 @@ public class DebitCardRepository implements IDebitCardRepository {
      */
     @Override
     public boolean updateBalance(Long cardId, BigDecimal newBalance) {
-        String sql = "UPDATE tarjetas_debito SET saldo_disponible = ? WHERE id_tarjeta = ?";
+        // Corregido el nombre de la columna para que coincida con init_db.sql
+        String sql = "UPDATE tarjetas_debito SET available_balance = ? WHERE id_tarjeta = ?";
 
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
             stmt.setBigDecimal(1, newBalance);
@@ -142,24 +146,30 @@ public class DebitCardRepository implements IDebitCardRepository {
      */
     @Override
     public DebitCard save(DebitCard card) {
-        String sql = "INSERT INTO tarjetas_debito (numero_tarjeta, id_usuario, saldo_disponible, " +
-                "moneda, estado, fecha_vencimiento) VALUES (?, ?, ?, ?, ?, ?)";
+        // Simplificado el INSERT para que la BD maneje created_at y updated_at con NOW()
+        String sql = "INSERT INTO tarjetas_debito (user_id, card_number, masked_number, card_holder_name, expiration_date, cvv, available_balance, currency, status, created_at, updated_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())";
 
         try (PreparedStatement stmt = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            stmt.setString(1, card.getNumber());
-            stmt.setLong(2, card.getUserId());
-            stmt.setBigDecimal(3, card.getAvailableBalance());
-            stmt.setString(4, card.getCurrency());
-            stmt.setString(5, card.getStatus().name());
-            stmt.setDate(6, Date.valueOf(card.getExpirationDate()));
+            stmt.setLong(1, card.getUserId());
+            stmt.setString(2, card.getNumber());
+            stmt.setString(3, card.getMaskedNumber());
+            stmt.setString(4, card.getCardHolderName());
+            stmt.setDate(5, Date.valueOf(card.getExpirationDate()));
+            stmt.setString(6, card.getCvv());
+            stmt.setBigDecimal(7, card.getAvailableBalance());
+            stmt.setString(8, card.getCurrency());
+            stmt.setString(9, card.getStatus().name());
 
             int rowsAffected = stmt.executeUpdate();
 
             if (rowsAffected > 0) {
                 try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {
                     if (generatedKeys.next()) {
-                        card.setId(generatedKeys.getLong(1));
-                        LOGGER.log(Level.INFO, "Tarjeta guardada con ID: {0}", card.getId());
+                        Long generatedId = generatedKeys.getLong(1);
+                        LOGGER.log(Level.INFO, "Tarjeta guardada con ID: {0}", generatedId);
+                        // Recuperar la tarjeta completa de la BD para obtener los timestamps exactos
+                        return findById(generatedId).orElse(card);
                     }
                 }
             }
@@ -168,7 +178,7 @@ public class DebitCardRepository implements IDebitCardRepository {
             LOGGER.log(Level.SEVERE, "Error al guardar tarjeta", e);
         }
 
-        return card;
+        return card; // En caso de error o si no se generó ID, devolver la tarjeta original
     }
 
     /**
@@ -180,16 +190,24 @@ public class DebitCardRepository implements IDebitCardRepository {
      */
     private DebitCard mapResultSetToDebitCard(ResultSet rs) throws SQLException {
         Long id = rs.getLong("id_tarjeta");
-        String number = rs.getString("numero_tarjeta");
-        Long userId = rs.getLong("id_usuario");
-        BigDecimal balance = rs.getBigDecimal("saldo_disponible");
-        String currency = rs.getString("moneda");
-        String statusStr = rs.getString("estado");
-        Date expirationDate = rs.getDate("fecha_vencimiento");
+        String number = rs.getString("card_number");
+        String maskedNumber = rs.getString("masked_number");
+        String cardHolderName = rs.getString("card_holder_name");
+        String cvv = rs.getString("cvv");
+        Long userId = rs.getLong("user_id");
+        BigDecimal balance = rs.getBigDecimal("available_balance");
+        String currency = rs.getString("currency");
+        String statusStr = rs.getString("status");
+        Date expirationDate = rs.getDate("expiration_date");
+        Timestamp createdAtTimestamp = rs.getTimestamp("created_at");
+        Timestamp updatedAtTimestamp = rs.getTimestamp("updated_at");
 
         CardStatus status = CardStatus.valueOf(statusStr);
         LocalDate expDate = expirationDate != null ? expirationDate.toLocalDate() : null;
+        LocalDateTime createdAt = createdAtTimestamp != null ? createdAtTimestamp.toLocalDateTime() : null;
+        LocalDateTime updatedAt = updatedAtTimestamp != null ? updatedAtTimestamp.toLocalDateTime() : null;
 
-        return new DebitCard(id, number, userId, balance, currency, status, expDate);
+        return new DebitCard(id, number, maskedNumber, cardHolderName, cvv,
+                userId, balance, currency, status, expDate, createdAt, updatedAt);
     }
 }

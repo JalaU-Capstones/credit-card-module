@@ -8,20 +8,20 @@ public enum CardStatus {
     /**
      * Tarjeta activa y operativa
      */
-    ACTIVA,
+    ACTIVE,
 
     /**
      * Tarjeta bloqueada temporalmente
      */
-    BLOQUEADA,
+    BLOCKED,
 
     /**
      * Tarjeta vencida
      */
-    VENCIDA,
+    EXPIRED,
 
     /**
      * Tarjeta cancelada permanentemente
      */
-    CANCELADA
+    CANCELED
 }

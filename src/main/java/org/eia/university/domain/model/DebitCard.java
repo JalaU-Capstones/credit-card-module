@@ -2,6 +2,7 @@ package org.eia.university.domain.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime; // Importar LocalDateTime
 import java.util.Objects;
 
 /**
@@ -10,12 +11,17 @@ import java.util.Objects;
  */
 public class DebitCard {
     private Long id;
-    private String number;
+    private String number; // Número completo de la tarjeta
+    private String maskedNumber; // Número enmascarado (**** **** **** 1234)
+    private String cardHolderName; // Nombre del titular
+    private String cvv; // Código de seguridad
     private Long userId;
     private BigDecimal availableBalance;
     private String currency;
     private CardStatus status;
     private LocalDate expirationDate;
+    private LocalDateTime createdAt; // Fecha de creación
+    private LocalDateTime updatedAt; // Fecha de última actualización
 
     /**
      * Constructor vacío requerido para frameworks
@@ -27,25 +33,46 @@ public class DebitCard {
      * Constructor completo para crear una tarjeta de débito
      *
      * @param id Identificador único de la tarjeta
-     * @param number Número de la tarjeta (16 dígitos)
+     * @param number Número completo de la tarjeta (16 dígitos)
+     * @param maskedNumber Número enmascarado de la tarjeta
+     * @param cardHolderName Nombre del titular de la tarjeta
+     * @param cvv Código de seguridad de la tarjeta
      * @param userId Identificador del usuario propietario
      * @param availableBalance Saldo disponible actual
      * @param currency Moneda de la tarjeta
      * @param status Estado actual de la tarjeta
      * @param expirationDate Fecha de vencimiento
+     * @param createdAt Fecha y hora de creación del registro
+     * @param updatedAt Fecha y hora de la última actualización del registro
      */
-    public DebitCard(Long id, String number, Long userId, BigDecimal availableBalance,
-                     String currency, CardStatus status, LocalDate expirationDate) {
+    public DebitCard(Long id, String number, String maskedNumber, String cardHolderName, String cvv,
+                     Long userId, BigDecimal availableBalance, String currency, CardStatus status,
+                     LocalDate expirationDate, LocalDateTime createdAt, LocalDateTime updatedAt) {
         validateCardNumber(number);
         validateBalance(availableBalance);
+        validateCvv(cvv);
 
         this.id = id;
         this.number = number;
+        this.maskedNumber = maskedNumber;
+        this.cardHolderName = cardHolderName;
+        this.cvv = cvv;
         this.userId = userId;
         this.availableBalance = availableBalance;
         this.currency = currency;
         this.status = status;
         this.expirationDate = expirationDate;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Constructor simplificado para casos donde no se tiene toda la información al inicio
+     * (útil para pruebas o creación inicial antes de persistencia)
+     */
+    public DebitCard(Long id, String number, Long userId, BigDecimal availableBalance,
+                     String currency, CardStatus status, LocalDate expirationDate) {
+        this(id, number, null, null, null, userId, availableBalance, currency, status, expirationDate, null, null);
     }
 
     /**
@@ -57,6 +84,18 @@ public class DebitCard {
     private void validateCardNumber(String number) {
         if (number == null || !number.matches("\\d{16}")) {
             throw new IllegalArgumentException("El número de tarjeta debe tener exactamente 16 dígitos numéricos");
+        }
+    }
+
+    /**
+     * Valida que el CVV tenga 3 o 4 dígitos numéricos
+     *
+     * @param cvv CVV a validar
+     * @throws IllegalArgumentException si el formato es inválido
+     */
+    private void validateCvv(String cvv) {
+        if (cvv == null || !cvv.matches("\\d{3,4}")) {
+            throw new IllegalArgumentException("El CVV debe tener 3 o 4 dígitos numéricos");
         }
     }
 
@@ -73,11 +112,15 @@ public class DebitCard {
     }
 
     /**
-     * Retorna el número de tarjeta enmascarado mostrando solo los últimos 4 dígitos
+     * Retorna el número de tarjeta enmascarado. Si ya está almacenado, lo usa.
+     * Si no, lo deriva del número completo.
      *
      * @return Número enmascarado en formato "●●●● ●●●● ●●●● 1234"
      */
     public String getMaskedNumber() {
+        if (maskedNumber != null && !maskedNumber.isEmpty()) {
+            return maskedNumber;
+        }
         if (number == null || number.length() != 16) {
             return "●●●● ●●●● ●●●● ●●●●";
         }
@@ -91,7 +134,7 @@ public class DebitCard {
      * @return true si el estado es ACTIVA, false en caso contrario
      */
     public boolean isActive() {
-        return CardStatus.ACTIVA.equals(this.status);
+        return CardStatus.ACTIVE.equals(this.status); // Corregido a ACTIVE
     }
 
     /**
@@ -159,6 +202,27 @@ public class DebitCard {
         this.number = number;
     }
 
+    public String getCardHolderName() {
+        return cardHolderName;
+    }
+
+    public void setCardHolderName(String cardHolderName) {
+        this.cardHolderName = cardHolderName;
+    }
+
+    public String getCvv() {
+        return cvv;
+    }
+
+    public void setCvv(String cvv) {
+        validateCvv(cvv);
+        this.cvv = cvv;
+    }
+
+    public void setMaskedNumber(String maskedNumber) {
+        this.maskedNumber = maskedNumber;
+    }
+
     public Long getUserId() {
         return userId;
     }
@@ -200,6 +264,22 @@ public class DebitCard {
         this.expirationDate = expirationDate;
     }
 
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -218,11 +298,16 @@ public class DebitCard {
         return "DebitCard{" +
                 "id=" + id +
                 ", number='" + getMaskedNumber() + '\'' +
+                ", maskedNumber='" + maskedNumber + '\'' +
+                ", cardHolderName='" + cardHolderName + '\'' +
+                ", cvv='" + cvv + '\'' +
                 ", userId=" + userId +
                 ", availableBalance=" + availableBalance +
                 ", currency='" + currency + '\'' +
                 ", status=" + status +
                 ", expirationDate=" + expirationDate +
+                ", createdAt=" + createdAt +
+                ", updatedAt=" + updatedAt +
                 '}';
     }
 }
