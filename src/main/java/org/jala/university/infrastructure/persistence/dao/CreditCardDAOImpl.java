@@ -8,8 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import org.jala.university.domain.entity.CreditCard;
+import org.jala.university.domain.enums.CardStatus;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -23,6 +26,9 @@ public class CreditCardDAOImpl implements CreditCardDAO {
 
     private final DataSource dataSource;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     public CreditCardDAOImpl(final DataSource dataSource) {
         this.dataSource = dataSource;
     }
@@ -30,9 +36,10 @@ public class CreditCardDAOImpl implements CreditCardDAO {
     /**
      * Retrieves a credit card by its ID.
      * <p>
-     * If this method is overridden, subclasses must ensure that data retrieval
-     * is done safely, preserving transactional integrity, proper exception handling,
-     * and correct usage of the underlying data source.
+     * This method fetches a credit card record from the database using its unique identifier.
+     * Subclasses can override this method to provide custom ID retrieval logic,
+     * such as caching or fetching from a different data store.
+     * </p>
      *
      * @param id The UUID of the credit card to retrieve.
      * @return An Optional containing the CreditCard if found, or empty otherwise.
@@ -45,9 +52,11 @@ public class CreditCardDAOImpl implements CreditCardDAO {
     /**
      * Retrieves a credit card by its ID for update, typically involving a pessimistic lock.
      * <p>
-     * If this method is overridden, subclasses must ensure that data retrieval
-     * is done safely, preserving transactional integrity, proper exception handling,
-     * and correct usage of the underlying data source, especially for locking mechanisms.
+     * This method is used to retrieve a credit card record with a lock, preventing other
+     * transactions from modifying it until the current transaction is committed or rolled back.
+     * Subclasses can override this method to provide custom locking mechanisms or
+     * to fetch data from alternative sources.
+     * </p>
      *
      * @param id The UUID of the credit card to retrieve for update.
      * @return An Optional containing the CreditCard if found, or empty otherwise.
@@ -81,9 +90,10 @@ public class CreditCardDAOImpl implements CreditCardDAO {
     /**
      * Retrieves a list of credit cards associated with a specific user ID.
      * <p>
-     * If this method is overridden, subclasses must ensure that data retrieval
-     * is done safely, preserving transactional integrity, proper exception handling,
-     * and correct usage of the underlying data source.
+     * This method fetches all credit card records linked to a given user.
+     * Subclasses can override this method to implement custom filtering, sorting,
+     * or to fetch data from alternative sources.
+     * </p>
      *
      * @param userId The UUID of the user.
      * @return A list of CreditCard objects associated with the user.
@@ -115,9 +125,10 @@ public class CreditCardDAOImpl implements CreditCardDAO {
     /**
      * Updates an existing credit card's information.
      * <p>
-     * If this method is overridden, subclasses must ensure that data modification
-     * is done safely, preserving transactional integrity, proper exception handling,
-     * and correct usage of the underlying data source.
+     * This method modifies the details of an existing credit card record in the database.
+     * Subclasses can override this method to add custom logic before or after updating,
+     * such as validation or auditing.
+     * </p>
      *
      * @param card The CreditCard object with updated information.
      */
@@ -133,5 +144,27 @@ public class CreditCardDAOImpl implements CreditCardDAO {
         } catch (final SQLException e) {
             throw new RuntimeException("Error updating card", e);
         }
+    }
+
+    /**
+     * Finds all active credit cards for a specific user ID.
+     * <p>
+     * This method queries for credit cards that are both associated with the given user
+     * and have an 'ACTIVE' status. Subclasses can override this method to define
+     * different criteria for "active" cards or to fetch data from alternative sources.
+     * </p>
+     *
+     * @param userId The UUID of the user whose active cards are to be retrieved.
+     * @return A list of active CreditCard objects for the specified user.
+     */
+    @Override
+    public List<CreditCard> findActiveByUserId(UUID userId) {
+        return entityManager.createQuery(
+                "SELECT c FROM CreditCard c WHERE c.userId = :userId AND c.status = :status",
+                CreditCard.class
+        )
+        .setParameter("userId", userId)
+        .setParameter("status", CardStatus.ACTIVE)
+        .getResultList();
     }
 }

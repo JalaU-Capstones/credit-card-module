@@ -58,7 +58,8 @@ public class TransactionHistoryServiceTest {
         List<TransactionRecord> entitiesFromRepo = List.of(mockEntity);
         TransactionRecordDTO mockDto = new TransactionRecordDTO(null, null, null, null, null, null);
 
-        when(repository.findByCardNumberAndDateBetween(anyString(), any(LocalDateTime.class), any(LocalDateTime.class)))
+        // USAR el método real que SÍ existe:
+        when(repository.findByCardNumberAndDateBetweenOrderByDateDesc(anyString(), any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(entitiesFromRepo);
         when(mapper.toDTO(any(TransactionRecord.class)))
                 .thenReturn(mockDto);
@@ -74,7 +75,7 @@ public class TransactionHistoryServiceTest {
         LocalDateTime expectedStartDate = YearMonth.of(year, month).atDay(1).atStartOfDay();
         LocalDateTime expectedEndDate = YearMonth.of(year, month).atEndOfMonth().atTime(LocalTime.MAX);
 
-        verify(repository, times(1)).findByCardNumberAndDateBetween(cardNumber, expectedStartDate, expectedEndDate);
+        verify(repository, times(1)).findByCardNumberAndDateBetweenOrderByDateDesc(cardNumber, expectedStartDate, expectedEndDate);
         verify(mapper, times(1)).toDTO(mockEntity);
     }
 

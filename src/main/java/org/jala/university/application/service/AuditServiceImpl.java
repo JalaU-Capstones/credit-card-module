@@ -1,41 +1,58 @@
 package org.jala.university.application.service;
 
+import org.jala.university.application.SessionManager;
 import org.jala.university.domain.entity.AuditLog;
 import org.jala.university.domain.enums.OperationType;
 import org.jala.university.domain.repository.AuditRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
+
 /**
- * Implementation of the AuditService.
- * This service handles the business logic related to auditing operations.
+ * Implementación del servicio de auditoría.
+ * <p>
+ * Este servicio maneja la lógica de negocio relacionada con el registro de operaciones
+ * para fines de auditoría, asegurando la trazabilidad de las acciones importantes
+ * dentro del sistema.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
 @Service
 public class AuditServiceImpl implements AuditService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuditServiceImpl.class);
+
     private final AuditRepository auditRepository;
+    private final SessionManager sessionManager;
 
     /**
-     * Constructs an {@code AuditServiceImpl} with the given {@link AuditRepository}.
-     * Spring will automatically inject the appropriate JpaRepository implementation.
+     * Constructor para AuditServiceImpl que inyecta las dependencias necesarias.
      *
-     * @param auditRepository The repository for managing audit logs.
+     * @param auditRepository El repositorio para gestionar los registros de auditoría.
+     * @param sessionManager  El gestor de sesión para obtener información del usuario.
      */
     @Autowired
-    public AuditServiceImpl(AuditRepository auditRepository) {
+    public AuditServiceImpl(AuditRepository auditRepository, SessionManager sessionManager) {
         this.auditRepository = auditRepository;
+        this.sessionManager = sessionManager;
     }
 
     /**
-     * Registers an audit log entry for a specific operation.
-     * The creation timestamp for the AuditLog is automatically managed by the BaseEntity.
+     * Registra una entrada de log de auditoría para una operación específica.
+     * La marca de tiempo de creación para el AuditLog se gestiona automáticamente por BaseEntity.
      *
-     * @param userId The identifier of the user performing the operation.
-     * @param operationDate The date and time when the operation occurred (managed by BaseEntity).
-     * @param operationType The type of operation performed.
-     * @param requestReference A reference string related to the operation.
+     * @param userId           El identificador del usuario que realiza la operación.
+     * @param operationDate    La fecha y hora en que ocurrió la operación.
+     * @param operationType    El tipo de operación realizada.
+     * @param requestReference Una cadena de referencia relacionada con la operación (ej. ID de solicitud).
      */
     @Override
     @Transactional
@@ -43,36 +60,54 @@ public class AuditServiceImpl implements AuditService {
                             LocalDateTime operationDate,
                             OperationType operationType,
                             String requestReference) {
-        // Solo log para operaciones importantes
-        if (operationType == OperationType.CREATE
-                || operationType == OperationType.SUBMIT
-                || operationType == OperationType.APPROVE
-                || operationType == OperationType.REJECT
-                || operationType == OperationType.APPLICATION_SUBMITTED) {
-
-            AuditLog audit = AuditLog.builder()
-                .operationType(operationType.name()) // Convert OperationType enum to String
-                .userId(userId) // Assign userId directly as it's already a String
+        AuditLog audit = AuditLog.builder()
+                .operationType(operationType.name())
+                .userId(userId)
                 .requestReference(requestReference)
+                .createdAt(operationDate)
+                .build();
+
+        auditRepository.save(audit);
+        LOGGER.info("Audit log registrado: Usuario={}, TipoOperacion={}, Referencia={}",
+                userId, operationType.name(), requestReference);
+    }
+
+    /**
+     * Audita la generación de un recibo.
+     * Crea y guarda una entrada de log de auditoría para el recibo generado.
+     *
+     * @param receiptId Identificador del recibo generado.
+     */
+    @Override
+    @Transactional
+    public void auditReceiptGeneration(String receiptId) {
+        AuditLog log = AuditLog.builder()
+                .operationType(OperationType.GENERAR_RECIBO.name())
+                .userId(getCurrentUserId())
+                .requestReference(receiptId)
                 .createdAt(LocalDateTime.now())
                 .build();
 
-            auditRepository.save(audit);
-        }
-    }
-
-    @Override
-    public void auditReceiptGeneration(String transactionId) {
-        LoggerUtil.logInfo("Audit log: se generó el recibo para la transacción " + transactionId);
-    }
-
-    @Override
-    public void recordReceiptGenerated(ReceiptDTO dto) {
-        AuditLog log = new AuditLog(
-                dto.getId().toString(),
-                OperationType.GENERAR_RECIBO.name(),
-                "Recibo generado para comercio " + dto.getComercio()
-        );
         auditRepository.save(log);
+        LOGGER.info("Auditoría registrada para recibo: {}", receiptId);
+    }
+
+    /**
+     * Obtiene el ID del usuario actualmente autenticado.
+     * <p>
+     * Utiliza el SessionManager para recuperar el usuario real del sistema.
+     * Si no hay sesión activa, retorna "SYSTEM" para operaciones automáticas.
+     * </p>
+     *
+     * @return ID del usuario actual o "SYSTEM" si no hay sesión
+     */
+    private String getCurrentUserId() {
+        UUID currentUserId = sessionManager.getCurrentUserId();
+
+        if (currentUserId != null) {
+            return currentUserId.toString();
+        }
+
+        return "SYSTEM";
     }
 }

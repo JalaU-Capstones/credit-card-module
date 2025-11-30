@@ -13,128 +13,191 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "result_card_applications")
-public final class ResultCardApplication extends BaseEntity { // Extend BaseEntity
+public class ResultCardApplication extends BaseEntity {
 
-    /**
-     * The unique identifier of the user who submitted the application.
-     */
     private UUID userId;
-
-    /**
-     * The unique identifier of the credit card application.
-     */
-    private UUID applicationId; // Added field
-
-    /**
-     * The full name of the applicant.
-     */
+    private UUID applicationId;
     private String nombre;
-
-    /**
-     * The identification number (e.g., DNI, Passport) of the applicant.
-     */
     private String identificacion;
-
-    /**
-     * The unique tracking number of the original card application.
-     */
     private String requestNumber;
-
-    /**
-     * The type of card that was requested (e.g., CREDIT, DEBIT).
-     */
     @Enumerated(EnumType.STRING)
     private CardType cardType;
-
-    /**
-     * The final status of the application (e.g., APROBADA, RECHAZADA).
-     */
     @Enumerated(EnumType.STRING)
     private StatusResultCardApplication status;
+    private String message;
+    private LocalDateTime createdAt;
 
-    /**
-     * The message associated with the notification.
-     */
-    private String message; // Added field
-
-    /**
-     * The timestamp when the notification was created.
-     */
-    private LocalDateTime createdAt; // Added field
-
-    // Default constructor for JPA
     public ResultCardApplication() {
     }
 
+    /**
+     * Gets the user's unique identifier.
+     * Subclasses can override this method to provide custom logic for obtaining the user ID.
+     * @return The user's unique identifier.
+     */
     public UUID getUserId() {
         return userId;
     }
 
+    /**
+     * Sets the user's unique identifier.
+     * Subclasses can override this method to add custom logic before setting the user ID.
+     * @param userId The user's unique identifier.
+     */
     public void setUserId(UUID userId) {
         this.userId = userId;
     }
 
+    /**
+     * Gets the application's unique identifier.
+     * Subclasses can override this method to provide custom logic for obtaining the application ID.
+     * @return The application's unique identifier.
+     */
     public UUID getApplicationId() {
         return applicationId;
     }
 
+    /**
+     * Sets the application's unique identifier.
+     * Subclasses can override this method to add custom logic before setting the application ID.
+     * @param applicationId The application's unique identifier.
+     */
     public void setApplicationId(UUID applicationId) {
         this.applicationId = applicationId;
     }
 
+    /**
+     * Gets the applicant's name.
+     * Subclasses can override this method to provide custom logic for obtaining the name.
+     * @return The applicant's name.
+     */
     public String getNombre() {
         return nombre;
     }
 
+    /**
+     * Sets the applicant's name.
+     * Subclasses can override this method to add custom logic before setting the name.
+     * @param nombre The applicant's name.
+     */
     public void setNombre(String nombre) {
         this.nombre = nombre;
     }
 
+    /**
+     * Gets the applicant's identification number.
+     * Subclasses can override this method to provide custom logic for obtaining the identification.
+     * @return The applicant's identification number.
+     */
     public String getIdentificacion() {
         return identificacion;
     }
 
+    /**
+     * Sets the applicant's identification number.
+     * Subclasses can override this method to add custom logic before setting the identification.
+     * @param identificacion The applicant's identification number.
+     */
     public void setIdentificacion(String identificacion) {
         this.identificacion = identificacion;
     }
 
+    /**
+     * Gets the request number.
+     * Subclasses can override this method to provide custom logic for obtaining the request number.
+     * @return The request number.
+     */
     public String getRequestNumber() {
         return requestNumber;
     }
 
+    /**
+     * Sets the request number.
+     * Subclasses can override this method to add custom logic before setting the request number.
+     * @param requestNumber The request number.
+     */
     public void setRequestNumber(String requestNumber) {
         this.requestNumber = requestNumber;
     }
 
+    /**
+     * Gets the card type.
+     * Subclasses can override this method to provide custom logic for obtaining the card type.
+     * @return The card type.
+     */
     public CardType getCardType() {
         return cardType;
     }
 
+    /**
+     * Sets the card type.
+     * Subclasses can override this method to add custom logic before setting the card type.
+     * @param cardType The card type.
+     */
     public void setCardType(CardType cardType) {
         this.cardType = cardType;
     }
 
+    /**
+     * Gets the application status.
+     * Subclasses can override this method to provide custom logic for obtaining the status.
+     * @return The application status.
+     */
     public StatusResultCardApplication getStatus() {
         return status;
     }
 
+    /**
+     * Sets the application status.
+     * Subclasses can override this method to add custom logic before setting the status.
+     * @param status The application status.
+     */
     public void setStatus(StatusResultCardApplication status) {
         this.status = status;
     }
 
+    /**
+     * Gets the notification message.
+     * Subclasses can override this method to provide custom logic for obtaining the message.
+     * @return The notification message.
+     */
     public String getMessage() {
         return message;
     }
 
+    /**
+     * Sets the notification message.
+     * Subclasses can override this method to add custom logic before setting the message.
+     * @param message The notification message.
+     */
     public void setMessage(String message) {
         this.message = message;
     }
 
+    /**
+     * Gets the creation timestamp.
+     * Subclasses can override this method to provide custom logic for obtaining the creation timestamp.
+     * @return The creation timestamp.
+     */
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+    /**
+     * Sets the creation timestamp.
+     * Subclasses can override this method to add custom logic before setting the creation timestamp.
+     * @param createdAt The creation timestamp.
+     */
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    /**
+     * Checks if the application was approved.
+     * Subclasses can override this method to provide custom approval logic.
+     * @return true if the status is APROBADA, false otherwise.
+     */
+    public boolean isApproved() {
+        return this.status == StatusResultCardApplication.APROBADA;
     }
 }

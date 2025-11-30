@@ -20,4 +20,7 @@
     <suppress
             files="ApplicationConfig.java"
             checks="ParameterNumber"/>
+    <suppress
+            files="ServiceFactory.java"
+            checks="ParameterNumber"/>
 </suppressions>

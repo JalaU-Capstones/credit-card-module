@@ -28,9 +28,16 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Represents a credit card application entity in the domain layer.
- * This entity stores all the necessary information for a credit card application,
- * including personal data, employment details, financial information, and document references.
+ * Entidad que representa una solicitud de tarjeta de crédito en el sistema bancario.
+ * <p>
+ * Esta entidad almacena toda la información necesaria para una solicitud de tarjeta de crédito,
+ * incluyendo datos personales, detalles de empleo, información financiera y referencias a
+ * documentos adjuntos.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
 @Entity
 @Table(name = "credit_card_application")
@@ -38,22 +45,27 @@ import java.util.UUID;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder // Cambiado a SuperBuilder
-@EqualsAndHashCode(callSuper = true) // Añadido para Lombok
-@ToString(callSuper = true) // Añadido para Lombok
+@SuperBuilder
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 public class CreditCardApplication extends BaseEntity {
 
+    /**
+     * Campo de versión para control de concurrencia optimista.
+     * Utilizado por JPA para detectar modificaciones simultáneas.
+     */
     @Version
     private Integer version;
 
     /**
-     * A unique, human-readable request number generated upon submission.
+     * Un número de solicitud único y legible, generado al momento de la presentación.
      */
     @Column(unique = true)
     private String requestNumber;
 
     /**
-     * The current status of the credit card application (e.g., PENDIENTE, EN_REVISION, APROBADA, RECHAZADA).
+     * El estado actual de la solicitud de tarjeta de crédito (por ejemplo, PENDIENTE,
+     * EN_REVISION, APROBADA, RECHAZADA).
      */
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
@@ -61,276 +73,284 @@ public class CreditCardApplication extends BaseEntity {
     private EstadoSolicitud status = EstadoSolicitud.PENDIENTE;
 
     /**
-     * Indicates whether the application process has been started by the user.
+     * Indica si el proceso de solicitud ha sido iniciado por el usuario.
      */
     @Column(nullable = false)
     @Default
     private boolean started = false;
 
     /**
-     * Indicates whether all required form data has been completed.
+     * Indica si todos los datos requeridos del formulario han sido completados.
      */
     @Column(nullable = false)
     @Default
     private boolean formComplete = false;
 
     /**
-     * The credit limit approved or requested for this application.
+     * El límite de crédito aprobado o solicitado para esta aplicación.
      */
     @Column
     private Double creditLimit;
 
     /**
-     * The type of identification document provided by the applicant.
+     * El tipo de documento de identificación proporcionado por el solicitante.
      */
     @Column
     private String documentType;
 
     /**
-     * The identification number from the provided document.
+     * El número de identificación del documento proporcionado.
      */
     @Column
     private String documentNumber;
 
     /**
-     * The full name of the applicant.
+     * El nombre completo del solicitante.
      */
     @Column
     private String fullName;
 
     /**
-     * The date of birth of the applicant.
+     * La fecha de nacimiento del solicitante.
      */
     @Column
     private LocalDate dateOfBirth;
 
     /**
-     * The country where the applicant was born.
+     * El país de nacimiento del solicitante.
      */
     @Column
     private String countryOfBirth;
 
     /**
-     * The marital status of the applicant.
+     * El estado civil del solicitante.
      */
     @Column
     private String maritalStatus;
 
     /**
-     * The primary phone number of the applicant.
+     * El número de teléfono principal del solicitante.
      */
     @Column
     private String phoneNumber;
 
     /**
-     * The email of the applicant.
+     * La dirección de correo electrónico del solicitante.
      */
     @Column
     private String email;
 
     /**
-     * The name of a personal reference.
+     * El nombre de una referencia personal.
      */
     @Column
     private String referenceName;
 
     /**
-     * The relationship of the personal reference to the applicant.
+     * La relación de la referencia personal con el solicitante.
      */
     @Column
     private String referenceRelationship;
 
     /**
-     * The phone number of the personal reference.
+     * El número de teléfono de la referencia personal.
      */
     @Column
     private String referencePhoneNumber;
 
     /**
-     * The country of the applicant\'s address.
+     * El país de la dirección del solicitante.
      */
     @Column
     private String addressCountry;
 
     /**
-     * The city of the applicant\'s address.
+     * La ciudad de la dirección del solicitante.
      */
     @Column
     private String addressCity;
 
     /**
-     * The zip code of the applicant\'s address.
+     * El código postal de la dirección del solicitante.
      */
     @Column
     private String addressZipCode;
 
     /**
-     * The street name of the applicant\'s address.
+     * El nombre de la calle de la dirección del solicitante.
      */
     @Column
     private String addressStreet;
 
     /**
-     * The house or building number of the applicant\'s address.
+     * El número de casa o edificio de la dirección del solicitante.
      */
     @Column
     private String addressNumber;
 
     /**
-     * The zone or neighborhood of the applicant\'s address.
+     * La zona o barrio de la dirección del solicitante.
      */
     @Column
     private String addressZone;
 
     /**
-     * The type of housing the applicant resides in (e.g., owned, rented).
+     * El tipo de vivienda en la que reside el solicitante (por ejemplo, propia, alquilada).
      */
     @Column
     private String housingType;
 
     /**
-     * The employment status of the applicant (e.g., employed, self-employed, unemployed).
+     * El estado laboral del solicitante (por ejemplo, empleado, autónomo, desempleado).
      */
     @Column
     private String employmentStatus;
 
     /**
-     * The name of the company where the applicant is employed.
+     * El nombre de la empresa donde trabaja el solicitante.
      */
     @Column
     private String companyName;
 
     /**
-     * The applicant\'s position or job title at their company.
+     * El puesto o cargo del solicitante en su empresa.
      */
     @Column
     private String position;
 
     /**
-     * The tenure of employment in months.
+     * La antigüedad laboral en meses.
      */
     @Column
     private Integer employmentTenureMonths;
 
     /**
-     * The type of employment contract (e.g., permanent, temporary).
+     * El tipo de contrato laboral (por ejemplo, indefinido, temporal).
      */
     @Column
     private String contractType;
 
     /**
-     * The applicant\'s monthly income.
+     * El ingreso mensual del solicitante.
      */
     @Column
     private Double monthlyIncome;
 
     /**
-     * The currency of the monthly income.
+     * La moneda del ingreso mensual.
      */
     @Column
     private String incomeCurrency;
 
     /**
-     * Any other sources of income for the applicant.
+     * Otras fuentes de ingresos del solicitante.
      */
     @Column
     private Double otherIncome;
 
     /**
-     * The total calculated income of the applicant.
+     * El ingreso total calculado del solicitante (ingreso mensual + otros ingresos).
      */
     @Column
     private Double totalIncome;
 
     /**
-     * The current balance in the applicant\'s bank account.
+     * El saldo actual en la cuenta bancaria del solicitante.
      */
     @Column
     private Double accountBalance;
 
     /**
-     * The currency of the account balance.
+     * La moneda del saldo de la cuenta.
      */
     @Column
     private String accountBalanceCurrency;
 
     /**
-     * The applicant\'s monthly expenses.
+     * Los gastos mensuales del solicitante.
      */
     @Column
     private Double monthlyExpenses;
 
     /**
-     * The applicant\'s payment capacity.
+     * La capacidad de pago del solicitante.
      */
     @Column
     private Double paymentCapacity;
 
     /**
-     * The maximum credit limit calculated for the applicant.
+     * El límite de crédito máximo calculado para el solicitante.
      */
     @Column
     private Double maxCreditLimit;
 
     /**
-     * The type of credit card requested by the applicant.
+     * El tipo de tarjeta de crédito solicitado por el solicitante.
      */
     @Column
     @Enumerated(EnumType.STRING)
     private CardType cardTypeRequested;
 
     /**
-     * Indicates whether the applicant has accepted the terms and conditions.
+     * Indica si el solicitante ha aceptado los términos y condiciones.
      */
     @Column(nullable = false)
     @Default
     private boolean termsAccepted = false;
 
     /**
-     * Indicates whether the applicant has consented to personal data processing.
+     * Indica si el solicitante ha dado su consentimiento para el procesamiento de datos personales.
      */
     @Column(nullable = false)
     @Default
     private boolean dataProcessingConsent = false;
 
     /**
-     * Reference to the associated user account ID.
+     * Referencia al ID de la cuenta de usuario asociada.
      */
     @Column
     private UUID accountId;
 
     /**
-     * Reference to the associated user ID.
+     * Referencia al ID del usuario asociado.
      */
     @Column
     private UUID userId;
 
-    @OneToMany(mappedBy = "solicitud", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    /**
+     * Lista de documentos adjuntos a esta solicitud de tarjeta de crédito.
+     * La relación es One-to-Many y se gestiona en cascada.
+     */
+    @OneToMany(mappedBy = "solicitud", cascade = CascadeType.ALL,
+            orphanRemoval = true, fetch = FetchType.EAGER) // Línea dividida
     @Default
     private List<AttachedDocument> attachedDocuments = new ArrayList<>();
 
+    /**
+     * La fecha y hora en que la solicitud fue enviada.
+     */
     @Column
     private LocalDateTime submittedAt;
 
-    // Los getters y setters son generados por Lombok @Getter y @Setter.
-    // Se han eliminado los métodos manuales para evitar conflictos con Checkstyle.
-
     /**
-     * Adds an attached document to the list of documents.
+     * Añade un documento adjunto a la lista de documentos de esta solicitud.
+     * Establece la referencia inversa del documento a esta solicitud.
      *
-     * @param document The document to add.
+     * @param document El documento a añadir.
      */
     public void addAttachedDocument(AttachedDocument document) {
         attachedDocuments.add(document);
-        document.setSolicitud(this); // CAMBIO AQUI: Establecer la referencia inversa
+        document.setSolicitud(this); // Establecer la referencia inversa
     }
 
     /**
-     * Sets the list of attached documents, clearing any existing ones.
+     * Establece la lista de documentos adjuntos, eliminando cualquier documento existente
+     * previamente. Si la lista proporcionada no es nula, cada documento se añade
+     * individualmente para establecer la referencia inversa.
      *
-     * @param documents The new list of documents.
+     * @param documents La nueva lista de documentos.
      */
-    public void setAttachedDocuments(List<AttachedDocument> documents) {
+    public void setAttachedDocuments(List<AttachedDocument> documents) { // Línea dividida
         this.attachedDocuments.clear();
         if (documents != null) {
             documents.forEach(this::addAttachedDocument);
@@ -338,18 +358,19 @@ public class CreditCardApplication extends BaseEntity {
     }
 
     /**
-     * Checks if there are any documents attached to the application.
+     * Verifica si hay documentos adjuntos a la solicitud.
      *
-     * @return true if documents are attached, false otherwise.
+     * @return {@code true} si hay documentos adjuntos, {@code false} en caso contrario.
      */
     public boolean isDocumentsAttached() {
         return !attachedDocuments.isEmpty();
     }
 
     /**
-     * Retrieves the ID of the identification document, if present.
+     * Recupera el ID del documento de identificación, si está presente en la lista de
+     * documentos adjuntos.
      *
-     * @return The UUID of the identification document, or null if not found.
+     * @return El UUID del documento de identificación, o {@code null} si no se encuentra.
      */
     public UUID getIdentificationDocumentId() {
         return attachedDocuments.stream()
@@ -360,9 +381,10 @@ public class CreditCardApplication extends BaseEntity {
     }
 
     /**
-     * Retrieves the ID of the proof of income document, if present.
+     * Recupera el ID del comprobante de ingresos, si está presente en la lista de
+     * documentos adjuntos.
      *
-     * @return The UUID of the proof of income document, or null if not found.
+     * @return El UUID del comprobante de ingresos, o {@code null} si no se encuentra.
      */
     public UUID getProofOfIncomeDocumentId() {
         return attachedDocuments.stream()
@@ -373,15 +395,71 @@ public class CreditCardApplication extends BaseEntity {
     }
 
     /**
-     * Retrieves the ID of the credit report document, if present.
+     * Recupera el ID del documento de reporte de central de riesgo, si está presente en la
+     * lista de documentos adjuntos.
      *
-     * @return The UUID of the credit report document, or null if not found.
+     * @return El UUID del documento de reporte de central de riesgo, o {@code null} si no
+     * se encuentra.
      */
-    public UUID getCreditReportDocumentId() {
+    public UUID getCreditReportDocumentId() { // Línea dividida
         return attachedDocuments.stream()
                 .filter(doc -> doc.getDocumentType() == DocumentType.REPORTE_CENTRAL_RIESGO)
                 .map(AttachedDocument::getId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * Obtiene el nombre completo del solicitante.
+     *
+     * @return El nombre completo del solicitante.
+     */
+    public String getFullName() {
+        return fullName;
+    }
+
+    /**
+     * Establece el nombre completo del solicitante.
+     *
+     * @param fullName El nombre completo del solicitante.
+     */
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    /**
+     * Obtiene el ID del usuario asociado a la solicitud.
+     *
+     * @return El {@link UUID} del usuario.
+     */
+    public UUID getUserId() {
+        return userId;
+    }
+
+    /**
+     * Establece el ID del usuario asociado a la solicitud.
+     *
+     * @param userId El {@link UUID} del usuario.
+     */
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    /**
+     * Obtiene el ingreso mensual del solicitante.
+     *
+     * @return El ingreso mensual del solicitante.
+     */
+    public Double getMonthlyIncome() {
+        return monthlyIncome;
+    }
+
+    /**
+     * Establece el ingreso mensual del solicitante.
+     *
+     * @param monthlyIncome El ingreso mensual del solicitante.
+     */
+    public void setMonthlyIncome(Double monthlyIncome) {
+        this.monthlyIncome = monthlyIncome;
     }
 }

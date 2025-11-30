@@ -67,8 +67,13 @@ public class TransactionRecordRepositoryTest {
                 .build();
     }
 
+    /**
+     * Test para verificar que el método findByCardNumberAndDateBetweenOrderByDateDesc
+     * retorna solo los registros que coinciden con el número de tarjeta y el rango de fechas.
+     * Se adapta para usar el método real existente en el repositorio.
+     */
     @Test
-    void findByCardNumberAndDateBetween_shouldReturnOnlyMatchingRecords() {
+    void findByCardNumberAndDateBetweenOrderByDateDesc_shouldReturnOnlyMatchingRecords() {
         // Arrange
         String cardNumber = "1234-5678";
         LocalDateTime startDate = LocalDateTime.of(2025, 7, 1, 0, 0);
@@ -83,7 +88,7 @@ public class TransactionRecordRepositoryTest {
         when(query.getResultList()).thenReturn(expectedRecords);
 
         // Act
-        List<TransactionRecord> actualRecords = repository.findByCardNumberAndDateBetween(cardNumber, startDate, endDate);
+        List<TransactionRecord> actualRecords = repository.findByCardNumberAndDateBetweenOrderByDateDesc(cardNumber, startDate, endDate);
 
         // Assert
         assertNotNull(actualRecords);

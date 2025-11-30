@@ -63,8 +63,9 @@ public class GenerarComprobanteUseCaseTest {
 
         assertNotNull(result);
         assertEquals(dto.getId(), result.getId());
-        assertEquals(dto.getComercio(), result.getComercio());
-        assertEquals(dto.getMonto(), result.getMonto());
+        assertEquals(dto.getTransactionId(), result.getTransactionId()); // Added assertion for transactionId
+        assertEquals(dto.getMerchantName(), result.getMerchantName()); // Changed from getComercio
+        assertEquals(dto.getAmount(), result.getAmount()); // Changed from getMonto
 
         verify(generator, times(1)).generateReceipt(tx);
         verify(notification, times(1)).sendReceiptEmail(user.getEmail(), dto);
@@ -124,14 +125,18 @@ public class GenerarComprobanteUseCaseTest {
         return user;
     }
 
-    private ReceiptDTO crearReceiptMock(UUID id) {
-        return new ReceiptDTO
-                .Builder()
-                .id(1L)
-                .monto(100.50)
-                .comercio("TIENDA XYZ")
-                .fecha(LocalDateTime.now().toString())
-                .estado("APROBADA")
-                .build();
+    /**
+     * Helper para crear un ReceiptDTO mock.
+     * Adaptado para usar los setters del ReceiptDTO real.
+     */
+    private ReceiptDTO crearReceiptMock(UUID transactionId) {
+        ReceiptDTO dto = new ReceiptDTO();
+        dto.setId(UUID.randomUUID()); // Generar un UUID para el ID del recibo
+        dto.setTransactionId(transactionId.toString()); // Usar el UUID de la transacción como transactionId
+        dto.setAmount(new BigDecimal("100.50"));
+        dto.setMerchantName("TIENDA XYZ");
+        dto.setIssueDate(LocalDateTime.now());
+        // cardNumber no se usa en este test, se puede dejar nulo o establecer un valor ficticio si es necesario
+        return dto;
     }
 }

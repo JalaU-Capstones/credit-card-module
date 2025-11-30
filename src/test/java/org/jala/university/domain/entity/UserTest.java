@@ -19,12 +19,16 @@ public class UserTest {
         String email = "test@example.com";
 
         // Act
-        User user = new User(userId, name, email);
+        User user = User.builder()
+                .id(userId)
+                .firstName(name) // Use firstName instead of name
+                .email(email)
+                .build();
 
         // Assert
         assertNotNull(user);
         assertEquals(userId, user.getId());
-        assertEquals(name, user.getName());
+        assertEquals(name, user.getFirstName()); // Use getFirstName
         assertEquals(email, user.getEmail());
     }
 
@@ -34,12 +38,16 @@ public class UserTest {
         UUID userId = UUID.randomUUID();
 
         // Act
-        User user = new User(userId, null, null);
+        User user = User.builder()
+                .id(userId)
+                .firstName(null) // Use firstName
+                .email(null)
+                .build();
 
         // Assert
         assertNotNull(user);
         assertEquals(userId, user.getId());
-        assertNull(user.getName());
+        assertNull(user.getFirstName()); // Use getFirstName
         assertNull(user.getEmail());
     }
 
@@ -51,12 +59,16 @@ public class UserTest {
         String emptyEmail = "";
 
         // Act
-        User user = new User(userId, emptyName, emptyEmail);
+        User user = User.builder()
+                .id(userId)
+                .firstName(emptyName) // Use firstName
+                .email(emptyEmail)
+                .build();
 
         // Assert
         assertNotNull(user);
         assertEquals(userId, user.getId());
-        assertEquals(emptyName, user.getName());
+        assertEquals(emptyName, user.getFirstName()); // Use getFirstName
         assertEquals(emptyEmail, user.getEmail());
     }
 }

@@ -2,18 +2,25 @@ package org.jala.university.infrastructure.persistence.dao;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.transaction.annotation.Transactional;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.enums.EstadoSolicitud;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Implementation of the CreditCardApplicationDAO interface.
- * This class is not intended for extension and is only non-final to allow
- * for Spring AOP proxying (e.g., for @Transactional behavior).
+ * Implementación de la interfaz {@link CreditCardApplicationDAO}.
+ * <p>
+ * Proporciona las operaciones de persistencia para la entidad {@link CreditCardApplication}
+ * utilizando JPA y un {@link EntityManager}.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
 @Repository
 @Transactional
@@ -23,56 +30,83 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     private EntityManager entityManager;
 
     /**
-     * Constructor for manual injection, used by ServiceFactory.
-     * @param entityManager The entity manager to be used by this DAO.
+     * Constructor para inyección manual, utilizado por ServiceFactory o para pruebas.
+     *
+     * @param entityManager El gestor de entidades a ser utilizado por este DAO.
      */
     public CreditCardApplicationDAOImpl(EntityManager entityManager) {
         this.entityManager = entityManager;
     }
 
     /**
-     * Default constructor for Spring's dependency injection.
+     * Constructor por defecto para la inyección de dependencias de Spring.
+     * Spring utilizará este constructor e inyectará el EntityManager a través de @PersistenceContext.
      */
     public CreditCardApplicationDAOImpl() {
-        // Spring will use this constructor and inject the EntityManager via @PersistenceContext
+        // Constructor por defecto
     }
 
     /**
-     * {@inheritDoc}
+     * Busca una solicitud de tarjeta de crédito por su identificador único.
      *
-     * <p>This implementation is not designed for extension.
+     * @param id El UUID de la solicitud a buscar.
+     * @return Un {@link Optional} que contiene la {@link CreditCardApplication} si se encuentra,
+     *         o un {@link Optional#empty()} si no existe.
      */
     @Override
-    public List<CreditCardApplication> findAllSentApplications() {
-        // Corregido: Usar el estado ENVIADA del enum
-        return entityManager.createQuery(
-                "SELECT c FROM CreditCardApplication c WHERE c.status = :status",
-                CreditCardApplication.class
-        ).setParameter("status", EstadoSolicitud.ENVIADA)
-         .getResultList();
+    @Transactional(readOnly = true)
+    public Optional<CreditCardApplication> findById(UUID id) {
+        return Optional.ofNullable(entityManager.find(CreditCardApplication.class, id));
     }
 
     /**
-     * {@inheritDoc}
+     * Guarda una solicitud de tarjeta de crédito en la base de datos.
+     * Si la solicitud ya existe, la actualiza; de lo contrario, la persiste como nueva.
      *
-     * <p>This implementation is not designed for extension.
+     * @param application La {@link CreditCardApplication} a guardar.
+     * @return La {@link CreditCardApplication} guardada, que puede incluir un ID generado.
      */
     @Override
-    public void updateApplicationStatus(UUID requestId, String newStatus) {
-        CreditCardApplication app = entityManager.find(CreditCardApplication.class, requestId);
-        if (app != null) {
-            // Corregido: Convertir String a EstadoSolicitud
-            app.setStatus(EstadoSolicitud.valueOf(newStatus));
-            entityManager.merge(app);
+    public CreditCardApplication save(CreditCardApplication application) {
+        if (application.getId() == null) {
+            entityManager.persist(application);
+            return application;
+        } else {
+            return entityManager.merge(application);
         }
     }
 
     /**
-     * {@inheritDoc}
+     * Actualiza una solicitud de tarjeta de crédito existente en la base de datos.
      *
-     * <p>This implementation is not designed for extension.
+     * @param application La {@link CreditCardApplication} a actualizar.
      */
     @Override
+    public void update(CreditCardApplication application) {
+        entityManager.merge(application);
+    }
+
+    /**
+     * Busca todas las solicitudes de tarjeta de crédito en la base de datos.
+     *
+     * @return Una {@link List} de todas las {@link CreditCardApplication}.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<CreditCardApplication> findAll() {
+        return entityManager.createQuery("SELECT c FROM CreditCardApplication c LEFT JOIN FETCH c.attachedDocuments",
+                        CreditCardApplication.class).getResultList();
+    }
+
+    /**
+     * Busca todas las solicitudes de tarjeta de crédito asociadas a un ID de usuario específico.
+     *
+     * @param userId El UUID del usuario cuyas solicitudes se desean recuperar.
+     * @return Una {@link List} de {@link CreditCardApplication} asociadas al usuario.
+     *         Retorna una lista vacía si no se encuentran solicitudes.
+     */
+    @Override
+    @Transactional(readOnly = true)
     public List<CreditCardApplication> findByUserId(UUID userId) {
         return entityManager.createQuery(
                         "SELECT c FROM CreditCardApplication c WHERE c.userId = :userId",
@@ -82,14 +116,17 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     }
 
     /**
-     * Finds all credit card applications.
+     * Actualiza el estado de una solicitud de tarjeta de crédito específica.
      *
-     * @return A list of all credit card applications.
+     * @param applicationId El UUID de la solicitud cuyo estado se va a actualizar.
+     * @param status El nuevo estado de la solicitud como String.
      */
     @Override
-    @Transactional(readOnly = true)
-    public List<CreditCardApplication> findAll() {
-        return entityManager.createQuery("SELECT c FROM CreditCardApplication c LEFT JOIN FETCH c.attachedDocuments",
-                        CreditCardApplication.class).getResultList();
+    public void updateApplicationStatus(UUID applicationId, String status) {
+        CreditCardApplication app = entityManager.find(CreditCardApplication.class, applicationId);
+        if (app != null) {
+            app.setStatus(EstadoSolicitud.valueOf(status)); // Convertir String a EstadoSolicitud
+            entityManager.merge(app);
+        }
     }
 }

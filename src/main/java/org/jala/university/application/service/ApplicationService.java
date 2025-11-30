@@ -1,7 +1,6 @@
 package org.jala.university.application.service;
 
 import org.jala.university.domain.entity.CreditCardApplication;
-// import org.jala.university.domain.enums.EstadoSolicitud; // Eliminado: Unused import
 
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +19,15 @@ public interface ApplicationService {
      * @return A list of {@link CreditCardApplication} objects.
      */
     List<CreditCardApplication> getApplicationsByUserId(UUID userId);
+
+    /**
+     * Retrieves a single credit card application for a given user ID.
+     * This method assumes a user has at most one active application at a time.
+     *
+     * @param userId The unique identifier of the user.
+     * @return A single {@link CreditCardApplication} object, or null if not found.
+     */
+    CreditCardApplication getApplicationByUserId(UUID userId);
 
     /**
      * Retrieves all pending credit card applications for a given user ID.

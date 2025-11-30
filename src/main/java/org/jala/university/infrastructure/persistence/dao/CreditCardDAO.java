@@ -10,5 +10,6 @@ public interface CreditCardDAO {
     Optional<CreditCard> findById(UUID id);
     Optional<CreditCard> findByIdForUpdate(UUID id);
     List<CreditCard> findByUserId(UUID userId);
+    List<CreditCard> findActiveByUserId(UUID userId);
     void update(CreditCard card);
 }

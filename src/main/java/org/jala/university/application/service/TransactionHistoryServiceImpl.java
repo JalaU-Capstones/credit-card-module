@@ -60,7 +60,8 @@ public class TransactionHistoryServiceImpl implements TransactionHistoryService 
         LocalDateTime startDate = yearMonth.atDay(1).atStartOfDay();
         LocalDateTime endDate = yearMonth.atEndOfMonth().atTime(LocalTime.MAX);
 
-        List<TransactionRecord> records = repository.findByCardNumberAndDateBetween(cardNumber, startDate, endDate);
+        List<TransactionRecord> records =
+                repository.findByCardNumberAndDateBetweenOrderByDateDesc(cardNumber, startDate, endDate);
 
         return records.stream()
                 .map(mapper::toDTO)

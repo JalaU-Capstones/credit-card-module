@@ -27,7 +27,7 @@ public class CardTest {
                 .type(cardtype)
                 .cardNumber(cardNumber)
                 .expirationDate(expirationDate)
-                .cardHolderName(cardHolderName)
+                .cardholderName(cardHolderName)
                 .status(status)
                 .requestId(requestId)
                 .userId(userId)
@@ -37,38 +37,7 @@ public class CardTest {
         assertEquals(cardtype, card.getType());
         assertEquals(cardNumber, card.getCardNumber());
         assertEquals(expirationDate, card.getExpirationDate());
-        assertEquals(cardHolderName, card.getCardHolderName());
-        assertEquals(status, card.getStatus());
-        assertEquals(requestId, card.getRequestId());
-        assertEquals(userId, card.getUserId());
-    }
-    @Test
-    void settersAndGetters_withValidData_shouldFunctionCorrectly(){
-        //Arrange
-        Card card = new Card();
-        UUID id = UUID.randomUUID();
-        CardType cardtype = CardType.CREDIT;
-        String cardNumber = "1234562028202019";
-        LocalDate expirationDate = LocalDate.of(2029, 12, 31);
-        String cardHolderName = "UserTest";
-        String status = "ACTIVE";
-        UUID requestId = UUID.randomUUID();
-        UUID userId = UUID.randomUUID();
-        //Act
-        card.setId(id);
-        card.setType(cardtype);
-        card.setCardNumber(cardNumber);
-        card.setExpirationDate(expirationDate);
-        card.setCardHolderName(cardHolderName);
-        card.setStatus(status);
-        card.setRequestId(requestId);
-        card.setUserId(userId);
-        //Assert
-        assertEquals(id, card.getId());
-        assertEquals(cardtype, card.getType());
-        assertEquals(cardNumber, card.getCardNumber());
-        assertEquals(expirationDate, card.getExpirationDate());
-        assertEquals(cardHolderName, card.getCardHolderName());
+        assertEquals(cardHolderName, card.getCardholderName());
         assertEquals(status, card.getStatus());
         assertEquals(requestId, card.getRequestId());
         assertEquals(userId, card.getUserId());
@@ -76,7 +45,15 @@ public class CardTest {
     @Test
     void getters_forUnsetDatabaseFields_shouldReturnNull(){
         //Arrange
-        Card card = new Card();
+        // Using builder to create a minimal Card object
+        Card card = new Card.Builder()
+                .id(UUID.randomUUID())
+                .type(CardType.CREDIT)
+                .cardNumber("1111222233334444")
+                .expirationDate(LocalDate.now().plusYears(5))
+                .cardholderName("Test User")
+                .status("ACTIVE")
+                .build();
         //Act
         //Assert
         assertNull(card.getCreatedAt(), "createdAt should be null for a new, non-persisted Card");
@@ -85,10 +62,16 @@ public class CardTest {
     @Test
     void getMaskedCardNumber_withValidCardNumber_shouldReturnMaskedNumber(){
         //Arrange
-        Card card = new Card();
         String cardNumber = "1234567890123456";
+        Card card = new Card.Builder()
+                .cardNumber(cardNumber)
+                .id(UUID.randomUUID())
+                .type(CardType.CREDIT)
+                .expirationDate(LocalDate.now().plusYears(5))
+                .cardholderName("Test User")
+                .status("ACTIVE")
+                .build();
         //Act
-        card.setCardNumber(cardNumber);
         String maskedCardNumber = card.getMaskedCardNumber();
         //Assert
         assertEquals("**** **** **** 3456", maskedCardNumber);
@@ -96,9 +79,15 @@ public class CardTest {
     @Test
     void getMaskedCardNumber_withNullCardNumber_shouldReturnEmptyString(){
         //Arrange
-        Card card = new Card();
+        Card card = new Card.Builder()
+                .id(UUID.randomUUID())
+                .type(CardType.CREDIT)
+                .expirationDate(LocalDate.now().plusYears(5))
+                .cardholderName("Test User")
+                .status("ACTIVE")
+                .build();
         //Act
-        card.setCardNumber(null);
+        // cardNumber is null by default if not set in builder
         String maskedCardNumber = card.getMaskedCardNumber();
         //Assert
         assertEquals("", maskedCardNumber);
@@ -106,9 +95,15 @@ public class CardTest {
     @Test
     void getMaskedCardNumber_withEmptyStringCardNumber_shouldReturnEmptyString(){
         //Arrange
-        Card card = new Card();
+        Card card = new Card.Builder()
+                .cardNumber("")
+                .id(UUID.randomUUID())
+                .type(CardType.CREDIT)
+                .expirationDate(LocalDate.now().plusYears(5))
+                .cardholderName("Test User")
+                .status("ACTIVE")
+                .build();
         //Act
-        card.setCardNumber("");
         String maskedCardNumber = card.getMaskedCardNumber();
         //Assert
         assertEquals("", maskedCardNumber);
@@ -116,9 +111,15 @@ public class CardTest {
     @Test
     void getMaskedCardNumber_withShortCardNumber_shouldReturnEmptyString(){
         //Arrange
-        Card card = new Card();
+        Card card = new Card.Builder()
+                .cardNumber("12")
+                .id(UUID.randomUUID())
+                .type(CardType.CREDIT)
+                .expirationDate(LocalDate.now().plusYears(5))
+                .cardholderName("Test User")
+                .status("ACTIVE")
+                .build();
         //Act
-        card.setCardNumber("12");
         String maskedCardNumber = card.getMaskedCardNumber();
         //Assert
         assertEquals("", maskedCardNumber);

@@ -1,54 +1,67 @@
 package org.jala.university.application.service;
 
-import java.util.List;
-import java.util.UUID;
+import org.jala.university.application.dto.ReceiptDTO; // Import añadido
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.Notification;
 import org.jala.university.domain.entity.ResultCardApplication;
 
+import java.util.List;
+import java.util.UUID;
+
 /**
- * Defines the contract for managing the notification process related to
- * {@link ResultCardApplication} decisions and general {@link Notification} entities.
- * This service provides methods for both creating and retrieving notifications.
- * This interface can be extended by subclasses if customization is required.
+ * Interfaz que define el contrato para la gestión del proceso de notificación
+ * relacionado con las decisiones de {@link ResultCardApplication} y las entidades
+ * generales de {@link Notification}.
+ * <p>
+ * Este servicio proporciona métodos para crear, recuperar y enviar notificaciones
+ * a los usuarios.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
 public interface NotificationService {
     /**
-     * Sends a new notification related to a card application decision.
-     * This method is responsible for persisting the notification data and
-     * sending a notification about a card application result.
-     * This method can be overridden by subclasses if customization is required.
+     * Envía una nueva notificación relacionada con la decisión de una solicitud de tarjeta.
+     * Este método es responsable de persistir los datos de la notificación y
+     * enviar una notificación sobre el resultado de una solicitud de tarjeta.
      *
-     * @param result The data object containing all necessary details for the notification.
+     * @param result El objeto de datos que contiene todos los detalles necesarios para la notificación.
      */
     void notifyCardApplicationDecision(ResultCardApplication result);
 
     /**
-     * Notifies about a change in the status of a credit card application.
-     * This method can be overridden by subclasses if customization is required.
+     * Notifica sobre un cambio en el estado de una solicitud de tarjeta de crédito.
      *
-     * @param application The CreditCardApplication object whose status has changed.
+     * @param application El objeto CreditCardApplication cuyo estado ha cambiado.
      */
     void notifyChange(CreditCardApplication application);
 
     /**
-     * Retrieves a user's notification history.
-     * Fetches all notification records for a specific user from the database.
-     * This method can be overridden by subclasses if customization is required.
+     * Recupera el historial de notificaciones de un usuario.
+     * Obtiene todos los registros de notificación para un usuario específico de la base de datos.
      *
-     * @param userId The unique identifier of the user whose notifications are to be retrieved.
-     * @return A list of {@link Notification} records, which represents the user's inbox.
+     * @param userId El identificador único del usuario cuyas notificaciones se van a recuperar.
+     * @return Una lista de registros {@link Notification}, que representa la bandeja de entrada del usuario.
      */
     List<Notification> getNotificationsByUserId(UUID userId);
 
     /**
-     * Creates and persists a new notification for a specific user.
-     * This method can be overridden by subclasses if customization is required.
+     * Crea y persiste una nueva notificación para un usuario específico.
      *
-     * @param userId          The ID of the user to whom the notification is addressed.
-     * @param message         The content of the notification message.
-     * @param relatedEntityId The ID of the entity related to this notification (e.g., application ID).
-     * @return The created and persisted {@link Notification} entity.
+     * @param userId          El ID del usuario al que se dirige la notificación.
+     * @param message         El contenido del mensaje de la notificación.
+     * @param relatedEntityId El ID de la entidad relacionada con esta notificación (por ejemplo, ID de la solicitud).
+     * @return La entidad {@link Notification} creada y persistida.
      */
     Notification createNotification(UUID userId, String message, UUID relatedEntityId);
+
+    /**
+     * Envía un correo electrónico con el recibo generado a la dirección especificada.
+     *
+     * @param recipientEmail La dirección de correo electrónico del destinatario del recibo.
+     * @param receiptDTO     El DTO que contiene los detalles del recibo a enviar.
+     */
+    void sendReceiptEmail(String recipientEmail, ReceiptDTO receiptDTO); // Método añadido
 }

@@ -37,7 +37,7 @@ public final class DependencyInjection {
         this.notificationService = new EmailNotificationService();
         this.cardRepository = new InMemoryCardRepository();
         this.creditCardApplicationDAO = new InMemoryCreditCardApplicationDAO();
-        this.cardService = new CardServiceImpl(cardRepository, creditCardApplicationDAO);
+        this.cardService = new CardServiceImpl(cardRepository);
         this.solicitudMapper = new SolicitudMapper();
 
         // Crear caso de uso con dependencias inyectadas

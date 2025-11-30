@@ -1,4 +1,4 @@
-package org.jala.university.application.service;
+package org.jala.university.domain.exceptions;
 
 public class InsufficientCreditException extends Exception {
     public InsufficientCreditException(String message) {

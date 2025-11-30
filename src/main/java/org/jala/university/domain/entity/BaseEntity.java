@@ -4,6 +4,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -12,43 +14,46 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-import jakarta.persistence.EntityListeners;
 
-/**
- * Base entity class providing common fields for JPA entities.
- * This class includes an auto-generated UUID as the primary key.
- * This class is designed for extension and is not final.
- */
 @MappedSuperclass
 @Getter
 @Setter
-@SuperBuilder // Added @SuperBuilder
-@NoArgsConstructor()
+@SuperBuilder
+@NoArgsConstructor
 @AllArgsConstructor(access = AccessLevel.PROTECTED)
-@EntityListeners(AuditingEntityListener.class) // Add AuditingEntityListener
 public abstract class BaseEntity {
-    /**
-     * The unique identifier for the entity.
-     * This method can be overridden by subclasses if customization is required.
-     */
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @CreatedDate // Add CreatedDate annotation
-    private LocalDateTime createdAt; // Add createdAt field
+    private LocalDateTime createdAt;
 
-    @LastModifiedDate // Add LastModifiedDate annotation
-    private LocalDateTime updatedAt; // Add updatedAt field
+    private LocalDateTime updatedAt;
 
     /**
-     * Returns the unique identifier of the entity.
-     * This method can be overridden by subclasses if customization is required.
-     *
-     * @return The UUID of the entity.
+     * Sets the creation and update timestamps before the entity is persisted.
+     * Subclasses can override this method to add custom logic before creation.
+     */
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Sets the update timestamp before the entity is updated.
+     * Subclasses can override this method to add custom logic before an update.
+     */
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Gets the unique identifier of the entity.
+     * Subclasses can override this method to provide custom ID retrieval logic.
+     * @return The unique identifier.
      */
     public UUID getId() {
         return id;
@@ -56,19 +61,16 @@ public abstract class BaseEntity {
 
     /**
      * Sets the unique identifier of the entity.
-     * This method can be overridden by subclasses if customization is required.
-     *
-     * @param id The UUID to set for the entity.
+     * Subclasses can override this method to add custom logic before setting the ID.
+     * @param id The unique identifier.
      */
     public void setId(final UUID id) {
         this.id = id;
     }
 
     /**
-     * Returns the creation timestamp of the entity.
-     * This method is intended to be safely overridden by subclasses if specific
-     * behavior is required, following standard Java overriding rules.
-     *
+     * Gets the creation timestamp of the entity.
+     * Subclasses can override this method to provide custom logic for retrieving the creation timestamp.
      * @return The creation timestamp.
      */
     public LocalDateTime getCreatedAt() {
@@ -77,20 +79,16 @@ public abstract class BaseEntity {
 
     /**
      * Sets the creation timestamp of the entity.
-     * This method is intended to be safely overridden by subclasses if specific
-     * behavior is required, following standard Java overriding rules.
-     *
-     * @param createdAt The creation timestamp to set.
+     * Subclasses can override this method to add custom logic before setting the creation timestamp.
+     * @param createdAt The creation timestamp.
      */
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
     /**
-     * Returns the last update timestamp of the entity.
-     * This method is intended to be safely overridden by subclasses if specific
-     * behavior is required, following standard Java overriding rules.
-     *
+     * Gets the last update timestamp of the entity.
+     * Subclasses can override this method to provide custom logic for retrieving the update timestamp.
      * @return The last update timestamp.
      */
     public LocalDateTime getUpdatedAt() {
@@ -99,10 +97,8 @@ public abstract class BaseEntity {
 
     /**
      * Sets the last update timestamp of the entity.
-     * This method is intended to be safely overridden by subclasses if specific
-     * behavior is required, following standard Java overriding rules.
-     *
-     * @param updatedAt The last update timestamp to set.
+     * Subclasses can override this method to add custom logic before setting the update timestamp.
+     * @param updatedAt The last update timestamp.
      */
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;

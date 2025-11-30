@@ -13,7 +13,8 @@ import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.User;
-import org.jala.university.domain.enums.UserRole; // Importar UserRole
+import org.jala.university.domain.enums.UserRole;
+import org.jala.university.presentation.CreditCardView;
 import org.jala.university.presentation.state.FormularioState;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
@@ -25,48 +26,31 @@ import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Controller for the main dashboard view.
- * This controller adapts the UI according to the current user's role and
- * state (has card / has pending applications). Navigation between views is
- * delegated to {@link SceneSwitcher} and session information is obtained
- * via {@link SessionService}.
- */
 @Controller
-public final class MainViewController {
+public class MainViewController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MainViewController.class);
 
     @FXML
     private Label welcomeLabel;
-
     @FXML
     private FlowPane buttonContainer;
-
     @FXML
     private Button newCardButton;
-
     @FXML
     private Button applicationsButton;
-
     @FXML
     private Button notificationsButton;
-
     @FXML
     private Button seeCardButton;
-
     @FXML
     private Button buyButton;
-
     @FXML
     private Button movementsButton;
-
     @FXML
     private Button logoutButton;
-
     @FXML
     private Button updateButton;
-
     @FXML
     private Button adminCardsButton;
 
@@ -75,22 +59,15 @@ public final class MainViewController {
     private final CardService cardService;
     private final ApplicationService applicationService;
     private final FormularioState formularioState;
+    private UUID currentUserId;
 
-    /**
-     * Constructs a new MainViewController with required services.
-     *
-     * @param sceneSwitcher     utility to change scenes
-     * @param sessionService    service that holds the current session/user
-     * @param cardService       service to query user's cards
-     * @param applicationService service to query user's applications
-     * @param formularioState   state management for the credit card application form
-     */
     @Autowired
-    public MainViewController(final SceneSwitcher sceneSwitcher,
-                              final SessionService sessionService,
-                              final CardService cardService,
-                              final ApplicationService applicationService,
-                              final FormularioState formularioState) {
+    public MainViewController(
+            final SceneSwitcher sceneSwitcher,
+            final SessionService sessionService,
+            final CardService cardService,
+            final ApplicationService applicationService,
+            final FormularioState formularioState) {
         this.sceneSwitcher = sceneSwitcher;
         this.sessionService = sessionService;
         this.cardService = cardService;
@@ -99,8 +76,9 @@ public final class MainViewController {
     }
 
     /**
-     * JavaFX initialization hook. Refreshes the form to adapt to the
-     * currently authenticated user.
+     * Initializes the main view controller.
+     * This method is called by JavaFX after the FXML file has been loaded.
+     * Subclasses overriding this method should call super.initialize() to maintain base behavior.
      */
     @FXML
     public void initialize() {
@@ -108,18 +86,14 @@ public final class MainViewController {
     }
 
     /**
-     * Refreshes UI content and configures the view according to the
-     * authenticated user's role and state.
+     * Refreshes the UI content and configures the view according to the authenticated user's role and state.
+     * Subclasses can override this method to add custom refresh logic.
      */
     public void refreshForm() {
         LOGGER.info("Refreshing MainViewController UI...");
         configureViewForUser();
     }
 
-    /**
-     * Determines which dashboard layout should be shown based on the
-     * current user's role and state (has card, has pending applications).
-     */
     private void configureViewForUser() {
         User currentUser = sessionService.getCurrentUser();
         if (currentUser == null || currentUser.getId() == null) {
@@ -128,49 +102,33 @@ public final class MainViewController {
             return;
         }
 
-        final UUID currentUserId = currentUser.getId();
+        this.currentUserId = currentUser.getId();
         final String displayName = getDisplayName(currentUser);
-        final UserRole userRole = currentUser.getRole(); // Usar el enum directamente
+        final UserRole userRole = currentUser.getRole();
 
-        hideAllButtons(); // Oculta todos los botones, excepto el de cerrar sesión que se maneja aparte.
-
-        // El botón de cerrar sesión siempre debe estar visible
+        hideAllButtons();
         logoutButton.setVisible(true);
         logoutButton.setManaged(true);
         logoutButton.setOnAction(this::handleCerrarSesion);
 
         if (userRole == null) {
             LOGGER.warn("User ID: {} has a null role. Showing default customer view.", currentUserId);
-            showNewCustomerView(displayName); // Vista por defecto si el rol es nulo
+            showNewCustomerView(displayName);
             return;
         }
 
         switch (userRole) {
-            case USER:
-                handleUserView(currentUserId, displayName);
-                break;
-            case OFICIAL_CREDITO:
-                handleCreditOfficerView(displayName);
-                break;
-            case ADMIN:
-                handleAdminView(displayName);
-                break;
-            default:
+            case USER -> handleUserView(currentUserId, displayName);
+            case OFICIAL_CREDITO -> handleCreditOfficerView(displayName);
+            case ADMIN -> handleAdminView(displayName);
+            default -> {
                 LOGGER.warn("Unsupported role '{}' for user ID: {}. Showing default customer view.",
                         userRole.name(), currentUserId);
-                showNewCustomerView(displayName); // Vista por defecto para roles no esperados
-                break;
+                showNewCustomerView(displayName);
+            }
         }
     }
 
-    /**
-     * Handles the view configuration for a standard user (USER role).
-     * This method determines the specific view based on whether the user has
-     * an active card, pending applications, or neither.
-     *
-     * @param userId The UUID of the current user.
-     * @param displayName The display name of the current user.
-     */
     private void handleUserView(final UUID userId, final String displayName) {
         boolean hasCard = userHasCard(userId);
         boolean hasPendingApplications = userHasPendingApplications(userId);
@@ -184,11 +142,6 @@ public final class MainViewController {
         }
     }
 
-    /**
-     * Displays the view for a new customer (no card, no pending applications).
-     *
-     * @param displayName The display name of the current user.
-     */
     private void showNewCustomerView(final String displayName) {
         welcomeLabel.setText(String.format("Bienvenido, %s", displayName));
         newCardButton.setVisible(true);
@@ -197,11 +150,6 @@ public final class MainViewController {
         LOGGER.info("Displaying new customer view for user: {}", displayName);
     }
 
-    /**
-     * Displays the view for a customer with pending applications.
-     *
-     * @param displayName The display name of the current user.
-     */
     private void showCustomerWithApplicationsView(final String displayName) {
         welcomeLabel.setText(String.format("Gusto tenerte nuevamente aquí, %s", displayName));
         applicationsButton.setVisible(true);
@@ -214,11 +162,6 @@ public final class MainViewController {
         LOGGER.info("Displaying customer with pending applications view for user: {}", displayName);
     }
 
-    /**
-     * Displays the view for a customer with an approved card.
-     *
-     * @param displayName The display name of the current user.
-     */
     private void showCustomerWithCardView(final String displayName) {
         welcomeLabel.setText(String.format("¿Preparado para gastar como millonario?, %s", displayName));
         seeCardButton.setVisible(true);
@@ -239,16 +182,11 @@ public final class MainViewController {
         LOGGER.info("Displaying customer with card view for user: {}", displayName);
     }
 
-    /**
-     * Handles the view configuration for a credit officer.
-     *
-     * @param displayName The display name of the current user.
-     */
     private void handleCreditOfficerView(final String displayName) {
         welcomeLabel.setText(String.format("¿Qué tal las solicitudes de tarjetas hoy?, %s", displayName));
         applicationsButton.setVisible(true);
         applicationsButton.setManaged(true);
-        applicationsButton.setText("Solicitudes"); // Cambiado de "Ver Solicitudes" a "Solicitudes"
+        applicationsButton.setText("Solicitudes");
         applicationsButton.setOnAction(this::handleVerSolicitudesOfficer);
         notificationsButton.setVisible(true);
         notificationsButton.setManaged(true);
@@ -256,11 +194,6 @@ public final class MainViewController {
         LOGGER.info("Displaying credit officer view for user: {}", displayName);
     }
 
-    /**
-     * Handles the view configuration for an admin user.
-     *
-     * @param displayName The display name of the current user.
-     */
     private void handleAdminView(final String displayName) {
         welcomeLabel.setText(String.format("Panel de Administración, %s", displayName));
         adminCardsButton.setVisible(true);
@@ -272,12 +205,6 @@ public final class MainViewController {
         LOGGER.info("Displaying admin view for user: {}", displayName);
     }
 
-    /**
-     * Retrieves the display name for the current user.
-     *
-     * @param user The current {@link User} object.
-     * @return A formatted display name.
-     */
     private String getDisplayName(final User user) {
         if (user == null) {
             return "Usuario";
@@ -292,9 +219,6 @@ public final class MainViewController {
         return "Usuario";
     }
 
-    /**
-     * Redirects the user to the login screen.
-     */
     private void redirectToLogin() {
         try {
             Stage stage = (Stage) welcomeLabel.getScene().getWindow();
@@ -306,10 +230,6 @@ public final class MainViewController {
         }
     }
 
-    /**
-     * Hides all optional buttons on the dashboard and removes them from layout.
-     * The logout button is handled separately as it should always be visible.
-     */
     private void hideAllButtons() {
         newCardButton.setVisible(false);
         newCardButton.setManaged(false);
@@ -327,15 +247,8 @@ public final class MainViewController {
         updateButton.setManaged(false);
         adminCardsButton.setVisible(false);
         adminCardsButton.setManaged(false);
-        // logoutButton is intentionally not hidden here, it's managed in configureViewForUser
     }
 
-    /**
-     * Checks whether the provided user has at least one associated card.
-     *
-     * @param userId The id of the user to check.
-     * @return true if the user has at least one card; false otherwise.
-     */
     private boolean userHasCard(final UUID userId) {
         try {
             Card card = cardService.getCardByUserId(userId);
@@ -347,13 +260,6 @@ public final class MainViewController {
         }
     }
 
-    /**
-     * Checks whether the provided user has any pending credit card applications.
-     * A pending application is defined as one with status PENDIENTE, ENVIADA, or EN_REVISION.
-     *
-     * @param userId The id of the user to check.
-     * @return true if user has pending applications; false otherwise.
-     */
     private boolean userHasPendingApplications(final UUID userId) {
         try {
             List<CreditCardApplication> pendingApps = applicationService.getPendingApplicationsByUserId(userId);
@@ -367,16 +273,15 @@ public final class MainViewController {
     }
 
     /**
-     * Handler to navigate to 'Mi Tarjeta' view.
-     *
-     * @param event the action event fired by the UI
+     * Handles the action to view card details.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleVerTarjeta(final ActionEvent event) {
         try {
-            UUID userId = sessionService.getCurrentUserId();
-            if (userId != null) {
-                sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Mi Tarjeta", userId);
+            if (currentUserId != null) {
+                sceneSwitcher.switchSceneToSeeCard(event, "/see-card.fxml", "Mi Tarjeta", currentUserId);
             } else {
                 LOGGER.warn("Attempted to view card without a logged-in user.");
                 showAlert(Alert.AlertType.ERROR, "Error de Sesión", "Debe iniciar sesión para ver su tarjeta.");
@@ -388,64 +293,48 @@ public final class MainViewController {
     }
 
     /**
-     * Handler to navigate to the card application form.
-     * This method prepares the {@link FormularioState} for a new application
-     * before switching to the form view.
-     *
-     * @param event the action event fired by the UI
+     * Handles the action to request a new card.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleSolicitarTarjeta(final ActionEvent event) {
         try {
-            UUID userId = sessionService.getCurrentUserId();
-            if (userId == null) {
+            if (currentUserId == null) {
                 LOGGER.warn("Attempted to solicit card without a logged-in user.");
                 showAlert(Alert.AlertType.ERROR, "Error de Sesión", "Debe iniciar sesión para solicitar una tarjeta.");
                 return;
             }
 
             formularioState.clear();
-            formularioState.prepareForNewApplication(userId);
-
-            LOGGER.info("Opening new credit card application form for user: {}", userId);
-
+            formularioState.prepareForNewApplication(currentUserId);
+            LOGGER.info("Opening new credit card application form for user: {}", currentUserId);
             sceneSwitcher.switchScene(event, "/Formulario.fxml", "Nueva Solicitud");
-
         } catch (IOException e) {
             LOGGER.error("Failed to open Formulario view", e);
-            showAlert(Alert.AlertType.ERROR,
-                    "Error",
-                    "No se pudo abrir el formulario de solicitud.");
+            showAlert(Alert.AlertType.ERROR, "Error", "No se pudo abrir el formulario de solicitud.");
         } catch (Exception e) {
             LOGGER.error("An unexpected error occurred while preparing for new application", e);
             showAlert(Alert.AlertType.ERROR,
-                    "Error Inesperado",
-                    "Ocurrió un error al preparar el formulario. Intente de nuevo.");
+                    "Error Inesperado", "Ocurrió un error al preparar el formulario. Intente de nuevo.");
         }
     }
 
     /**
-     * Handler to navigate to the user's applications view.
-     *
-     * @param event the action event fired by the UI
+     * Handles the action to view user's applications.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleMisSolicitudes(final ActionEvent event) {
         try {
             sceneSwitcher.switchScene(event, "/user_applications.fxml", "Mis Solicitudes");
         } catch (IOException e) {
-            // Modificado para loguear la excepción completa
             LOGGER.error("Failed to open user applications view.", e);
             showAlert(Alert.AlertType.ERROR, "Error", "No se pudo abrir la vista de mis solicitudes.");
         }
     }
 
-    /**
-     * Handles the action when credit officer clicks "Solicitudes".
-     * Navigates to credit officer view to review applications.
-     *
-     * @param event the action event
-     */
     @FXML
     private void handleVerSolicitudesOfficer(ActionEvent event) {
         try {
@@ -457,12 +346,6 @@ public final class MainViewController {
         }
     }
 
-    /**
-     * Handles the action when admin clicks "Ver Todas las Tarjetas".
-     * Navigates to admin cards view showing all cards in the system.
-     *
-     * @param event the action event
-     */
     @FXML
     private void handleVerTodasLasTarjetas(ActionEvent event) {
         try {
@@ -475,9 +358,9 @@ public final class MainViewController {
     }
 
     /**
-     * Handler to navigate to notifications/inbox view.
-     *
-     * @param event the action event fired by the UI
+     * Handles the action to view notifications.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleVerNotificaciones(final ActionEvent event) {
@@ -490,10 +373,9 @@ public final class MainViewController {
     }
 
     /**
-     * Placeholder handler for Buy action (future feature).
-     * Shows an information alert indicating the feature is coming soon.
-     *
-     * @param event the action event fired by the UI
+     * Handles the buy action.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleComprar(final ActionEvent event) {
@@ -501,9 +383,9 @@ public final class MainViewController {
     }
 
     /**
-     * Placeholder handler for Movements action (future feature).
-     *
-     * @param event the action event fired by the UI
+     * Handles the action to view movements.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleMovimientos(final ActionEvent event) {
@@ -511,9 +393,9 @@ public final class MainViewController {
     }
 
     /**
-     * Handler to update user or card data (placeholder for future integration).
-     *
-     * @param event the action event fired by the UI
+     * Handles the update action.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleActualizar(final ActionEvent event) {
@@ -521,9 +403,9 @@ public final class MainViewController {
     }
 
     /**
-     * Handler to close current session and return to login screen.
-     *
-     * @param event the action event fired by the UI
+     * Handles the logout action.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
      */
     @FXML
     public void handleCerrarSesion(final ActionEvent event) {
@@ -536,13 +418,6 @@ public final class MainViewController {
         }
     }
 
-    /**
-     * Utility to show a simple alert dialog.
-     *
-     * @param type    alert type
-     * @param title   dialog title
-     * @param message dialog message
-     */
     private void showAlert(final Alert.AlertType type, final String title, final String message) {
         Alert alert = new Alert(type);
         alert.setTitle(title);
@@ -559,54 +434,46 @@ public final class MainViewController {
 
     @FXML
     private void onSeeReceipt(ActionEvent event) throws IOException {
-        sceneSwitcher.openModalAndRunCallback(
-                event,
-                "/receipt-view.fxml",
-                "Comprobante Digital",
-                (controller) -> {
-                    if (controller instanceof ReceiptViewController) {
-                        ((ReceiptViewController) controller).loadNullReceipt();
-                    } else {
-                        System.err.println("Controller no es ReceiptViewController: " + controller.getClass());
-                    }
-                },
-                null
-        );
+        sceneSwitcher.openModalAndRunCallback(event, "/receipt-view.fxml", "Comprobante Digital", (controller) -> {
+            if (controller instanceof ReceiptViewController) {
+                ((ReceiptViewController) controller).loadNullReceipt();
+            } else {
+                System.err.println("Controller no es ReceiptViewController: " + controller.getClass());
+            }
+        }, null);
     }
 
+    /**
+     * Handles the action to update a card.
+     * Subclasses extending this behavior should document any additional preconditions or side effects.
+     * @param event the action event.
+     */
     @FXML
     public void onUpdateCard(ActionEvent event) {
-      try {
-        // Obtener la solicitud de tarjeta actual del usuario
-        CreditCardApplication currentApplication =
-            cardService.getCreditCardApplicationByUserId(
-                currentUser.getUserId()
-            );
-        if (currentApplication == null) {
-          LOGGER.warn("No se encontró una solicitud de tarjeta para el usuario: {}", currentUser.getUserId());
-          return;
+        try {
+            if (currentUserId == null) {
+                LOGGER.warn("No user is logged in to update a card.");
+                return;
+            }
+
+            CreditCardApplication currentApplication = applicationService.getApplicationByUserId(currentUserId);
+            if (currentApplication == null) {
+                LOGGER.warn("No credit card application found for user: {}", currentUserId);
+                return;
+            }
+
+            sceneSwitcher.openModalAndRunCallback(event, "/credit-card-update.fxml", "Actualizar Tarjeta",
+                    (controller) -> {
+                if (controller instanceof CreditCardViewController) {
+                    CreditCardViewController ccController = (CreditCardViewController) controller;
+                    ccController.setCreditCardApplication(currentApplication);
+                } else {
+                    LOGGER.error("Controller is not of type CreditCardViewController: {}", controller.getClass());
+                }
+            }, null);
+
+        } catch (Exception ex) {
+            LOGGER.error("Error opening the card update modal: {}", ex.getMessage(), ex);
         }
-
-        // Abrir el modal de actualización usando SceneSwitcher
-        sceneSwitcher.openModalAndRunCallback(
-            event,
-            "/credit-card-update.fxml", // Este es tu FXML de actualizar tarjeta
-            "Actualizar Tarjeta",
-            (controller) -> {
-              if (controller instanceof org.jala.university.presentation.controller.CreditCardViewController) {
-                CreditCardViewController ccController =
-                    (CreditCardViewController) controller;
-                ccController.setCreditCardApplication(currentApplication); // Pasamos la aplicación actual
-              } else {
-                LOGGER.error("Controller no es CreditCardViewController: {}", controller.getClass());
-              }
-            },
-            null // Callback adicional si quieres ejecutar algo después de cerrar
-        );
-
-      } catch (Exception ex) {
-        LOGGER.error("Error al abrir el modal de actualización de tarjeta: {}", ex.getMessage(), ex);
-      }
     }
-
 }

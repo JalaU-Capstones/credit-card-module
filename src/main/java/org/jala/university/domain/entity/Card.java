@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -44,6 +45,12 @@ public final class Card {
     @Column(name = "user_id", columnDefinition = "BINARY(16)")
     private UUID userId;
 
+    @Column(name = "available_credit", nullable = false)
+    private BigDecimal availableCredit;
+
+    @Column(name = "credit_limit", nullable = false)
+    private BigDecimal creditLimit;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -62,6 +69,8 @@ public final class Card {
         this.status = builder.status;
         this.requestId = builder.requestId;
         this.userId = builder.userId;
+        this.availableCredit = builder.availableCredit;
+        this.creditLimit = builder.creditLimit;
     }
 
     public static final class Builder {
@@ -73,6 +82,8 @@ public final class Card {
         private String status;
         private UUID requestId;
         private UUID userId;
+        private BigDecimal availableCredit;
+        private BigDecimal creditLimit;
 
         public Builder id(UUID id) {
             this.id = id;
@@ -111,6 +122,16 @@ public final class Card {
 
         public Builder userId(UUID userId) {
             this.userId = userId;
+            return this;
+        }
+
+        public Builder availableCredit(BigDecimal availableCredit) {
+            this.availableCredit = availableCredit;
+            return this;
+        }
+
+        public Builder creditLimit(BigDecimal creditLimit) {
+            this.creditLimit = creditLimit;
             return this;
         }
 
@@ -181,6 +202,22 @@ public final class Card {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public BigDecimal getAvailableCredit() {
+        return availableCredit;
+    }
+
+    public void setAvailableCredit(BigDecimal availableCredit) {
+        this.availableCredit = availableCredit;
+    }
+
+    public BigDecimal getCreditLimit() {
+        return creditLimit;
+    }
+
+    public void setCreditLimit(BigDecimal creditLimit) {
+        this.creditLimit = creditLimit;
     }
 
     public LocalDateTime getCreatedAt() {

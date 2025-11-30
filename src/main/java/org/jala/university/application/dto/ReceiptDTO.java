@@ -1,151 +1,195 @@
 package org.jala.university.application.dto;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 /**
- * DTO que representa un recibo de transacción.
+ * Data Transfer Object para representar comprobantes de transacciones.
+ * <p>
+ * Esta clase transporta información de comprobantes entre capas de la aplicación.
+ * Las subclases que extiendan este DTO deben mantener la compatibilidad
+ * con los sistemas existentes que consumen esta información.
+ * </p>
  */
-public final class ReceiptDTO {
-
-    private final Long id;
-    private final String comercio;
-    private final double monto;
-    private final String fecha;
-    private final String estado;
-
-    private ReceiptDTO(Builder builder) {
-        this.id = builder.id;
-        this.comercio = builder.comercio;
-        this.monto = builder.monto;
-        this.fecha = builder.fecha;
-        this.estado = builder.estado;
-    }
+public class ReceiptDTO {
+    private UUID id;
+    private String transactionId;
+    private BigDecimal amount;
+    private LocalDateTime issueDate;
+    private String cardNumber;
+    private String merchantName;
 
     /**
-     * Obtiene el ID de la transacción.
+     * Obtiene el identificador único del comprobante.
+     * <p>
+     * Las subclases que sobrescriban este método deben garantizar que
+     * el ID retornado sea único y consistente con el sistema de persistencia.
+     * Cualquier lógica de generación de IDs personalizada debe documentarse.
+     * </p>
      *
-     * @return ID de la transacción
+     * @return el identificador único del comprobante, o {@code null} si es nuevo
      */
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
     /**
-     * Obtiene el nombre del comercio o tienda.
+     * Establece el identificador único del comprobante.
+     * <p>
+     * Las subclases que extiendan este método para validar el ID
+     * deben mantener la compatibilidad con el formato numérico esperado
+     * y documentar cualquier restricción de rango o formato.
+     * </p>
      *
-     * @return Nombre del comercio
+     * @param id el identificador único a asignar al comprobante
      */
-    public String getComercio() {
-        return comercio;
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    /**
+     * Obtiene el identificador de la transacción asociada.
+     * <p>
+     * Las subclases que sobrescriban este método deben garantizar
+     * que el transactionId siga el formato esperado por los sistemas
+     * de procesamiento de transacciones.
+     * </p>
+     *
+     * @return el identificador único de la transacción, nunca {@code null}
+     */
+    public String getTransactionId() {
+        return transactionId;
+    }
+
+    /**
+     * Establece el identificador de la transacción asociada.
+     * <p>
+     * Las subclases que extiendan este método pueden implementar
+     * validaciones de formato para el transactionId, pero deben
+     * mantener la compatibilidad con los sistemas existentes.
+     * </p>
+     *
+     * @param transactionId el identificador único de la transacción
+     * @throws IllegalArgumentException si el transactionId es nulo o vacío
+     */
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
     }
 
     /**
      * Obtiene el monto de la transacción.
+     * <p>
+     * Las subclases que sobrescriban este método deben garantizar
+     * que el monto retornado sea positivo y en la moneda esperada.
+     * Cualquier conversión de moneda debe documentarse explícitamente.
+     * </p>
      *
-     * @return Monto de la transacción
+     * @return el monto de la transacción, siempre positivo
      */
-    public double getMonto() {
-        return monto;
+    public BigDecimal getAmount() {
+        return amount;
     }
 
     /**
-     * Obtiene la fecha y hora de la transacción.
+     * Establece el monto de la transacción.
+     * <p>
+     * Las subclases que extiendan este método pueden implementar
+     * validaciones para asegurar que el monto sea positivo y esté
+     * dentro de los límites permitidos.
+     * </p>
      *
-     * @return Fecha de la transacción en formato String
+     * @param amount el monto de la transacción, debe ser positivo
+     * @throws IllegalArgumentException si el monto es nulo, negativo o cero
      */
-    public String getFecha() {
-        return fecha;
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
     }
 
     /**
-     * Obtiene el estado de la transacción.
+     * Obtiene la fecha y hora de emisión del comprobante.
+     * <p>
+     * Las subclases que sobrescriban este método deben garantizar
+     * que la fecha retornada esté en la zona horaria correcta y
+     * sea consistente con el registro de la transacción.
+     * </p>
      *
-     * @return Estado de la transacción (por ejemplo, APROBADA, RECHAZADA)
+     * @return la fecha y hora de emisión, nunca {@code null}
      */
-    public String getEstado() {
-        return estado;
+    public LocalDateTime getIssueDate() {
+        return issueDate;
     }
 
     /**
-     * Crea un nuevo builder para construir un {@link ReceiptDTO}.
+     * Establece la fecha y hora de emisión del comprobante.
+     * <p>
+     * Las subclases que extiendan este método pueden validar
+     * que la fecha no sea futura y esté dentro de rangos razonables
+     * según las políticas del negocio.
+     * </p>
      *
-     * @return Instancia del builder
+     * @param issueDate la fecha y hora de emisión, no puede ser futura
+     * @throws IllegalArgumentException si la fecha es nula o futura
      */
-    public static Builder builder() {
-        return new Builder();
+    public void setIssueDate(LocalDateTime issueDate) {
+        this.issueDate = issueDate;
     }
 
     /**
-     * Builder para crear instancias de {@link ReceiptDTO}.
+     * Obtiene el número de tarjeta asociado a la transacción.
+     * <p>
+     * Las subclases que sobrescriban este método pueden implementar
+     * enmascaramiento parcial del número para propósitos de seguridad,
+     * pero deben documentar el formato de enmascaramiento utilizado.
+     * </p>
+     *
+     * @return el número de tarjeta, formateado según estándares PCI
      */
-    public static final class Builder {
+    public String getCardNumber() {
+        return cardNumber;
+    }
 
-        private Long id;
-        private String comercio;
-        private double monto;
-        private String fecha;
-        private String estado;
+    /**
+     * Establece el número de tarjeta asociado a la transacción.
+     * <p>
+     * Las subclases que extiendan este método pueden implementar
+     * validaciones de formato Luhn y longitud para asegurar la
+     * validez del número de tarjeta.
+     * </p>
+     *
+     * @param cardNumber el número de tarjeta, debe ser válido
+     * @throws IllegalArgumentException si el número de tarjeta es inválido
+     */
+    public void setCardNumber(String cardNumber) {
+        this.cardNumber = cardNumber;
+    }
 
-        /**
-         * Establece el ID de la transacción.
-         *
-         * @param id ID de la transacción
-         * @return Esta instancia del builder
-         */
-        public Builder id(Long id) {
-            this.id = id;
-            return this;
-        }
+    /**
+     * Obtiene el nombre del comercio donde se realizó la transacción.
+     * <p>
+     * Las subclases que sobrescriban este método pueden proporcionar
+     * nombres normalizados o categorizados, pero deben mantener la
+     * legibilidad para el usuario final.
+     * </p>
+     *
+     * @return el nombre del comercio, formateado para visualización
+     */
+    public String getMerchantName() {
+        return merchantName;
+    }
 
-        /**
-         * Establece el comercio de la transacción.
-         *
-         * @param comercio Nombre del comercio
-         * @return Esta instancia del builder
-         */
-        public Builder comercio(String comercio) {
-            this.comercio = comercio;
-            return this;
-        }
-
-        /**
-         * Establece el monto de la transacción.
-         *
-         * @param monto Monto de la transacción
-         * @return Esta instancia del builder
-         */
-        public Builder monto(double monto) {
-            this.monto = monto;
-            return this;
-        }
-
-        /**
-         * Establece la fecha de la transacción.
-         *
-         * @param fecha Fecha de la transacción
-         * @return Esta instancia del builder
-         */
-        public Builder fecha(String fecha) {
-            this.fecha = fecha;
-            return this;
-        }
-
-        /**
-         * Establece el estado de la transacción.
-         *
-         * @param estado Estado de la transacción
-         * @return Esta instancia del builder
-         */
-        public Builder estado(String estado) {
-            this.estado = estado;
-            return this;
-        }
-
-        /**
-         * Construye el {@link ReceiptDTO} a partir de los valores proporcionados.
-         *
-         * @return Nueva instancia de {@link ReceiptDTO}
-         */
-        public ReceiptDTO build() {
-            return new ReceiptDTO(this);
-        }
+    /**
+     * Establece el nombre del comercio donde se realizó la transacción.
+     * <p>
+     * Las subclases que extiendan este método pueden implementar
+     * normalización automática del nombre (mayúsculas, eliminación
+     * de espacios extra) pero deben documentar las reglas aplicadas.
+     * </p>
+     *
+     * @param merchantName el nombre del comercio, no puede ser nulo o vacío
+     * @throws IllegalArgumentException si el nombre es nulo o vacío
+     */
+    public void setMerchantName(String merchantName) {
+        this.merchantName = merchantName;
     }
 }

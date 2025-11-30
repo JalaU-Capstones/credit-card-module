@@ -45,15 +45,15 @@ public class AttachedDocumentMapper {
             return null;
         }
         AttachedDocument entity = new AttachedDocument();
-        entity.setId(documentDto.documentId());
+        entity.setId(documentDto.id());
         entity.setClienteId(documentDto.clienteId());
         entity.setDocumentType(documentDto.documentType());
         entity.setDocumentFormat(documentDto.documentFormat());
         entity.setFileName(documentDto.fileName());
         entity.setUrlStorage(documentDto.urlStorage());
         entity.setDocumentSize(documentDto.documentSize());
-        entity.setCreatedAt(documentDto.created()); // Use created from DTO
-        entity.setUpdatedAt(documentDto.updated()); // Use updated from DTO
+        entity.setCreatedAt(documentDto.created());
+        entity.setUpdatedAt(documentDto.updated());
         entity.setUploadedAt(documentDto.uploadedAt());
         return entity;
     }

@@ -2,6 +2,7 @@ package org.jala.university.domain.entity;
 
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -20,12 +21,11 @@ public class CreditCardApplicationTest {
         CreditCardApplication app = new CreditCardApplication();
 
         //Assert
-        assertEquals("CREATED", app.getStatus());
+        assertEquals(EstadoSolicitud.PENDIENTE, app.getStatus()); // Changed from "CREATED" and removed isEnviada
         assertEquals(false, app.isStarted());
         assertEquals(false, app.isFormComplete());
         assertEquals(false, app.isTermsAccepted());
         assertEquals(false, app.isDataProcessingConsent());
-        assertEquals(false, app.isEnviada());
         assertEquals(null, app.getSubmittedAt());
         assertEquals(0, app.getAttachedDocuments().size());
 
@@ -36,10 +36,9 @@ public class CreditCardApplicationTest {
         CreditCardApplication app = new CreditCardApplication();
         UUID id = UUID.randomUUID();
         String requestNumber = "APP-2025-001";
-        String status = "EN_REVISION";
+        EstadoSolicitud status = EstadoSolicitud.EN_REVISION; // Changed to EstadoSolicitud
         boolean started = true;
         boolean formComplete = true;
-        boolean enviada = true;
         Double creditLimit = 5000.0;
         String documentType = "DNI";
         String documentNumber = "12345678X";
@@ -88,7 +87,6 @@ public class CreditCardApplicationTest {
         app.setStatus(status);
         app.setStarted(started);
         app.setFormComplete(formComplete);
-        app.setEnviada(enviada);
         app.setCreditLimit(creditLimit);
         app.setDocumentType(documentType);
         app.setDocumentNumber(documentNumber);
@@ -135,7 +133,6 @@ public class CreditCardApplicationTest {
         assertEquals(status, app.getStatus());
         assertEquals(started, app.isStarted());
         assertEquals(formComplete, app.isFormComplete());
-        assertEquals(enviada, app.isEnviada());
         assertEquals(creditLimit, app.getCreditLimit());
         assertEquals(documentType, app.getDocumentType());
         assertEquals(documentNumber, app.getDocumentNumber());
@@ -210,9 +207,9 @@ public class CreditCardApplicationTest {
 
         assertTrue(app.isDocumentsAttached());
         assertEquals(3, app.getAttachedDocuments().size());
-        assertEquals(applicationId, app.getAttachedDocuments().get(0).getSolicitudId());
-        assertEquals(applicationId, app.getAttachedDocuments().get(1).getSolicitudId());
-        assertEquals(applicationId, app.getAttachedDocuments().get(2).getSolicitudId());
+        assertEquals(applicationId, app.getAttachedDocuments().get(0).getSolicitud().getId()); // Updated assertion
+        assertEquals(applicationId, app.getAttachedDocuments().get(1).getSolicitud().getId()); // Updated assertion
+        assertEquals(applicationId, app.getAttachedDocuments().get(2).getSolicitud().getId()); // Updated assertion
         assertEquals(doc1Id, app.getIdentificationDocumentId());
         assertEquals(doc2Id, app.getProofOfIncomeDocumentId());
         assertEquals(doc3Id, app.getCreditReportDocumentId());

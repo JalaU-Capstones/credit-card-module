@@ -5,12 +5,15 @@ import org.jala.university.application.mapper.AccountMapper;
 import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.application.mapper.UserMapper;
 import org.jala.university.application.service.AuditService;
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.DocumentStorageService;
 import org.jala.university.application.service.NotificationService;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
 import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
+import org.jala.university.infrastructure.persistence.dao.CreditCardDAO;
+import org.jala.university.infrastructure.persistence.dao.TransactionDAO;
 import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -83,33 +86,49 @@ public class ApplicationConfig {
         return new AccountMapper();
     }
 
+    /**
+     * Provides a DocumentStorageService bean.
+     *
+     * @param documentsBasePath The base path for document storage, injected from properties.
+     * @return a new LocalDocumentStorage instance, cast to CreditCardService.DocumentStorageService.
+     */
+    @Bean
+    public DocumentStorageService documentStorageService(
+            @Value("${app.document.storage.path:./storage/documents}") String documentsBasePath) {
+        return new LocalDocumentStorage(documentsBasePath);
+    }
 
     /**
      * Provides a CreditCardServiceDependencies bean.
      *
      * @param entityManager the entity manager
-     * @param audit the audit service
+     * @param auditService the audit service
      * @param docStorage the document storage service
      * @param attachedDocRepo the attached document repository
      * @param attachedDocMapper the attached document mapper
      * @param localDocStorage the local document storage
      * @param notification the notification service
-     * @param dao the credit card application DAO
+     * @param creditCardApplicationDAO the credit card application DAO
+     * @param creditCardDAO the credit card DAO
+     * @param transactionDAO the transaction DAO
      * @return a new CreditCardServiceDependencies instance
      */
     @Bean
     public CreditCardServiceDependencies creditCardServiceDependencies(
             final EntityManager entityManager,
-            final AuditService audit,
-            final CreditCardService.DocumentStorageService docStorage,
+            final AuditService auditService,
+            final DocumentStorageService docStorage,
             final AttachedDocumentRepository attachedDocRepo,
             final AttachedDocumentMapper attachedDocMapper,
             final LocalDocumentStorage localDocStorage,
             final NotificationService notification,
-            final CreditCardApplicationDAO dao) {
+            final CreditCardApplicationDAO creditCardApplicationDAO,
+            final CreditCardDAO creditCardDAO,
+            final TransactionDAO transactionDAO) {
         return new CreditCardServiceDependencies(
-                entityManager, audit, docStorage, attachedDocRepo,
-                attachedDocMapper, localDocStorage, notification, dao);
+                entityManager, auditService, docStorage, attachedDocRepo,
+                attachedDocMapper, localDocStorage, notification, creditCardApplicationDAO,
+                creditCardDAO, transactionDAO);
     }
 
     /**

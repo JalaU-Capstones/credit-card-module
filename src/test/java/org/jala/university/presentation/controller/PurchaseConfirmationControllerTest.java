@@ -24,6 +24,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when; // Import when
 
 // Removed @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT) // Keep this for now, might be removed later if manual mocking works
@@ -90,7 +91,8 @@ class PurchaseConfirmationControllerTest {
             assertThat(controller.getTransaction()).isNotNull();
 
             ArgumentCaptor<Transaction> transactionCaptor = ArgumentCaptor.forClass(Transaction.class);
-            doNothing().when(creditCardService).processPurchase(transactionCaptor.capture());
+            // CORRECTO para métodos que retornan valor:
+            when(creditCardService.processPurchase(transactionCaptor.capture())).thenReturn(testTransaction);
 
             controller.handleConfirmPurchase();
 
@@ -117,7 +119,8 @@ class PurchaseConfirmationControllerTest {
             assertThat(controller.getTransaction()).isNotNull();
 
             ArgumentCaptor<Transaction> transactionCaptor = ArgumentCaptor.forClass(Transaction.class);
-            doNothing().when(creditCardService).processPurchase(transactionCaptor.capture());
+            // CORRECTO para métodos que retornan valor:
+            when(creditCardService.processPurchase(transactionCaptor.capture())).thenReturn(testTransaction);
 
             controller.handleConfirmPurchase();
 

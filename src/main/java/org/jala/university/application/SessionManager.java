@@ -1,14 +1,13 @@
 package org.jala.university.application;
 
+import java.util.UUID;
 import org.jala.university.domain.entity.User;
 import org.springframework.stereotype.Component;
-// import org.springframework.web.context.annotation.SessionScope; // Removed as per instructions
 
 /**
  * Manages the user session.
  */
 @Component
-// @SessionScope // Commented out as per instructions
 public class SessionManager {
 
     private User currentUser;
@@ -42,5 +41,13 @@ public class SessionManager {
      */
     public void logout() {
         currentUser = null;
+    }
+
+    /**
+     * Returns the ID of the current user.
+     * @return The ID of the current user, or null if no user is authenticated.
+     */
+    public UUID getCurrentUserId() {
+        return currentUser != null ? currentUser.getId() : null;
     }
 }
