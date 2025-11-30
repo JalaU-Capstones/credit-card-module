@@ -188,7 +188,6 @@ class CreditCardServiceImplTest {
         @Mock private NotificationService notificationService;
         @Mock private CreditCardApplicationDAO creditCardApplicationDAO;
 
-        @InjectMocks
         private CreditCardServiceImpl creditCardService;
 
         private EntityTransaction entityTransaction; // Declared as a field
@@ -206,6 +205,8 @@ class CreditCardServiceImplTest {
             when(dependencies.getCreditCardApplicationDAO()).thenReturn(creditCardApplicationDAO);
             when(dependencies.getCreditCardDAO()).thenReturn(creditCardDAO);
             when(dependencies.getTransactionDAO()).thenReturn(transactionDAO);
+
+            creditCardService = new CreditCardServiceImpl(dependencies);
 
             // Setup EntityManager mocks for this nested context
             entityTransaction = mock(EntityTransaction.class); // Assign to field
@@ -329,7 +330,6 @@ class CreditCardServiceImplTest {
 
         private CreditCard testCard;
 
-        @InjectMocks
         private CreditCardServiceImpl creditCardService;
 
         private EntityTransaction entityTransaction; // Declared as a field
@@ -347,6 +347,8 @@ class CreditCardServiceImplTest {
             when(dependencies.getCreditCardApplicationDAO()).thenReturn(creditCardApplicationDAO);
             when(dependencies.getCreditCardDAO()).thenReturn(creditCardDAO);
             when(dependencies.getTransactionDAO()).thenReturn(transactionDAO);
+
+            creditCardService = new CreditCardServiceImpl(dependencies);
 
             testCard = createCard(UUID.randomUUID(), "5000.00", CardStatus.ACTIVE, LocalDate.now().plusYears(1));
             // Setup EntityManager mocks for this nested context
@@ -395,7 +397,7 @@ class CreditCardServiceImplTest {
             // When / Then
             assertThatThrownBy(() -> creditCardService.processPurchase(transaction))
                     .isInstanceOf(TransactionProcessingException.class)
-                    .hasMessageContaining("Error procesando compra: DB error"); // Adjusted message
+                    .hasMessageContaining("Error procesando compra: DB error");
 
             // Removed transaction verifications
             verify(transactionDAO, never()).save(any(Transaction.class));
@@ -416,7 +418,7 @@ class CreditCardServiceImplTest {
             // When / Then
             assertThatThrownBy(() -> creditCardService.processPurchase(transaction))
                     .isInstanceOf(TransactionProcessingException.class)
-                    .hasMessageContaining("Error procesando compra:");
+                    .hasMessageContaining("Error procesando compra: DB error");
 
             // Removed transaction verifications
             verify(creditCardDAO, times(1)).update(any(CreditCard.class));
