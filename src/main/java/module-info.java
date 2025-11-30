@@ -1,4 +1,4 @@
-module org.eia.university {
+module org.jala.university {
     // Dependencias requeridas de JavaFX
     requires javafx.controls;
     requires javafx.fxml;
@@ -9,16 +9,16 @@ module org.eia.university {
     requires java.logging;
 
     // Abrir paquetes de presentación a JavaFX para reflection (FXML)
-    opens org.eia.university.presentation.controller to javafx.fxml;
+    opens org.jala.university.presentation.controller to javafx.fxml;
 
     // Exportar paquetes que necesiten ser accesibles desde otros módulos
-    exports org.eia.university;
-    exports org.eia.university.presentation.controller;
-    exports org.eia.university.domain.model;
-    exports org.eia.university.domain.repository;
-    exports org.eia.university.domain.service;
-    exports org.eia.university.application.dto;
-    exports org.eia.university.application.service;
-    exports org.eia.university.infrastructure.config;
-    exports org.eia.university.infrastructure.repository;
+    exports org.jala.university;
+    exports org.jala.university.presentation.controller;
+    exports org.jala.university.domain.model;
+    exports org.jala.university.domain.repository;
+    exports org.jala.university.domain.service;
+    exports org.jala.university.application.dto;
+    exports org.jala.university.application.service;
+    exports org.jala.university.infrastructure.config;
+    exports org.jala.university.infrastructure.repository;
 }

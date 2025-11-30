@@ -18,7 +18,7 @@ import java.util.logging.Logger;
  */
 public class DatabaseConfig {
 
-    private static final Logger LOGGER = Logger.getLogger(DatabaseConfig.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(org.jala.university.infrastructure.config.DatabaseConfig.class.getName());
 
     // ⬇️ CAMBIOS AQUÍ
     private static final String DB_URL = "jdbc:mysql://localhost:3307/bank_system";
