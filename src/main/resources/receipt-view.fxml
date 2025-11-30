@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox alignment="CENTER"
+      spacing="12"
+      xmlns="http://javafx.com/javafx/17.0.12"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.jala.university.presentation.controller.ReceiptViewController"
+      stylesheets="@/app.css">
+
+    <children>
+
+        <Label text="📄 Comprobante Digital"
+               style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+
+        <Label fx:id="idLabel" text="ID: null" />
+        <Label fx:id="comercioLabel" text="Comercio: null" />
+        <Label fx:id="montoLabel" text="Monto: null" />
+        <Label fx:id="fechaLabel" text="Fecha: null" />
+        <Label fx:id="estadoLabel" text="Estado: null" />
+
+        <Button fx:id="sendEmailButton"
+                text="Enviar comprobante al correo"
+                onAction="#onSendEmail" />
+
+        <Button text="Volver"
+                onAction="#onClose" />
+
+    </children>
+</VBox>

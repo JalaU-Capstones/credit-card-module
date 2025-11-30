@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane prefHeight="600.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.jala.university.presentation.controller.TransactionHistoryController">
+    <VBox alignment="TOP_CENTER" layoutX="10.0" layoutY="10.0" spacing="15.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="10.0" AnchorPane.rightAnchor="10.0" AnchorPane.topAnchor="10.0">
+        <children>
+            <Label text="Historial de Transacciones">
+                <font>
+                    <Font name="System Bold" size="24.0" />
+                </font>
+            </Label>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <children>
+                    <Label text="Tarjeta:" />
+                    <ComboBox fx:id="cardSelectorComboBox" prefWidth="200.0" promptText="Seleccione una tarjeta" />
+                    <Label text="Mes:" />
+                    <ComboBox fx:id="monthSelectorComboBox" prefWidth="100.0" />
+                    <Label text="Año:" />
+                    <ComboBox fx:id="yearSelectorComboBox" prefWidth="100.0" />
+                    <Button fx:id="consultButton" mnemonicParsing="false" onAction="#handleConsult" text="Consultar" />
+                </children>
+                <VBox.margin>
+                    <Insets bottom="10.0" />
+                </VBox.margin>
+            </HBox>
+            <TableView fx:id="transactionsTableView" prefHeight="400.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="dateColumn" prefWidth="120.0" text="Fecha" />
+                    <TableColumn fx:id="sourceNameColumn" prefWidth="150.0" text="Descripción" />
+                    <TableColumn fx:id="typeColumn" prefWidth="100.0" text="Tipo" />
+                    <TableColumn fx:id="amountColumn" prefWidth="100.0" text="Monto" />
+                    <TableColumn fx:id="stateColumn" prefWidth="100.0" text="Estado" />
+                    <TableColumn fx:id="balanceColumn" prefWidth="120.0" text="Saldo" />
+                </columns>
+                <placeholder>
+                    <Label text="No se realizaron transacciones en este mes." />
+                </placeholder>
+            </TableView>
+            <HBox alignment="BOTTOM_CENTER">
+                <children>
+                    <Button fx:id="backButton" mnemonicParsing="false" onAction="#handleBack" text="Volver" />
+                </children>
+            </HBox>
+        </children>
+    </VBox>
+</AnchorPane>
