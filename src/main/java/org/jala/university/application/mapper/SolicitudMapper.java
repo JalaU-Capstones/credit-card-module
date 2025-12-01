@@ -1,16 +1,14 @@
 package org.jala.university.application.mapper;
 
-import org.jala.university.application.dto.AttachedDocumentDto;
-import org.jala.university.application.dto.SolicitudDto;
-import org.jala.university.domain.entity.AttachedDocument;
-import org.jala.university.domain.entity.CreditCardApplication;
-
 import java.util.stream.Collectors;
+import org.jala.university.application.dto.SolicitudDto;
+import org.jala.university.domain.entity.CreditCardApplication;
 
 /**
  * Mapper between domain entities and DTOs.
  */
 public final class SolicitudMapper {
+    private final AttachedDocumentMapper attachedDocumentMapper = new AttachedDocumentMapper();
 
     /**
      * Converts a CreditCardApplication entity to a SolicitudDto.
@@ -70,7 +68,7 @@ public final class SolicitudMapper {
         // Map documents
         dto.setDocumentos(
                 application.getAttachedDocuments().stream()
-                        .map(this::attachedDocumentToDto)
+                        .map(attachedDocumentMapper::toDto)
                         .collect(Collectors.toList())
         );
 
@@ -85,26 +83,5 @@ public final class SolicitudMapper {
         dto.setEvaluacion(null);
 
         return dto;
-    }
-
-    /**
-     * Converts an AttachedDocument entity to an AttachedDocumentDto.
-     * @param doc The AttachedDocument entity.
-     * @return The AttachedDocumentDto.
-     */
-    private AttachedDocumentDto attachedDocumentToDto(AttachedDocument doc) {
-        return new AttachedDocumentDto(
-                doc.getId(),
-                doc.getSolicitud() != null ? doc.getSolicitud().getId() : null, // CAMBIO AQUI
-                doc.getClienteId(),
-                doc.getDocumentType(),
-                doc.getDocumentFormat(),
-                doc.getFileName(),
-                doc.getUrlStorage(),
-                doc.getDocumentSize(),
-                doc.getCreatedAt(), // Use getCreatedAt from BaseEntity
-                doc.getUpdatedAt(), // Use getUpdatedAt from BaseEntity
-                doc.getUploadedAt()
-        );
     }
 }

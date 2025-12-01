@@ -4,13 +4,11 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ResourceBundle;
-
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -20,27 +18,37 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-
+import org.jala.university.application.service.AttachedDocumentService;
 import org.jala.university.application.service.AuditService;
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.CreditCardApplicationService;
+import org.jala.university.application.service.FileData; // Importar FileData
 import org.jala.university.commons.presentation.BaseController;
-import org.jala.university.domain.enums.CardType;
-import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.enums.DocumentType;
 import org.jala.university.domain.entity.AttachedDocument;
+import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.DocumentFormat;
-import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
+import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 
+/**
+ * Controlador para la vista de adjuntar documentos (AttachedDocument.fxml).
+ * Gestiona la subida de documentos por parte del usuario, la validación de archivos,
+ * y la integración de los documentos adjuntos con la solicitud de tarjeta de crédito.
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
+ */
 @Controller
-public final class AttachedDocumentController extends BaseController implements Initializable {
+public class AttachedDocumentController extends BaseController implements Initializable {
     private static final Logger LOGGER = LoggerFactory.getLogger(AttachedDocumentController.class);
     private static final long MAX_SIZE_FILE = 5 * 1024 * 1024; // 5MB
 
-    private Map<DocumentType, DocumentData> uploadedDocuments = new HashMap<>();
+    private Map<DocumentType, AttachedDocument> uploadedDocuments = new HashMap<>();
 
     private CreditCardApplication tempApplication;
 
@@ -67,64 +75,63 @@ public final class AttachedDocumentController extends BaseController implements 
     @FXML
     private Button btnGuardarContinuar;
 
-    private final CreditCardService creditCardService;
+    private final CreditCardApplicationService creditCardApplicationService;
+    private final AttachedDocumentService attachedDocumentService;
     private final AuditService auditService;
     private final SceneSwitcher sceneSwitcher;
 
-    private static class DocumentData {
-        String fileName;
-        byte[] fileData;
-        DocumentType documentType;
-        DocumentFormat documentFormat;
-        LocalDateTime uploadedAt;
-
-        DocumentData(String fileName, byte[] fileData, DocumentType documentType, DocumentFormat documentFormat) {
-            this.fileName = fileName;
-            this.fileData = fileData;
-            this.documentType = documentType;
-            this.documentFormat = documentFormat;
-            this.uploadedAt = LocalDateTime.now();
-        }
-    }
-
+    /**
+     * Constructor para AttachedDocumentController.
+     *
+     * @param creditCardApplicationService Servicio para la lógica de negocio de solicitudes.
+     * @param attachedDocumentService Servicio para la gestión de documentos adjuntos.
+     * @param auditService Servicio para auditoría.
+     * @param sceneSwitcher Utilidad para cambio de escenas.
+     */
     AttachedDocumentController(
-        CreditCardService creditCardService,
+        CreditCardApplicationService creditCardApplicationService,
+        AttachedDocumentService attachedDocumentService,
         AuditService auditService,
         SceneSwitcher sceneSwitcher
     ) {
-        this.creditCardService = creditCardService;
+        this.creditCardApplicationService = creditCardApplicationService;
+        this.attachedDocumentService = attachedDocumentService;
         this.auditService = auditService;
         this.sceneSwitcher = sceneSwitcher;
     }
 
+    /**
+     * Inicializa los datos del controlador con la aplicación de tarjeta de crédito.
+     *
+     * @param application La solicitud de tarjeta de crédito temporal.
+     */
     public void initData(CreditCardApplication application) {
         this.tempApplication = application;
         LOGGER.info("Received temporary application with ID: {}", application.getId());
-        // Si ya hay documentos cargados previamente, cargarlos en la memoria
         if (application.getAttachedDocuments() != null) {
             for (AttachedDocument doc : application.getAttachedDocuments()) {
-                uploadedDocuments.put(doc.getDocumentType(),
-                    new DocumentData(
-                        doc.getFileName(),
-                        doc.getFileContent(), // Note: fileContent might be null if not loaded from storage
-                        doc.getDocumentType(),
-                        doc.getDocumentFormat()
-                    )
-                );
                 updateStatusLabel(doc.getDocumentType(), doc.getFileName());
             }
         }
         configurarSeccionesPorSolicitud();
         validarBotonGuardarYContinuar();
-        // Corregido: Usar el estado del enum para determinar si es editable
         setFormEditable(application.getStatus() == EstadoSolicitud.PENDIENTE);
     }
 
+    /**
+     * Método de inicialización de la interfaz FXML.
+     *
+     * @param url La ubicación relativa del objeto raíz.
+     * @param resourceBundle Los recursos que se utilizaron para localizar el objeto raíz.
+     */
     @Override
     public void initialize(final URL url, final ResourceBundle resourceBundle) {
         // La inicialización ahora depende de initData, no hay necesidad de código aquí.
     }
 
+    /**
+     * Configura la visibilidad de las secciones de documentos según el tipo de tarjeta solicitado.
+     */
     private void configurarSeccionesPorSolicitud() {
         if (tempApplication == null) {
             return;
@@ -138,9 +145,11 @@ public final class AttachedDocumentController extends BaseController implements 
         seccionReporte.setManaged(!isDebit);
     }
 
+    /**
+     * Maneja la acción de subir el documento de identificación.
+     */
     @FXML
     private void onSubirIdentificacion() {
-        // Corregido: Usar el estado del enum
         if (tempApplication != null && tempApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.WARNING);
             return;
@@ -149,14 +158,19 @@ public final class AttachedDocumentController extends BaseController implements 
         validarBotonGuardarYContinuar();
     }
 
+    /**
+     * Maneja la acción de reemplazar el documento de identificación.
+     */
     @FXML
     private void onReemplazarIdentificacion() {
         onSubirIdentificacion();
     }
 
+    /**
+     * Maneja la acción de subir el comprobante de ingresos.
+     */
     @FXML
     private void onSubirComprobante() {
-        // Corregido: Usar el estado del enum
         if (tempApplication != null && tempApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.WARNING);
             return;
@@ -165,14 +179,19 @@ public final class AttachedDocumentController extends BaseController implements 
         validarBotonGuardarYContinuar();
     }
 
+    /**
+     * Maneja la acción de reemplazar el comprobante de ingresos.
+     */
     @FXML
     private void onReemplazarComprobante() {
         onSubirComprobante();
     }
 
+    /**
+     * Maneja la acción de subir el reporte de central de riesgo.
+     */
     @FXML
     private void onSubirReporte() {
-        // Corregido: Usar el estado del enum
         if (tempApplication != null && tempApplication.getStatus() != EstadoSolicitud.PENDIENTE) {
             mostrarAlerta("Esta solicitud ya fue enviada y no puede ser modificada.", Alert.AlertType.WARNING);
             return;
@@ -181,11 +200,21 @@ public final class AttachedDocumentController extends BaseController implements 
         validarBotonGuardarYContinuar();
     }
 
+    /**
+     * Maneja la acción de reemplazar el reporte de central de riesgo.
+     */
     @FXML
     private void onReemplazarReporte() {
         onSubirReporte();
     }
 
+    /**
+     * Abre un diálogo de selección de archivo y procesa el documento seleccionado.
+     *
+     * @param documentType El tipo de documento a subir.
+     * @param statusLabel La etiqueta para mostrar el estado de la carga.
+     * @param replaceButton El botón de reemplazo asociado.
+     */
     private void uploadDocument(DocumentType documentType, Label statusLabel, Button replaceButton) {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Seleccionar " + getDocumentTypeName(documentType));
@@ -204,42 +233,45 @@ public final class AttachedDocumentController extends BaseController implements 
                     return;
                 }
 
-                byte[] fileData = Files.readAllBytes(file.toPath());
-                DocumentFormat format = getDocumentFormat(file.getName());
+                String contentType = Files.probeContentType(file.toPath());
+                if (contentType == null) {
+                    contentType = "application/octet-stream";
+                }
 
-                DocumentData docData = new DocumentData(file.getName(), fileData, documentType, format);
-                uploadedDocuments.put(documentType, docData);
+                byte[] fileContent = Files.readAllBytes(file.toPath());
+                DocumentFormat format = DocumentFormat.fromFileName(file.getName());
+
+                AttachedDocument doc = new AttachedDocument();
+                doc.setFileName(file.getName());
+                doc.setFileContent(fileContent);
+                doc.setFileSize(file.length());
+                doc.setContentType(contentType);
+                doc.setDocumentType(documentType);
+                doc.setDocumentFormat(format);
+
+                uploadedDocuments.put(documentType, doc);
 
                 updateStatusLabel(documentType, file.getName());
                 replaceButton.setVisible(true);
 
-                LOGGER.info("Document uploaded to memory - Type: {}, File: {}, Size: {} bytes",
-                    documentType, file.getName(), fileData.length);
+                LOGGER.info("Document selected - Type: {}, File: {}, Size: {} bytes",
+                    documentType, file.getName(), file.length());
 
                 validarBotonGuardarYContinuar();
 
             } catch (IOException e) {
-                LOGGER.error("Error reading document file: {}", file.getName(), e);
-                mostrarAlerta("Error al leer el archivo: " + e.getMessage(), Alert.AlertType.ERROR);
+                LOGGER.error("Error processing document file: {}", file.getName(), e);
+                mostrarAlerta("Error al procesar el archivo: " + e.getMessage(), Alert.AlertType.ERROR);
             }
         }
     }
 
-    private DocumentFormat getDocumentFormat(String fileName) {
-        String extension = "";
-        int i = fileName.lastIndexOf('.');
-        if (i > 0) {
-            extension = fileName.substring(i + 1).toLowerCase();
-        }
-
-        return switch (extension) {
-            case "pdf" -> DocumentFormat.PDF;
-            case "jpg", "jpeg" -> DocumentFormat.JPEG;
-            case "png" -> DocumentFormat.PNG;
-            default -> DocumentFormat.UNKNOWN;
-        };
-    }
-
+    /**
+     * Actualiza la etiqueta de estado para un tipo de documento específico.
+     *
+     * @param documentType El tipo de documento.
+     * @param fileName El nombre del archivo.
+     */
     private void updateStatusLabel(DocumentType documentType, String fileName) {
         switch (documentType) {
             case IDENTIFICACION:
@@ -262,6 +294,12 @@ public final class AttachedDocumentController extends BaseController implements 
         }
     }
 
+    /**
+     * Obtiene el nombre legible del tipo de documento.
+     *
+     * @param type El {@link DocumentType}.
+     * @return El nombre del tipo de documento.
+     */
     private String getDocumentTypeName(DocumentType type) {
         switch (type) {
             case IDENTIFICACION: return "Documento de Identidad";
@@ -271,6 +309,9 @@ public final class AttachedDocumentController extends BaseController implements 
         }
     }
 
+    /**
+     * Valida si todos los documentos requeridos han sido cargados y habilita/deshabilita el botón.
+     */
     private void validarBotonGuardarYContinuar() {
         if (tempApplication == null) {
             btnGuardarContinuar.setDisable(true);
@@ -281,12 +322,17 @@ public final class AttachedDocumentController extends BaseController implements 
         btnGuardarContinuar.setDisable(!allDocumentsUploaded);
 
         if (allDocumentsUploaded) {
-            LOGGER.info("All required documents uploaded");
+            LOGGER.info("All required documents selected for upload.");
         } else {
-            LOGGER.info("Missing documents: {}", getMissingDocuments());
+            LOGGER.info("Missing required documents: {}", getMissingDocuments());
         }
     }
 
+    /**
+     * Verifica si todos los documentos requeridos para el tipo de tarjeta han sido cargados.
+     *
+     * @return true si todos los documentos requeridos han sido cargados, false en caso contrario.
+     */
     private boolean areAllRequiredDocumentsUploaded() {
         if (tempApplication == null) {
             return false;
@@ -310,6 +356,11 @@ public final class AttachedDocumentController extends BaseController implements 
         return true;
     }
 
+    /**
+     * Obtiene una lista de los nombres de los documentos requeridos que faltan.
+     *
+     * @return Una lista de Strings con los nombres de los documentos faltantes.
+     */
     private List<String> getMissingDocuments() {
         List<String> missing = new ArrayList<>();
         if (tempApplication == null) {
@@ -334,9 +385,24 @@ public final class AttachedDocumentController extends BaseController implements 
         return missing;
     }
 
+    /**
+     * Maneja la acción de guardar los documentos y continuar.
+     * Guarda los documentos físicamente y actualiza la aplicación temporal.
+     *
+     * @param event El evento de acción.
+     */
     @FXML
     private void onGuardarYContinuar(final ActionEvent event) {
-        LOGGER.info("Save and continue clicked");
+        LOGGER.info("Save and continue clicked in AttachedDocumentController.");
+
+        // VALIDACIÓN CRÍTICA: Verificar que la aplicación y su ID no sean nulos.
+        if (tempApplication == null || tempApplication.getId() == null) {
+            LOGGER.error("Application or Application ID is null. "
+                    + "Cannot save documents without a valid application ID.");
+            mostrarAlerta("Error Crítico: No se puede guardar los documentos sin una solicitud asociada.",
+                    Alert.AlertType.ERROR);
+            return;
+        }
 
         if (!areAllRequiredDocumentsUploaded()) {
             mostrarAlerta("Debe cargar todos los documentos requeridos:\n"
@@ -344,42 +410,64 @@ public final class AttachedDocumentController extends BaseController implements 
             return;
         }
 
-        // Convertir DocumentData a AttachedDocument y asignarlos a tempApplication
-        List<AttachedDocument> documentsToAttach = new ArrayList<>();
-        for (Map.Entry<DocumentType, DocumentData> entry : uploadedDocuments.entrySet()) {
-            DocumentData docData = entry.getValue();
-            AttachedDocument doc = new AttachedDocument();
-            doc.setDocumentType(docData.documentType);
-            doc.setFileName(docData.fileName);
-            doc.setFileContent(docData.fileData); // Ensure fileContent is set for the service layer
-            doc.setDocumentFormat(docData.documentFormat);
-            doc.setUploadedAt(docData.uploadedAt);
-            doc.setSolicitud(tempApplication);
-            doc.setClienteId(tempApplication.getUserId());
-            if (docData.fileData != null) {
-                doc.setDocumentSize((long) docData.fileData.length);
-            } else {
-                doc.setDocumentSize(0L);
-            }
-            // urlStorage will be set by the CreditCardService.saveWithDocuments method
-            documentsToAttach.add(doc);
-        }
-        tempApplication.setAttachedDocuments(documentsToAttach);
+        tempApplication.getAttachedDocuments().clear();
 
-        LOGGER.info("All documents attached to temporary application. Closing window.");
-        closeWindow();
+        List<FileData> filesToSave = new ArrayList<>();
+        List<DocumentType> documentTypesToSave = new ArrayList<>();
+
+        for (Map.Entry<DocumentType, AttachedDocument> entry : uploadedDocuments.entrySet()) {
+            AttachedDocument doc = entry.getValue();
+            filesToSave.add(new FileData(
+                doc.getFileName(),
+                doc.getFileContent(),
+                doc.getFileSize(),
+                doc.getContentType()
+            ));
+            documentTypesToSave.add(doc.getDocumentType());
+        }
+
+        try {
+            List<AttachedDocument> savedDocs = attachedDocumentService.saveAllDocumentsForApplication(
+                filesToSave,
+                tempApplication.getId(),
+                documentTypesToSave,
+                tempApplication.getUserId()
+            );
+            savedDocs.forEach(tempApplication::addAttachedDocument);
+
+            LOGGER.info("All documents processed and attached to temporary application. Closing window.");
+            closeWindow();
+        } catch (IOException e) {
+            LOGGER.error("Error saving documents for application {}: {}",
+                tempApplication.getId(), e.getMessage(), e);
+            mostrarAlerta("Error al guardar los documentos: " + e.getMessage(), Alert.AlertType.ERROR);
+        }
     }
 
+    /**
+     * Cierra la ventana actual.
+     */
     private void closeWindow() {
         Stage stage = (Stage) btnGuardarContinuar.getScene().getWindow();
         stage.close();
     }
 
+    /**
+     * Maneja la acción de volver al formulario principal.
+     *
+     * @param event El evento de acción.
+     */
     @FXML
     private void onVolverAlFormulario(final ActionEvent event) {
         closeWindow();
     }
 
+    /**
+     * Muestra una alerta al usuario.
+     *
+     * @param mensaje El mensaje a mostrar.
+     * @param tipo El tipo de alerta.
+     */
     private void mostrarAlerta(final String mensaje, final Alert.AlertType tipo) {
         Alert alert = new Alert(tipo);
         alert.setTitle("Carga de documentos");
@@ -388,6 +476,11 @@ public final class AttachedDocumentController extends BaseController implements 
         alert.showAndWait();
     }
 
+    /**
+     * Establece la editabilidad de los campos del formulario.
+     *
+     * @param editable true para habilitar la edición, false para deshabilitarla.
+     */
     private void setFormEditable(boolean editable) {
         btnUploadIdentificacion.setDisable(!editable);
         btnReplaceIdentificacion.setDisable(!editable);

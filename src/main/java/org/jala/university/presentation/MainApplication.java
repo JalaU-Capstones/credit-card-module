@@ -8,6 +8,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 
 /**
  * Main entry point for the JavaFX + Spring Boot application.
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @SpringBootApplication(scanBasePackages = "org.jala.university")
+@EntityScan(basePackages = "org.jala.university.domain.entity") // AGREGADO
 public class MainApplication extends Application {
 
     private ConfigurableApplicationContext applicationContext;

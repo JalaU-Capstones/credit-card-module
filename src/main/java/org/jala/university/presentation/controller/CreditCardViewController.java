@@ -7,7 +7,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.CardService;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
@@ -32,14 +32,14 @@ public final class CreditCardViewController implements Initializable {
   @FXML
   private Button btnValidate;
 
-  private final CreditCardService creditCardService;
+  private final CardService cardService;
   private CreditCardApplication creditCardApplication; // Will be set via setter
   private final SceneSwitcher sceneSwitcher;
 
   public CreditCardViewController(
-      CreditCardService creditCardService,
+      CardService cardService,
       SceneSwitcher sceneSwitcher) {
-    this.creditCardService = creditCardService;
+    this.cardService = cardService;
     this.sceneSwitcher = sceneSwitcher;
   }
 
@@ -76,8 +76,8 @@ public final class CreditCardViewController implements Initializable {
           .orElseThrow(() -> new IllegalArgumentException("El ingreso mensual es requerido."));
       double limit = Double.parseDouble(txtLimit.getText());
 
-      creditCardService.validateCreditLimit(limit, income);
-      double maxLimit = creditCardService.calculateMaxLimit(income);
+      cardService.validateCreditLimit(limit, income);
+      double maxLimit = cardService.calculateMaxLimit(income);
 
       creditCardApplication.setCreditLimit(limit); // Set the validated limit
 
@@ -133,11 +133,11 @@ public final class CreditCardViewController implements Initializable {
 
       double income = Optional.ofNullable(creditCardApplication.getMonthlyIncome())
           .orElseThrow(() -> new IllegalArgumentException("El ingreso mensual es requerido."));
-      creditCardService.validateCreditLimit(updatedLimit, income);
+      cardService.validateCreditLimit(updatedLimit, income);
 
       creditCardApplication.setCreditLimit(updatedLimit);
 
-      creditCardService.updateCreditCardApplication(creditCardApplication);
+      cardService.updateCreditCardApplication(creditCardApplication);
 
       lblResult.setText("Tarjeta actualizada correctamente. Límite: " + updatedLimit);
       lblResult.setStyle("-fx-text-fill: green;");

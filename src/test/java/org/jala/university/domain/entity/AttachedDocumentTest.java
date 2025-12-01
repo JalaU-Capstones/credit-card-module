@@ -16,8 +16,9 @@ public class AttachedDocumentTest {
     private DocumentType documentType;
     private DocumentFormat documentFormat;
     private String fileName;
-    private String urlStorage;
-    private Long documentSize;
+    private String storagePath;
+    private Long fileSize;
+    private String contentType;
     private LocalDateTime uploadedAt;
     private byte[] fileContent;
     private UUID id;
@@ -37,8 +38,9 @@ public class AttachedDocumentTest {
         documentType = DocumentType.IDENTIFICACION;
         documentFormat = DocumentFormat.PDF;
         fileName = "document.pdf";
-        urlStorage = "/home/Descargas";
-        documentSize = 1024L;
+        storagePath = "/home/Descargas";
+        fileSize = 1024L;
+        contentType = "application/pdf";
         uploadedAt = LocalDateTime.now().withNano(0);
         fileContent = new byte[]{1, 2, 3};
         id = UUID.randomUUID();
@@ -56,8 +58,9 @@ public class AttachedDocumentTest {
         document.setDocumentType(documentType);
         document.setDocumentFormat(documentFormat);
         document.setFileName(fileName);
-        document.setUrlStorage(urlStorage);
-        document.setDocumentSize(documentSize);
+        document.setStoragePath(storagePath);
+        document.setFileSize(fileSize);
+        document.setContentType(contentType);
         document.setUploadedAt(uploadedAt);
         document.setFileContent(fileContent);
 
@@ -79,8 +82,9 @@ public class AttachedDocumentTest {
         assertEquals(documentType, document.getDocumentType());
         assertEquals(documentFormat, document.getDocumentFormat());
         assertEquals(fileName, document.getFileName());
-        assertEquals(urlStorage, document.getUrlStorage());
-        assertEquals(documentSize, document.getDocumentSize());
+        assertEquals(storagePath, document.getStoragePath());
+        assertEquals(fileSize, document.getFileSize());
+        assertEquals(contentType, document.getContentType());
         assertEquals(uploadedAt, document.getUploadedAt());
         assertArrayEquals(fileContent, document.getFileContent());
 
@@ -94,7 +98,7 @@ public class AttachedDocumentTest {
         // Act
         AttachedDocument document = new AttachedDocument(
                 solicitud, clienteId, documentType, documentFormat,
-                fileName, urlStorage, documentSize, uploadedAt, fileContent
+                fileName, storagePath, fileSize, contentType, uploadedAt, fileContent
         );
 
         // Assert
@@ -103,8 +107,9 @@ public class AttachedDocumentTest {
         assertEquals(documentType, document.getDocumentType());
         assertEquals(documentFormat, document.getDocumentFormat());
         assertEquals(fileName, document.getFileName());
-        assertEquals(urlStorage, document.getUrlStorage());
-        assertEquals(documentSize, document.getDocumentSize());
+        assertEquals(storagePath, document.getStoragePath());
+        assertEquals(fileSize, document.getFileSize());
+        assertEquals(contentType, document.getContentType());
         assertEquals(uploadedAt, document.getUploadedAt());
         assertArrayEquals(fileContent, document.getFileContent());
 
@@ -123,8 +128,9 @@ public class AttachedDocumentTest {
                 .documentType(documentType)
                 .documentFormat(documentFormat)
                 .fileName(fileName)
-                .urlStorage(urlStorage)
-                .documentSize(documentSize)
+                .storagePath(storagePath)
+                .fileSize(fileSize)
+                .contentType(contentType)
                 .uploadedAt(uploadedAt)
                 .fileContent(fileContent)
                 .build();
@@ -134,8 +140,9 @@ public class AttachedDocumentTest {
         assertEquals(documentType, document.getDocumentType());
         assertEquals(documentFormat, document.getDocumentFormat());
         assertEquals(fileName, document.getFileName());
-        assertEquals(urlStorage, document.getUrlStorage());
-        assertEquals(documentSize, document.getDocumentSize());
+        assertEquals(storagePath, document.getStoragePath());
+        assertEquals(fileSize, document.getFileSize());
+        assertEquals(contentType, document.getContentType());
         assertEquals(uploadedAt, document.getUploadedAt());
         assertArrayEquals(fileContent, document.getFileContent());
 

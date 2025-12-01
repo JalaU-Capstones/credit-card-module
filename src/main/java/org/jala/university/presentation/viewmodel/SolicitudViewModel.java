@@ -70,7 +70,7 @@ public final class SolicitudViewModel {
 
         // Documentos
         this.documentos = dto.getDocumentos().stream()
-                .map(doc -> doc.documentType() + ": " + doc.fileName()) // Corrected method calls
+                .map(doc -> doc.getDocumentType() + ": " + doc.getFileName()) // Corrected method calls
                 .collect(Collectors.toList());
     }
 

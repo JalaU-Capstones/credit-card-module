@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.math.BigDecimal; // Import BigDecimal
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -15,22 +16,22 @@ public class TransactionRecordTest {
     private UUID recordId;
     private String cardNumber;
     private LocalDateTime date;
-    private Double amount;
+    private BigDecimal amount; // Changed to BigDecimal
     private String sourceName;
     private TransactionType type;
     private TransactionState state;
-    private Double resultingBalance;
+    private BigDecimal resultingBalance; // Changed to BigDecimal
 
     @BeforeEach
     void setUp() {
         recordId = UUID.randomUUID();
         cardNumber = "1234567890123456";
         date = LocalDateTime.now();
-        amount = 150.50;
+        amount = new BigDecimal("150.50"); // Corrected to BigDecimal
         sourceName = "EXITO S.A.";
         type = TransactionType.COMPRA;
         state = TransactionState.APROBADA;
-        resultingBalance = 850.50;
+        resultingBalance = new BigDecimal("850.50"); // Corrected to BigDecimal
     }
 
     @Test

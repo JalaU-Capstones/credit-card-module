@@ -4,57 +4,56 @@ import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.domain.entity.AttachedDocument;
 import org.springframework.stereotype.Component;
 
+/**
+ * Mapper para convertir entre entidades AttachedDocument y DTOs.
+ * Proporciona métodos para mapear en ambas direcciones.
+ */
 @Component
 public class AttachedDocumentMapper {
 
     /**
-     * Maps an AttachedDocument entity to an AttachedDocumentDto.
-     * This method is part of a Spring-managed component and should not be overridden directly.
-     * If extension is required, consider using composition or a separate mapper.
-     * @param document The AttachedDocument entity to map.
-     * @return The mapped AttachedDocumentDto, or null if the input is null.
+     * Convierte una entidad AttachedDocument a su DTO correspondiente.
+     *
+     * @param document la entidad documento a convertir
+     * @return el DTO del documento
      */
-    public AttachedDocumentDto mapTo(final AttachedDocument document) {
+    public AttachedDocumentDto toDto(AttachedDocument document) {
         if (document == null) {
             return null;
         }
-        return new AttachedDocumentDto(
-                document.getId(),
-                document.getSolicitud() != null ? document.getSolicitud().getId() : null,
-                document.getClienteId(),
-                document.getDocumentType(),
-                document.getDocumentFormat(),
-                document.getFileName(),
-                document.getUrlStorage(),
-                document.getDocumentSize(),
-                document.getCreatedAt(), // Use getCreatedAt from BaseEntity
-                document.getUpdatedAt(), // Use getUpdatedAt from BaseEntity
-                document.getUploadedAt()
-        );
+
+        AttachedDocumentDto dto = new AttachedDocumentDto();
+        dto.setId(document.getId());
+        dto.setFileName(document.getFileName());
+        dto.setStoragePath(document.getStoragePath()); // Reemplazar getUrlStorage()
+        dto.setFileSize(document.getFileSize()); // Reemplazar getDocumentSize()
+        dto.setContentType(document.getContentType());
+        dto.setUploadedAt(document.getUploadedAt());
+        // ... otros campos
+
+        return dto;
     }
 
     /**
-     * Maps an AttachedDocumentDto to an AttachedDocument entity.
-     * This method is part of a Spring-managed component and should not be overridden directly.
-     * If extension is required, consider using composition or a separate mapper.
-     * @param documentDto The AttachedDocumentDto to map.
-     * @return The mapped AttachedDocument entity, or null if the input is null.
+     * Convierte un DTO AttachedDocumentDto a su entidad correspondiente.
+     *
+     * @param dto el DTO a convertir
+     * @return la entidad documento
      */
-    public AttachedDocument mapFrom(final AttachedDocumentDto documentDto) {
-        if (documentDto == null) {
+    public AttachedDocument toEntity(AttachedDocumentDto dto) {
+        if (dto == null) {
             return null;
         }
+
         AttachedDocument entity = new AttachedDocument();
-        entity.setId(documentDto.id());
-        entity.setClienteId(documentDto.clienteId());
-        entity.setDocumentType(documentDto.documentType());
-        entity.setDocumentFormat(documentDto.documentFormat());
-        entity.setFileName(documentDto.fileName());
-        entity.setUrlStorage(documentDto.urlStorage());
-        entity.setDocumentSize(documentDto.documentSize());
-        entity.setCreatedAt(documentDto.created());
-        entity.setUpdatedAt(documentDto.updated());
-        entity.setUploadedAt(documentDto.uploadedAt());
+        entity.setId(dto.getId());
+        entity.setFileName(dto.getFileName());
+        entity.setStoragePath(dto.getStoragePath()); // Reemplazar setUrlStorage()
+        entity.setFileSize(dto.getFileSize()); // Reemplazar setDocumentSize()
+        entity.setContentType(dto.getContentType());
+        entity.setUploadedAt(dto.getUploadedAt());
+        // ... otros campos
+
         return entity;
     }
 }

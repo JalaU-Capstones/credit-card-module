@@ -3,14 +3,11 @@ package org.jala.university.presentation.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.CardService;
 import org.jala.university.domain.entity.Transaction;
 import org.jala.university.domain.valueobject.PurchaseSummary;
-import org.jala.university.presentation.AlertService; // Import AlertService
+import org.jala.university.presentation.AlertService;
 
-/**
- * Controller for the purchase confirmation view.
- */
 public final class PurchaseConfirmationController {
     @FXML
     private Label cardNumberLabel;
@@ -29,28 +26,25 @@ public final class PurchaseConfirmationController {
     @FXML
     private Button cancelButton;
 
-    private final CreditCardService creditCardService;
-    private final AlertService alertService; // Inject AlertService
+    private final CardService cardService;
+    private final AlertService alertService;
     private Transaction transaction;
     private PurchaseSummary summary;
 
-    public PurchaseConfirmationController(final CreditCardService creditCardService,
-                                          final AlertService alertService) { // Add AlertService to constructor
-        this.creditCardService = creditCardService;
+    public PurchaseConfirmationController(final CardService cardService,
+                                          final AlertService alertService) {
+        this.cardService = cardService;
         this.alertService = alertService;
     }
 
-    // Method to set the purchase summary, used by tests
     public void setPurchaseSummary(final PurchaseSummary summary) {
         this.summary = summary;
     }
 
-    // Method to set the transaction, used by tests
     public void setTransaction(final Transaction transaction) {
         this.transaction = transaction;
     }
 
-    // Method to get the transaction, used by tests for verification
     public Transaction getTransaction() {
         return transaction;
     }
@@ -72,10 +66,10 @@ public final class PurchaseConfirmationController {
     }
 
     @FXML
-    public void handleConfirmPurchase() { // Renamed from handleConfirmClick
-        System.out.println("Transaction in handleConfirmPurchase: " + transaction); // Debugging line
+    public void handleConfirmPurchase() {
+        System.out.println("Transaction in handleConfirmPurchase: " + transaction);
         try {
-            creditCardService.processPurchase(transaction);
+            cardService.processPurchase(transaction);
             alertService.showSuccess("Compra Aprobada", "La transacción se ha realizado con éxito.");
             disableButtons();
         } catch (final Exception e) {
@@ -84,7 +78,7 @@ public final class PurchaseConfirmationController {
     }
 
     @FXML
-    public void handleCancel() { // Renamed from handleCancelClick
+    public void handleCancel() {
         System.out.println("Purchase canceled. Navigating back...");
         disableButtons();
     }

@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  * This repository stores {@link CreditCardApplication} objects in a {@link List} for demonstration
  * or testing purposes. It does not provide persistent storage.
  */
-public final class InMemorySolicitudRepository implements SolicitudRepository {
+public class InMemorySolicitudRepository implements SolicitudRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(InMemorySolicitudRepository.class);
 

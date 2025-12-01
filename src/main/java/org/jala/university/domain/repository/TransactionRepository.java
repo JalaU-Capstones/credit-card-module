@@ -1,9 +1,9 @@
 package org.jala.university.domain.repository;
 
+import java.util.UUID;
 import org.jala.university.domain.entity.Transaction;
 
-import java.util.UUID;
-
 public interface TransactionRepository {
+    Transaction save(Transaction transaction);
     Transaction findById(UUID id);
 }

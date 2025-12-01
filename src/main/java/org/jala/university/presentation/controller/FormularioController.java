@@ -28,7 +28,7 @@ import javafx.scene.control.TextField;
 import javafx.util.Duration;
 import org.jala.university.application.service.ApplicationService;
 import org.jala.university.application.service.AuditService;
-import org.jala.university.application.service.CreditCardService;
+import org.jala.university.application.service.CreditCardApplicationService;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.application.service.UserService;
 import org.jala.university.domain.entity.CreditCardApplication;
@@ -122,7 +122,7 @@ public final class FormularioController {
 
     // Injected services
     private final AuditService auditService;
-    private final CreditCardService creditCardService;
+    private final CreditCardApplicationService creditCardApplicationService;
     private final SceneSwitcher sceneSwitcher;
     private final FormularioState formularioState;
     private final SessionService sessionService;
@@ -138,7 +138,7 @@ public final class FormularioController {
      * These dependencies are injected by Spring.
      *
      * @param auditService        Service for auditing user and system actions.
-     * @param creditCardService   Service for credit card application business logic.
+     * @param creditCardApplicationService   Service for credit card application business logic.
      * @param sceneSwitcher       Utility for switching between different FXML scenes.
      * @param formularioState     State management for the credit card application form.
      * @param sessionService      Service for managing user session information.
@@ -148,14 +148,14 @@ public final class FormularioController {
     @Autowired
     public FormularioController(
             final AuditService auditService,
-            final CreditCardService creditCardService,
+            final CreditCardApplicationService creditCardApplicationService,
             final SceneSwitcher sceneSwitcher,
             final FormularioState formularioState,
             final SessionService sessionService,
             final UserService userService,
             final ApplicationService applicationService) {
         this.auditService = auditService;
-        this.creditCardService = creditCardService;
+        this.creditCardApplicationService = creditCardApplicationService;
         this.sceneSwitcher = sceneSwitcher;
         this.formularioState = formularioState;
         this.sessionService = sessionService;
@@ -167,8 +167,7 @@ public final class FormularioController {
      * Retrieves the current {@link CreditCardApplication} from {@link FormularioState}.
      * If the application is null in the state, it logs an error and throws an
      * {@link IllegalStateException}, as the application should always be present
-     * when this controller is active. If the application has no ID, a new UUID
-     * is assigned for UI purposes.
+     * when this controller is active.
      *
      * @return The current {@link CreditCardApplication} instance.
      * @throws IllegalStateException if no {@link CreditCardApplication} is found in state.
@@ -180,7 +179,6 @@ public final class FormularioController {
                     + "This should not happen.");
             throw new IllegalStateException("No CreditCardApplication found in FormularioState.");
         }
-        // The temporary ID assignment logic is now handled in initialize()
         return app;
     }
 
@@ -207,24 +205,20 @@ public final class FormularioController {
             // Nueva solicitud
             LOGGER.info("Creating new credit card application (in-memory only)");
             application = CreditCardApplication.builder()
-                .userId(sessionService.getCurrentUserId())
-                .status(EstadoSolicitud.PENDIENTE)
-                .started(true) // Corregido: de LocalDateTime.now() a true
-                .build();
-            // Generar UUID temporal SOLO para la UI
-            application.setId(UUID.randomUUID());
-            LOGGER.info("Assigned temporary UUID for UI: {}", application.getId());
+                    .userId(sessionService.getCurrentUserId())
+                    .status(EstadoSolicitud.PENDIENTE)
+                    .started(true)
+                    .build();
+            // NO ASIGNAR UUID AQUI. El ID será generado por la base de datos al guardar.
             formularioState.setCreditCardApplication(application);
         } else {
             // Cargar solicitud existente
             LOGGER.info("Loading existing application: {}", application.getId());
-            // Dividir la condición en variables booleanas explícitas para evitar ambigüedades del compilador
             boolean isStatusNotPending = application.getStatus() != EstadoSolicitud.PENDIENTE;
             LocalDateTime submittedTimestamp = application.getSubmittedAt();
             boolean hasBeenSubmitted = submittedTimestamp != null;
 
             if (isStatusNotPending || hasBeenSubmitted) {
-                // Ya fue enviada, hacer read-only
                 makeFormReadOnly();
             }
         }
@@ -330,7 +324,7 @@ public final class FormularioController {
                 LOGGER.debug("ComboBox cbVivienda selected item: '{}'", matchingItem.get());
             } else {
                 LOGGER.warn("Housing type '{}' from application not found in ComboBox items. "
-                        + "Setting cbVivienda to null. Application ID: {}",
+                                + "Setting cbVivienda to null. Application ID: {}",
                         housingTypeFromApp, application.getId());
                 cbVivienda.setValue(null); // Opcional: seleccionar un valor por defecto si no se encuentra
             }
@@ -464,6 +458,7 @@ public final class FormularioController {
         tfIngreso.setDisable(!editable);
         cbMoneda.setDisable(!editable);
         tfOtrosIngresos.setDisable(!editable);
+        cbMoneda.setDisable(!editable);
         tfTotalIngresos.setDisable(!editable);
         tfSaldoCuenta.setDisable(!editable);
         cbMonedaSaldo.setDisable(!editable);
@@ -822,7 +817,7 @@ public final class FormularioController {
                 .collect(Collectors.toSet());
 
         boolean allDocsHaveSize = app.getAttachedDocuments().stream()
-                .allMatch(doc -> doc.getDocumentSize() != null && doc.getDocumentSize() > 0);
+                .allMatch(doc -> doc.getFileSize() != null && doc.getFileSize() > 0);
         if (!allDocsHaveSize) {
             return false;
         }
@@ -907,7 +902,7 @@ public final class FormularioController {
         application.setAddressStreet(tfDirCalle.getText());
         application.setAddressNumber(tfDirNumero.getText());
         application.setAddressZone(tfDirZona.getText());
-        application.setHousingType(cbVivienda.getValue()); // El valor se obtiene directamente del ComboBox
+        application.setHousingType(cbVivienda.getValue());
 
         application.setEmploymentStatus(cbSituacion.getValue());
         application.setCompanyName(tfEmpresa.getText());
@@ -947,30 +942,25 @@ public final class FormularioController {
             return;
         }
         try {
-            // Obtener aplicación temporal de FormularioState
             CreditCardApplication application = formularioState.getCreditCardApplication();
             if (application == null) {
                 showAlert(Alert.AlertType.ERROR, "Error", "No se encontró la solicitud");
                 return;
             }
-            // Guardar el ID temporal para usarlo en el servicio
-            UUID tempId = application.getId();
-            // Establecer estado como PENDIENTE
+
+            // Ensure the application is persisted and has a real ID before final submission
+            // If it's a new application (ID is null), it will be saved and get an ID.
+            // If it's an existing one, it will be updated.
+            updateApplicationFromForm(); // Ensure latest form data is in the application object
             application.setStatus(EstadoSolicitud.PENDIENTE);
             application.setSubmittedAt(LocalDateTime.now());
 
-            LOGGER.info("Submitting application for user: {} (temp ID was: {})",
-                application.getUserId(), tempId);
-
-            // Guardar en BD (ahora SÍ se guardará correctamente)
             CreditCardApplication saved = applicationService.saveApplication(application);
             LOGGER.info("Application submitted successfully with new ID: {}", saved.getId());
             isSubmitted = true;
-            // Mostrar mensaje de éxito
             showAlert(Alert.AlertType.INFORMATION,
-                "Éxito",
-                "Solicitud enviada correctamente con número: " + saved.getRequestNumber());
-            // Navegar de vuelta al dashboard
+                    "Éxito",
+                    "Solicitud enviada correctamente con número: " + saved.getRequestNumber());
             Platform.runLater(() -> {
                 try {
                     formularioState.clear();
@@ -979,9 +969,9 @@ public final class FormularioController {
                     LOGGER.error("Error navigating to dashboard", e);
                 }
             });
-        } catch (jakarta.persistence.OptimisticLockException e) { // Se mantiene por si acaso
+        } catch (jakarta.persistence.OptimisticLockException e) {
             LOGGER.error("OptimisticLockException when submitting application for ID: {}. "
-                    + "Reason: {}",
+                            + "Reason: {}",
                     Optional.ofNullable(formularioState.getCreditCardApplication().getId())
                             .map(UUID::toString).orElse("N/A"), e.getMessage(), e);
             showAlert("La solicitud ha sido modificada por otro usuario o proceso. "
@@ -991,7 +981,6 @@ public final class FormularioController {
                     OperationType.APP_SUBMISSION_FAILED_OPTIMISTIC_LOCK,
                     Optional.ofNullable(formularioState.getCreditCardApplication().getId())
                             .map(UUID::toString).orElse("N/A"));
-            // Revertir estado si falla
             formularioState.getCreditCardApplication().setStatus(EstadoSolicitud.PENDIENTE);
             formularioState.getCreditCardApplication().setSubmittedAt(null);
             isSubmitted = false;
@@ -999,8 +988,8 @@ public final class FormularioController {
         } catch (Exception e) {
             LOGGER.error("Error submitting application", e);
             showAlert(Alert.AlertType.ERROR,
-                "Error",
-                "No se pudo enviar la solicitud: " + e.getMessage());
+                    "Error",
+                    "No se pudo enviar la solicitud: " + e.getMessage());
         }
     }
 
@@ -1046,19 +1035,38 @@ public final class FormularioController {
      */
     @FXML
     private void onUploadDocuments(final ActionEvent event) throws IOException {
-        CreditCardApplication application = getCurrentApplication();
+        CreditCardApplication currentApplication = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
                 OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED,
-                Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
+                Optional.ofNullable(currentApplication.getId()).map(UUID::toString).orElse("N/A"));
 
-        updateApplicationFromForm();
+        updateApplicationFromForm(); // Ensure current form data is in the application object
+
+        CreditCardApplication appToUse;
+
+        // If the application does not have a database-assigned ID, save it first.
+        if (currentApplication.getId() == null) {
+            LOGGER.warn(
+                    "Application has no database-assigned ID. Saving it to generate one before uploading documents.");
+            appToUse = applicationService.saveApplication(currentApplication);
+            formularioState.setCreditCardApplication(appToUse); // Update the state with the newly saved application
+            LOGGER.info("Saved new application with ID: {}", appToUse.getId());
+        } else {
+            // If the application already has an ID, re-fetch it to ensure it's a managed entity
+            // and has the latest version.
+            appToUse = applicationService.getApplicationById(currentApplication.getId())
+                    .orElseThrow(() -> new IllegalStateException("Application not found after update. ID: "
+                            + currentApplication.getId()));
+            formularioState.setCreditCardApplication(appToUse); // Update the state with the managed entity
+            LOGGER.info("Re-fetched existing application with ID: {}", appToUse.getId());
+        }
 
         sceneSwitcher.openModalAndRunCallback(
                 event,
                 CreditCardView.ATTACHED_DOCUMENT.getView().getFileName(),
                 "Adjuntar Documentos",
                 (AttachedDocumentController controller) ->
-                        controller.initData(application),
+                        controller.initData(appToUse),
                 this::updateDocumentsStatusLabel);
     }
 
@@ -1112,7 +1120,7 @@ public final class FormularioController {
         alert.setContentText(message);
         alert.showAndWait();
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
-                OperationType.VALIDATION_ALERT_DISPLAYED, // Added missing OperationType
+                OperationType.VALIDATION_ALERT_DISPLAYED,
                 Optional.ofNullable(formularioState.getCreditCardApplication().getId())
                         .map(UUID::toString).orElse("N/A"));
     }

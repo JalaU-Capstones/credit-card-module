@@ -1,43 +1,35 @@
 package org.jala.university.application.service;
 
+import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.entity.Transaction;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Service interface for card operations.
- */
 public interface CardService {
 
-    /**
-     * Retrieves a card by user ID.
-     *
-     * @param userId the user's UUID
-     * @return the card if found, null otherwise
-     */
-    Card getCardByUserId(UUID userId);
-    /**
-     * Creates a new card based on a credit card application.
-     *
-     * @param application the application to create the card from
-     * @return the created card
-     */
+    CreditCardApplication submitRequest(CreditCardApplication application);
+
+    CreditCardApplication saveWithDocuments(CreditCardApplication application, List<AttachedDocumentDto> documents);
+
+    Optional<CreditCardApplication> findById(UUID id);
+
+    boolean validateCreditLimit(double requestedLimit, double maxLimit);
+
+    double calculateMaxLimit(double monthlyIncome);
+
+    CreditCardApplication updateCreditCardApplication(CreditCardApplication application);
+
+    Transaction processPurchase(Transaction transaction);
+
+    List<Card> getActiveCardsByUser(UUID userId);
+
     Card createCard(CreditCardApplication application);
 
-    /**
-     * Checks if any card exists in the system.
-     *
-     * @return true if any card exists, false otherwise
-     */
-    boolean existsAnyCard();
-
-    /**
-     * Retrieves all cards in the system.
-     * This method is restricted to administrators.
-     *
-     * @return list of all cards
-     */
     List<Card> getAllCards();
+
+    Card getCardByUserId(UUID userId);
 }

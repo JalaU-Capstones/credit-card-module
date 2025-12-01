@@ -43,11 +43,11 @@ public final class SeeCardController {
         try {
             Card card = cardService.getCardByUserId(userId);
             if (card != null) {
-                lblCardType.setText(card.getType().toString());
-                lblCardNumber.setText(card.getMaskedCardNumber());
+                lblCardType.setText(card.getCardType().toString());
+                lblCardNumber.setText(card.getCardNumber());
                 lblExpirationDate.setText(card.getExpirationDate().toString());
-                lblCardHolder.setText(card.getCardholderName());
-                lblCardStatus.setText(card.getStatus());
+                lblCardHolder.setText(card.getUserId().toString()); // Assuming cardholder name is user ID for now
+                lblCardStatus.setText(card.getStatus().toString());
             }
         } catch (Exception e) {
             // Handle exception

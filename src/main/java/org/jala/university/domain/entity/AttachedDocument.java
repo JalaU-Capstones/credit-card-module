@@ -1,16 +1,22 @@
 package org.jala.university.domain.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.jala.university.domain.enums.DocumentFormat;
 import org.jala.university.domain.enums.DocumentType;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Entidad que representa un documento adjunto a una solicitud de tarjeta de crédito.
@@ -25,7 +31,6 @@ import java.util.UUID;
  * @since 2024-01
  */
 @Entity
-@Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -64,34 +69,40 @@ public class AttachedDocument extends BaseEntity {
     private DocumentFormat documentFormat;
 
     /**
-     * El nombre original del archivo del documento.
+     * Nombre original del archivo cuando fue subido.
      */
-    @Column(nullable = false)
+    @Column(name = "file_name", nullable = false)
     private String fileName;
 
     /**
-     * La URL o ruta donde el documento está almacenado.
+     * Ruta de almacenamiento del documento en el sistema de archivos.
      */
-    @Column(nullable = false)
-    private String urlStorage;
+    @Column(name = "storage_path", nullable = false)
+    private String storagePath;
 
     /**
-     * El tamaño del documento en bytes.
+     * Tamaño del archivo en bytes.
      */
-    @Column(nullable = false)
-    private Long documentSize;
+    @Column(name = "file_size")
+    private Long fileSize;
 
     /**
-     * La marca de tiempo cuando el documento fue subido.
+     * Tipo de contenido MIME del documento.
      */
-    @Column(nullable = false)
+    @Column(name = "content_type")
+    private String contentType;
+
+    /**
+     * Fecha y hora en que el documento fue subido.
+     */
+    @Column(name = "uploaded_at")
     private LocalDateTime uploadedAt;
 
     /**
      * Campo transitorio para contener el contenido del archivo temporalmente antes de
      * almacenarlo en el sistema de archivos. Este campo no se persiste en la base de datos.
      */
-    @Transient // Línea dividida
+    @Transient
     private byte[] fileContent;
 
     /**
@@ -146,5 +157,131 @@ public class AttachedDocument extends BaseEntity {
      */
     public void setDocumentType(DocumentType documentType) {
         this.documentType = documentType;
+    }
+
+    /**
+     * Obtiene el formato del documento.
+     *
+     * @return el formato del documento.
+     */
+    public DocumentFormat getDocumentFormat() {
+        return documentFormat;
+    }
+
+    /**
+     * Establece el formato del documento.
+     *
+     * @param documentFormat el formato del documento.
+     */
+    public void setDocumentFormat(DocumentFormat documentFormat) {
+        this.documentFormat = documentFormat;
+    }
+
+    /**
+     * Obtiene el nombre original del archivo.
+     *
+     * @return el nombre original del archivo
+     */
+    public String getFileName() {
+        return fileName;
+    }
+
+    /**
+     * Establece el nombre original del archivo.
+     *
+     * @param fileName el nombre original del archivo
+     */
+    public void setFileName(String fileName) {
+        this.fileName = fileName;
+    }
+
+    /**
+     * Obtiene la ruta de almacenamiento del documento.
+     *
+     * @return la ruta de almacenamiento
+     */
+    public String getStoragePath() {
+        return storagePath;
+    }
+
+    /**
+     * Establece la ruta de almacenamiento del documento.
+     *
+     * @param storagePath la ruta de almacenamiento
+     */
+    public void setStoragePath(String storagePath) {
+        this.storagePath = storagePath;
+    }
+
+    /**
+     * Obtiene el tamaño del archivo en bytes.
+     *
+     * @return el tamaño del archivo en bytes
+     */
+    public Long getFileSize() {
+        return fileSize;
+    }
+
+    /**
+     * Establece el tamaño del archivo en bytes.
+     *
+     * @param fileSize el tamaño del archivo en bytes
+     */
+    public void setFileSize(Long fileSize) {
+        this.fileSize = fileSize;
+    }
+
+    /**
+     * Obtiene el tipo de contenido MIME del documento.
+     *
+     * @return el tipo de contenido MIME
+     */
+    public String getContentType() {
+        return contentType;
+    }
+
+    /**
+     * Establece el tipo de contenido MIME del documento.
+     *
+     * @param contentType el tipo de contenido MIME
+     */
+    public void setContentType(String contentType) {
+        this.contentType = contentType;
+    }
+
+    /**
+     * Obtiene la fecha y hora de subida del documento.
+     *
+     * @return la fecha y hora de subida
+     */
+    public LocalDateTime getUploadedAt() {
+        return uploadedAt;
+    }
+
+    /**
+     * Establece la fecha y hora de subida del documento.
+     *
+     * @param uploadedAt la fecha y hora de subida
+     */
+    public void setUploadedAt(LocalDateTime uploadedAt) {
+        this.uploadedAt = uploadedAt;
+    }
+
+    /**
+     * Obtiene el contenido del archivo.
+     *
+     * @return el contenido del archivo en un array de bytes.
+     */
+    public byte[] getFileContent() {
+        return fileContent;
+    }
+
+    /**
+     * Establece el contenido del archivo.
+     *
+     * @param fileContent el contenido del archivo en un array de bytes.
+     */
+    public void setFileContent(byte[] fileContent) {
+        this.fileContent = fileContent;
     }
 }

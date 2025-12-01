@@ -1,28 +1,44 @@
 package org.jala.university.domain.enums;
 
 /**
- * Enumerates the supported document formats for attached files.
- * These formats are typically used for identification, income proof, or credit reports.
+ * Enumera los formatos de documento soportados por el sistema.
+ * Define los tipos de archivo que pueden ser procesados y almacenados.
  */
 public enum DocumentFormat {
-    /**
-     * Represents the Portable Document Format.
-     */
     PDF,
-    /**
-     * Represents the Joint Photographic Experts Group format (common extension).
-     */
-    JPG,
-    /**
-     * Represents the Joint Photographic Experts Group format.
-     */
-    JPEG, // Added JPEG enum value
-    /**
-     * Represents the Portable Network Graphics format.
-     */
+    JPEG,
     PNG,
+    GIF,
+    DOC,
+    DOCX,
+    XLS,
+    XLSX,
+    TXT,
+    OTHER;
+
     /**
-     * Represents an unknown or unsupported format.
+     * Obtiene el formato de documento basado en la extensión del archivo.
+     *
+     * @param fileName nombre del archivo con extensión
+     * @return el formato de documento correspondiente
      */
-    UNKNOWN
+    public static DocumentFormat fromFileName(String fileName) {
+        if (fileName == null) {
+            return OTHER;
+        }
+
+        String extension = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
+        switch (extension) {
+            case "pdf": return PDF;
+            case "jpg": case "jpeg": return JPEG;
+            case "png": return PNG;
+            case "gif": return GIF;
+            case "doc": return DOC;
+            case "docx": return DOCX;
+            case "xls": return XLS;
+            case "xlsx": return XLSX;
+            case "txt": return TXT;
+            default: return OTHER;
+        }
+    }
 }

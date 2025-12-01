@@ -29,6 +29,7 @@ public final class TransactionHistoryController {
 
     private static final int FALLBACK_ACTIVATION_YEARS_AGO = 5;
     private static final int LAST_MONTH_OF_YEAR = 12;
+    private static final int VISIBLE_CARD_DIGITS = 4;
 
     @FXML private ComboBox<Card> cardSelectorComboBox;
     @FXML private ComboBox<Month> monthSelectorComboBox;
@@ -89,7 +90,9 @@ public final class TransactionHistoryController {
                 if (card == null) {
                     return null;
                 }
-                return String.format("%s (%s)", card.getMaskedCardNumber(), card.getType().toString());
+                // Corrected method calls
+                return String.format("%s (%s)", getMaskedCardNumber(card.getCardNumber()),
+                        card.getCardType().toString());
             }
 
             @Override
@@ -184,6 +187,19 @@ public final class TransactionHistoryController {
         } catch (Exception e) {
             showError("Error de Navegación", "No se pudo volver a la pantalla principal.");
         }
+    }
+
+    /**
+     * Maska el número de tarjeta, mostrando solo los últimos 4 dígitos.
+     *
+     * @param cardNumber El número de tarjeta completo.
+     * @return El número de tarjeta enmascarado.
+     */
+    private String getMaskedCardNumber(String cardNumber) {
+        if (cardNumber == null || cardNumber.length() <= VISIBLE_CARD_DIGITS) {
+            return cardNumber;
+        }
+        return "************" + cardNumber.substring(cardNumber.length() - VISIBLE_CARD_DIGITS);
     }
 
     private void showError(String title, String content) {

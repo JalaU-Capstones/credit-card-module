@@ -8,6 +8,7 @@ import org.jala.university.domain.repository.NotificationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Primary; // Import for @Primary
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +22,17 @@ import java.util.UUID;
  * Este servicio es responsable de gestionar y enviar notificaciones relacionadas
  * con las solicitudes de tarjetas de crédito y otras operaciones del sistema.
  * </p>
+ * <p>
+ * {@code @Primary} Indica que esta implementación tiene prioridad cuando existen
+ * múltiples beans del mismo tipo. Esta es la implementación por defecto
+ * para NotificationService.
+ * </p>
  *
  * @author Equipo de Desarrollo - Jala University
  * @version 1.0
  * @since 2024-01
  */
+@Primary
 @Service
 public class NotificationServiceImpl implements NotificationService {
 

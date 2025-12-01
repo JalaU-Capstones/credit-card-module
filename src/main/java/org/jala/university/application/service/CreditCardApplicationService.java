@@ -1,63 +1,78 @@
 package org.jala.university.application.service;
 
-import jakarta.transaction.Transactional;
-import org.springframework.stereotype.Service;
-import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.CreditCardApplicationAudit;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationAuditDAO;
-
-import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.jala.university.application.dto.AttachedDocumentDto;
+import org.jala.university.domain.entity.CreditCardApplication;
 
-@Service
-public class CreditCardApplicationService {
+/**
+ * Interfaz para el servicio de gestión de solicitudes de tarjeta de crédito.
+ * Define las operaciones de negocio relacionadas con la creación, actualización,
+ * y consulta de solicitudes, incluyendo la gestión de documentos adjuntos.
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
+ */
+public interface CreditCardApplicationService {
 
-  private final CreditCardApplicationDAO applicationDAO;
-  private final CreditCardApplicationAuditDAO auditDAO;
+    /**
+     * Envía una solicitud de tarjeta de crédito para su procesamiento.
+     *
+     * @param application La solicitud de tarjeta de crédito a enviar.
+     * @return La solicitud de tarjeta de crédito enviada.
+     */
+    CreditCardApplication submitRequest(CreditCardApplication application);
 
-  public CreditCardApplicationService(CreditCardApplicationDAO applicationDAO,
-      CreditCardApplicationAuditDAO auditDAO) {
-    this.applicationDAO = applicationDAO;
-    this.auditDAO = auditDAO;
-  }
+    /**
+     * Guarda una solicitud de tarjeta de crédito junto con sus documentos.
+     *
+     * @param application la solicitud a guardar
+     * @param documents lista de documentos adjuntos
+     * @return la solicitud guardada con documentos
+     */
+    CreditCardApplication saveWithDocuments(CreditCardApplication application,
+        List<AttachedDocumentDto> documents);
 
-  /**
-   * Actualiza la aplicación de tarjeta de crédito. Si algún campo cambia, se guarda un registro de auditoría.
-   *
-   * @param updatedApp La nueva aplicación con la que se actualizará la existente.
-   * @param changedBy El ID del usuario que está realizando los cambios.
-   * @throws RuntimeException Si no se encuentra la aplicación a actualizar.
-   */
-  @Transactional
-  public void updateApplication(CreditCardApplication updatedApp, UUID changedBy) {
-    CreditCardApplication existingApp = applicationDAO.findById(updatedApp.getId())
-        .orElseThrow(() -> new RuntimeException("Application not found"));
+    /**
+     * Busca una solicitud de tarjeta de crédito por su identificador único.
+     *
+     * @param id El ID de la solicitud a buscar.
+     * @return Un Optional que contiene la solicitud encontrada, o vacío si no se encuentra.
+     */
+    Optional<CreditCardApplication> findById(UUID id);
 
-    // Ejemplo de auditoría para fullName
-    if (!existingApp.getFullName().equals(updatedApp.getFullName())) {
-      CreditCardApplicationAudit audit = new CreditCardApplicationAudit();
-      audit.setApplicationId(existingApp.getId());
-      audit.setFieldName("fullName");
-      audit.setOldValue(existingApp.getFullName());
-      audit.setNewValue(updatedApp.getFullName());
-      audit.setChangedAt(LocalDateTime.now());
-      audit.setChangedBy(changedBy);
-      auditDAO.save(audit);
-    }
+    /**
+     * Valida el límite de crédito solicitado contra el límite máximo permitido.
+     *
+     * @param requestedLimit El límite de crédito solicitado por el usuario.
+     * @param maxLimit El límite de crédito máximo permitido.
+     * @return true si el límite solicitado es válido, false en caso contrario.
+     */
+    boolean validateCreditLimit(double requestedLimit, double maxLimit);
 
-    // Actualizar campos básicos
-    existingApp.setFullName(updatedApp.getFullName());
-    existingApp.setMonthlyIncome(updatedApp.getMonthlyIncome());
-    existingApp.setOtherIncome(updatedApp.getOtherIncome());
-    existingApp.setTotalIncome(
-        (updatedApp.getMonthlyIncome() != null ? updatedApp.getMonthlyIncome() : 0.0)
-            + (updatedApp.getOtherIncome() != null ? updatedApp.getOtherIncome() : 0.0)
-    );
-    existingApp.setSubmittedAt(LocalDateTime.now());
+    /**
+     * Calcula el límite de crédito máximo basado en el ingreso mensual.
+     *
+     * @param monthlyIncome El ingreso mensual del solicitante.
+     * @return El límite de crédito máximo calculado.
+     */
+    double calculateMaxLimit(double monthlyIncome);
 
-    // Guardar cambios
-    applicationDAO.update(existingApp);
-  }
+    /**
+     * Actualiza una solicitud de tarjeta de crédito existente.
+     *
+     * @param application La aplicación con los detalles actualizados.
+     * @return La solicitud de tarjeta de crédito actualizada.
+     */
+    CreditCardApplication updateCreditCardApplication(CreditCardApplication application);
 
+    /**
+     * Actualiza una solicitud de tarjeta de crédito con un ID de usuario específico.
+     *
+     * @param application La solicitud de tarjeta de crédito a actualizar.
+     * @param userId El ID del usuario asociado con la solicitud.
+     */
+    void updateApplication(CreditCardApplication application, UUID userId);
 }

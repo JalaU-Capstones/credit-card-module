@@ -1,5 +1,7 @@
 package org.jala.university.application.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -7,19 +9,16 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
-import org.jala.university.application.dto.AttachedDocumentDto;
-import org.jala.university.application.dto.UserDto;
-import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.application.mapper.UserMapper;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.enums.EstadoSolicitud;
+import org.jala.university.domain.repository.CreditCardApplicationRepository;
 import org.jala.university.domain.repository.SolicitudRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.jala.university.domain.enums.UserRole;
 
 /**
  * Implementación de la interfaz {@link ApplicationService}.
@@ -48,36 +47,41 @@ public class ApplicationServiceImpl implements ApplicationService {
     private static final int RANDOM_NUMBER_BOUND = 1000;
 
     private final SolicitudRepository solicitudRepository;
-    private final CreditCardService creditCardService;
+    private final CreditCardApplicationRepository applicationRepository;
+    private final CreditCardApplicationService creditCardApplicationService;
     private final NotificationService notificationService;
     private final UserService userService;
     private final UserMapper userMapper;
-    private final AttachedDocumentMapper attachedDocumentMapper;
+    private final EntityManager entityManager;
 
     /**
      * Construye un {@code ApplicationServiceImpl} con las dependencias necesarias.
      *
      * @param solicitudRepository    El repositorio para la persistencia de solicitudes.
-     * @param creditCardService      El servicio para operaciones relacionadas con tarjetas de crédito.
+     * @param applicationRepository  El repositorio para la persistencia de solicitudes de tarjeta de crédito.
+     * @param creditCardApplicationService El servicio para operaciones relacionadas con
+     *                                     solicitudes de tarjetas de crédito.
      * @param notificationService    El servicio para manejar notificaciones.
      * @param userService            El servicio para operaciones relacionadas con usuarios.
      * @param userMapper             El mapeador para entidades y DTOs de usuario.
-     * @param attachedDocumentMapper El mapeador para entidades y DTOs de documentos adjuntos.
+     * @param entityManager          El gestor de entidades de JPA.
      */
     @Autowired
     public ApplicationServiceImpl(
             SolicitudRepository solicitudRepository,
-            CreditCardService creditCardService,
+            CreditCardApplicationRepository applicationRepository,
+            CreditCardApplicationService creditCardApplicationService,
             NotificationService notificationService,
             UserService userService,
             UserMapper userMapper,
-            AttachedDocumentMapper attachedDocumentMapper) {
+            EntityManager entityManager) {
         this.solicitudRepository = solicitudRepository;
-        this.creditCardService = creditCardService;
+        this.applicationRepository = applicationRepository;
+        this.creditCardApplicationService = creditCardApplicationService;
         this.notificationService = notificationService;
         this.userService = userService;
         this.userMapper = userMapper;
-        this.attachedDocumentMapper = attachedDocumentMapper;
+        this.entityManager = entityManager;
     }
 
     /**
@@ -134,41 +138,23 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     /**
-     * Guarda una solicitud, genera un número de solicitud si es necesario y envía notificaciones.
+     * Saves a credit card application and returns the managed entity
+     * to ensure all fields including version are properly initialized.
+     * Uses the application repository which extends JpaRepository for flush capability.
      *
-     * @param application El objeto {@link CreditCardApplication} a guardar.
-     * @return El objeto {@link CreditCardApplication} guardado, potencialmente con ID o estado actualizados.
+     * @param application the application entity to save
+     * @return the fully managed application entity with version initialized
+     * @throws EntityNotFoundException if application cannot be found after save
      */
     @Override
     @Transactional
     public CreditCardApplication saveApplication(CreditCardApplication application) {
-        LOGGER.info("Saving application for user ID: {}", application.getUserId());
-
-        if (application.getRequestNumber() == null || application.getRequestNumber().isEmpty()) {
-            application.setRequestNumber(generateRequestNumber());
-        }
-
-        List<AttachedDocumentDto> documentDtos = application.getAttachedDocuments().stream()
-                .map(attachedDocumentMapper::mapTo)
-                .collect(Collectors.toList());
-
-        CreditCardApplication savedApplication = creditCardService.saveWithDocuments(application, documentDtos);
-        LOGGER.debug("Application saved successfully with ID: {}", savedApplication.getId());
-
-        notificationService.createNotification(
-                savedApplication.getUserId(),
-                "Tu solicitud ha sido enviada.",
-                savedApplication.getId());
-
-        List<UserDto> creditOfficersDto = userService.getUsersByRole(UserRole.OFICIAL_CREDITO);
-        for (UserDto officerDto : creditOfficersDto) {
-            notificationService.createNotification(
-                    officerDto.getId(),
-                    "Nueva solicitud pendiente de revisión.",
-                    savedApplication.getId());
-        }
-
-        return savedApplication;
+        CreditCardApplication savedApplication = applicationRepository.save(application);
+        // Use entityManager to flush the persistence context to the database
+        entityManager.flush();
+        return applicationRepository.findById(savedApplication.getId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                    "Application not found after save with ID: " + savedApplication.getId()));
     }
 
     /**

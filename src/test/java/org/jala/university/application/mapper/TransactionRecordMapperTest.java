@@ -6,6 +6,7 @@ import org.jala.university.domain.enums.TransactionState;
 import org.jala.university.domain.enums.TransactionType;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal; // Import BigDecimal
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -25,11 +26,11 @@ public class TransactionRecordMapperTest {
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
                 .withDate(testDate)
-                .withAmount(150.75)
+                .withAmount(new BigDecimal("150.75")) // Corrected to BigDecimal
                 .withSourceName("Test Store")
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
-                .withResultingBalance(849.25)
+                .withResultingBalance(new BigDecimal("849.25")) // Corrected to BigDecimal
                 .build();
 
         TransactionRecordMapper mapper = new TransactionRecordMapper();

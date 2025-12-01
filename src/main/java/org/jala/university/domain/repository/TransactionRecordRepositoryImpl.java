@@ -6,10 +6,11 @@ import jakarta.persistence.Query;
 import org.jala.university.domain.entity.TransactionRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Example;
-import org.springframework.data.repository.query.FluentQuery; // Corrected import
+import org.springframework.data.repository.query.FluentQuery;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,8 +22,15 @@ import java.util.function.Function;
 /**
  * JPA-based implementation of the {@link TransactionRecordRepository}.
  * This class is managed by Spring as a Repository bean.
+ * <p>
+ * Esta implementación está marcada con {@link Primary} para resolver la ambigüedad
+ * con el bean generado automáticamente por Spring Data JPA para {@code TransactionRecordRepository}.
+ * Esto asegura que esta implementación sea la preferida cuando Spring necesite inyectar
+ * una instancia de {@code TransactionRecordRepository} sin un calificador específico.
+ * </p>
  */
 @Repository
+@Primary // Anotación @Primary agregada para resolver la ambigüedad de beans
 public class TransactionRecordRepositoryImpl implements TransactionRecordRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TransactionRecordRepositoryImpl.class);
@@ -550,7 +558,6 @@ public class TransactionRecordRepositoryImpl implements TransactionRecordReposit
      * </p>
      *
      * @throws DataAccessException si ocurre un error durante la operación de eliminación
-     * @throws TransactionException si hay un problema con la transacción de base de datos
      */
     @Override
     public void deleteAllInBatch() {

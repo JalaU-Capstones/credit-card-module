@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal; // Import BigDecimal
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
@@ -49,11 +50,11 @@ public class TransactionHistoryServiceTest {
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber(cardNumber)
                 .withDate(LocalDateTime.of(year, month, 15, 10, 30))
-                .withAmount(100.0)
+                .withAmount(new BigDecimal("100.0")) // Corrected to BigDecimal
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Test Store")
-                .withResultingBalance(900.0)
+                .withResultingBalance(new BigDecimal("900.0")) // Corrected to BigDecimal
                 .build();
         List<TransactionRecord> entitiesFromRepo = List.of(mockEntity);
         TransactionRecordDTO mockDto = new TransactionRecordDTO(null, null, null, null, null, null);

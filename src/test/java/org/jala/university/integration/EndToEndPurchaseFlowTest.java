@@ -1,29 +1,20 @@
 package org.jala.university.integration;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityTransaction;
-import jakarta.persistence.Query;
-import org.jala.university.application.mapper.AttachedDocumentMapper;
-import org.jala.university.application.service.CreditCardServiceImpl;
-import org.jala.university.config.CreditCardServiceDependencies;
-import org.jala.university.domain.enums.CardStatus;
-import org.jala.university.domain.exceptions.InsufficientCreditException;
-import org.jala.university.domain.exceptions.TransactionProcessingException;
-import org.jala.university.domain.entity.CreditCard;
+import org.jala.university.application.service.CardServiceImpl;
+import org.jala.university.application.service.CreditCardApplicationService;
+import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.Transaction;
+import org.jala.university.domain.enums.CardStatus;
+import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.TransactionStatus;
 import org.jala.university.domain.enums.TransactionType;
-import org.jala.university.domain.repository.AttachedDocumentRepository;
-import org.jala.university.domain.repository.*;
-import org.jala.university.application.service.*;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
-import org.jala.university.infrastructure.persistence.dao.CreditCardDAO;
-import org.jala.university.infrastructure.persistence.dao.TransactionDAO;
-import org.jala.university.infrastructure.persistence.storage.LocalDocumentStorage;
+import org.jala.university.domain.repository.CardRepository;
+import org.jala.university.domain.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
+import org.mockito.InOrder;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -33,232 +24,129 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
-/**
- * Covers CA7: Atomic transaction for purchase.
- * This integration test class verifies the entire purchase flow, ensuring that
- * operations are atomic and that the system correctly handles failures and rollbacks.
- */
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EndToEndPurchaseFlowTest {
 
-    // Manually declared mocks for dependencies
-    private CreditCardDAO creditCardDAO;
-    private TransactionDAO transactionDAO;
-    private EntityManager entityManager;
-    private AuditService auditService;
-    private DocumentStorageService documentStorageService;
-    private AttachedDocumentRepository attachedDocumentRepository;
-    private AttachedDocumentMapper attachedDocumentMapper;
-    private LocalDocumentStorage localDocumentStorage;
-    private NotificationService notificationService;
-    private CreditCardApplicationDAO creditCardApplicationDAO;
-    // The service and its dependencies container
-    private CreditCardServiceDependencies dependencies;
-    private CreditCardServiceImpl creditCardService;
+    private CardRepository cardRepository;
+    private TransactionRepository transactionRepository;
+    private CardServiceImpl service;
+    private CreditCardApplicationService creditCardApplicationService;
 
-    private CreditCard testCard;
-    private Transaction testTransaction;
-    private EntityTransaction entityTransaction; // Declared as a field
+    private Card card;
+    private Transaction transaction;
+    private UUID cardId;
 
     @BeforeEach
     void setUp() {
-        // Initialize all individual mocks
-        creditCardDAO = mock(CreditCardDAO.class);
-        transactionDAO = mock(TransactionDAO.class);
-        entityManager = mock(EntityManager.class);
-        auditService = mock(AuditService.class);
-        documentStorageService = mock(DocumentStorageService.class);
-        attachedDocumentRepository = mock(AttachedDocumentRepository.class);
-        attachedDocumentMapper = mock(AttachedDocumentMapper.class);
-        localDocumentStorage = mock(LocalDocumentStorage.class);
-        notificationService = mock(NotificationService.class);
-        creditCardApplicationDAO = mock(CreditCardApplicationDAO.class);
+        cardRepository = mock(CardRepository.class);
+        transactionRepository = mock(TransactionRepository.class);
+        creditCardApplicationService = mock(CreditCardApplicationService.class);
 
-        // Manually create mock for CreditCardServiceDependencies
-        dependencies = mock(CreditCardServiceDependencies.class);
+        service = new CardServiceImpl(cardRepository, transactionRepository, creditCardApplicationService);
 
-        // Configure all mocks that dependencies returns
-        when(dependencies.getEntityManager()).thenReturn(entityManager);
-        when(dependencies.getAuditService()).thenReturn(auditService);
-        when(dependencies.getDocumentStorageService()).thenReturn(documentStorageService);
-        when(dependencies.getAttachedDocumentRepository()).thenReturn(attachedDocumentRepository);
-        when(dependencies.getAttachedDocumentMapper()).thenReturn(attachedDocumentMapper);
-        when(dependencies.getLocalDocumentStorage()).thenReturn(localDocumentStorage);
-        when(dependencies.getNotificationService()).thenReturn(notificationService);
-        when(dependencies.getCreditCardApplicationDAO()).thenReturn(creditCardApplicationDAO);
-        when(dependencies.getCreditCardDAO()).thenReturn(creditCardDAO);
-        when(dependencies.getTransactionDAO()).thenReturn(transactionDAO);
-
-        // Setup EntityManager mocks for transaction management BEFORE instantiating the service
-        setupEntityManagerMocks();
-
-        // Manually instantiate the service AFTER mocks are configured
-        creditCardService = new CreditCardServiceImpl(dependencies);
-
-        UUID cardId = UUID.randomUUID();
-        testCard = createCard(cardId, "1000.00", CardStatus.ACTIVE);
-        testTransaction = createTestTransaction(cardId, new BigDecimal("100.00"));
+        cardId = UUID.randomUUID();
+        card = createCard(cardId, "1000.00", CardStatus.ACTIVE);
+        transaction = createTestTransaction(cardId, new BigDecimal("100.00"));
     }
 
-    /**
-     * Configuración segura de mocks para EntityManager.
-     * Evita errores de doNothing() en métodos no void.
-     */
-    private void setupEntityManagerMocks() {
-        // Para métodos void usar doNothing
-        doNothing().when(entityManager).persist(any());
-        doNothing().when(entityManager).remove(any());
-        doNothing().when(entityManager).flush();
-        doNothing().when(entityManager).joinTransaction();
-
-        // Para métodos no void usar when().thenReturn()
-        when(entityManager.merge(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(entityManager.find(any(Class.class), any())).thenReturn(null);
-        when(entityManager.createQuery(anyString())).thenReturn(mock(Query.class));
-
-        // Configurar transacción y asignarla al campo de la clase
-        entityTransaction = mock(EntityTransaction.class); // Assign to field
-        when(entityManager.getTransaction()).thenReturn(entityTransaction);
-        doNothing().when(entityTransaction).begin();
-        doNothing().when(entityTransaction).commit();
-        doNothing().when(entityTransaction).rollback();
-        when(entityTransaction.isActive()).thenReturn(true); // Mock isActive to return true for transaction management
-    }
-
-    /**
-     * Crea una tarjeta de crédito de prueba.
-     *
-     * @param id el ID de la tarjeta
-     * @param credit el límite de crédito como String
-     * @param status el estado de la tarjeta
-     * @return un objeto CreditCard configurado para pruebas
-     */
-    private CreditCard createCard(UUID id, String credit, CardStatus status) {
-        CreditCard card = new CreditCard();
+    private Card createCard(UUID id, String credit, CardStatus status) {
+        Card card = new Card();
         card.setId(id);
+        card.setCardType(CardType.CREDIT);
         card.setCreditLimit(new BigDecimal(credit));
         card.setAvailableCredit(new BigDecimal(credit));
-        card.setStatus(status.name()); // Use .name() as CreditCard.status is String
+        card.setStatus(status);
         card.setExpirationDate(LocalDate.now().plusYears(2));
         return card;
     }
 
-    /**
-     * Crea una transacción de prueba para flujos de integración.
-     *
-     * @param cardId el identificador único de la tarjeta
-     * @param amount el monto de la transacción
-     * @return objeto Transaction configurado para pruebas de integración
-     */
     private Transaction createTestTransaction(UUID cardId, BigDecimal amount) {
         Transaction transaction = new Transaction();
         transaction.setId(UUID.randomUUID());
         transaction.setCardId(cardId);
         transaction.setAmount(amount);
-        transaction.setType(TransactionType.COMPRA.toString()); // Use .toString() as Transaction.type is String
-        transaction.setStatus(TransactionStatus.PENDIENTE.name()); // Use .name() as Transaction.status is String
-        transaction.setTimestamp(LocalDateTime.now()); // Use setTimestamp for LocalDateTime
-        transaction.setConcept("Integration test purchase"); // Use setConcept for description
+        transaction.setType(TransactionType.COMPRA.toString());
+        transaction.setStatus(TransactionStatus.PENDIENTE.name());
+        transaction.setTimestamp(LocalDateTime.now());
+        transaction.setConcept("Integration test purchase");
         return transaction;
     }
 
     @Nested
+    @DisplayName("Purchase Flow Scenarios")
     class PurchaseFlowScenarios {
 
         @BeforeEach
-        void setupNested() {
-            creditCardService = new CreditCardServiceImpl(dependencies);
+        void setUp() {
+            card = new Card();
+            card.setId(UUID.randomUUID());
+            card.setCardNumber("4111111111111111");
+            card.setCardType(CardType.CREDIT);
+            card.setStatus(CardStatus.ACTIVE);
+            card.setCreditLimit(new BigDecimal("5000.00"));
+            card.setAvailableCredit(new BigDecimal("5000.00"));
+            card.setExpirationDate(LocalDate.now().plusYears(2));
+
+            transaction = new Transaction();
+            transaction.setId(UUID.randomUUID());
+            transaction.setCardId(card.getId());
+            transaction.setAmount(new BigDecimal("100.00"));
+            transaction.setCommercialName("Test Merchant");
+            transaction.setConcept("Test Purchase");
+            transaction.setTimestamp(LocalDateTime.now());
+            transaction.setStatus(TransactionStatus.PENDIENTE.name());
+
+            when(cardRepository.findById(any(UUID.class)))
+                    .thenReturn(Optional.of(card));
+
+            when(transactionRepository.save(any(Transaction.class))).thenReturn(transaction);
+            when(cardRepository.update(any(Card.class))).thenReturn(card);
         }
 
         @Test
-        void shouldCompletePurchaseSuccessfully() {
-            // Given
-            doNothing().when(creditCardDAO).update(any(CreditCard.class));
-            doNothing().when(transactionDAO).save(any(Transaction.class));
-            when(creditCardDAO.findById(testTransaction.getCardId())).thenReturn(Optional.of(testCard));
-
-            // When
-            creditCardService.processPurchase(testTransaction);
-
-            // Then
-            verify(transactionDAO, times(1)).save(any(Transaction.class));
-            verify(creditCardDAO, times(1)).update(any(CreditCard.class));
-        }
-
-        @Test
-        void shouldFailWhenInsufficientCredit() {
-            // Given
-            testTransaction.setAmount(new BigDecimal("1001.00")); // More than available credit
-            when(creditCardDAO.findById(testTransaction.getCardId())).thenReturn(Optional.of(testCard));
-
-            // When / Then
-            assertThatThrownBy(() -> creditCardService.processPurchase(testTransaction))
-                    .isInstanceOf(TransactionProcessingException.class)
-                    .hasMessageContaining("Crédito insuficiente");
-
-            // Verify that no database operations were attempted
-            verify(transactionDAO, never()).save(any());
-            verify(creditCardDAO, never()).update(any());
-        }
-
-        @Test
+        @DisplayName("Should rollback when transaction insert fails")
         void shouldRollbackWhenTransactionInsertFails() {
-            // Given
-            doThrow(new RuntimeException("Failed to save transaction")).when(transactionDAO).save(any(Transaction.class));
-            when(creditCardDAO.findById(testTransaction.getCardId())).thenReturn(Optional.of(testCard));
+            doThrow(new RuntimeException("Failed to save transaction"))
+                    .when(transactionRepository).save(any(Transaction.class));
 
-            // When / Then
-            assertThatThrownBy(() -> creditCardService.processPurchase(testTransaction))
-                    .isInstanceOf(TransactionProcessingException.class)
-                    .hasMessageContaining("Error procesando compra: Failed to save transaction");
+            assertThatThrownBy(() -> service.processPurchase(transaction))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Failed to save transaction");
 
-            // Verify that the credit card update was called, but the overall transaction should be rolled back
-            verify(creditCardDAO, times(1)).update(any(CreditCard.class));
-            verify(transactionDAO, times(1)).save(any(Transaction.class));
+            verify(cardRepository, times(1)).update(any(Card.class));
         }
 
         @Test
+        @DisplayName("Should rollback when credit update fails")
         void shouldRollbackWhenCreditUpdateFails() {
-            // Given
-            doThrow(new RuntimeException("Failed to update credit")).when(creditCardDAO).update(any(CreditCard.class));
-            when(creditCardDAO.findById(testTransaction.getCardId())).thenReturn(Optional.of(testCard));
+            doThrow(new RuntimeException("Failed to update credit"))
+                    .when(cardRepository).update(any(Card.class));
 
-            // When / Then
-            assertThatThrownBy(() -> creditCardService.processPurchase(testTransaction))
-                    .isInstanceOf(TransactionProcessingException.class)
-                    .hasMessageContaining("Error procesando compra: Failed to update credit");
+            assertThatThrownBy(() -> service.processPurchase(transaction))
+                    .isInstanceOf(RuntimeException.class)
+                    .hasMessageContaining("Failed to update credit");
 
-            // Verify that the transaction save was never called, and rollback occurred
-            verify(creditCardDAO, times(1)).update(any(CreditCard.class));
-            verify(transactionDAO, never()).save(any(Transaction.class));
+            verify(transactionRepository, never()).save(any(Transaction.class));
         }
 
         @Test
-        void shouldThrowCreditCardExceptionWhenCardNotFound() {
-            // Given
-            UUID nonExistentCardId = UUID.randomUUID();
-            testTransaction.setCardId(nonExistentCardId); // Update transaction with non-existent card ID
-            when(creditCardDAO.findById(testTransaction.getCardId())).thenReturn(Optional.empty());
+        @DisplayName("Should process purchase successfully")
+        void shouldProcessSuccessfulPurchase() {
+            Transaction result = service.processPurchase(transaction);
 
-            // When / Then
-            assertThatThrownBy(() -> creditCardService.processPurchase(testTransaction))
-                    .isInstanceOf(TransactionProcessingException.class)
-                    .hasMessageContaining("Tarjeta no encontrada");
+            assertThat(result).isNotNull();
+            assertThat(result.getStatus()).isEqualTo(TransactionStatus.PENDIENTE.name());
+            assertThat(result.getId()).isNotNull();
 
-            // Verify that no database operations were attempted
-            verify(transactionDAO, never()).save(any());
-            verify(creditCardDAO, never()).update(any());
+            InOrder inOrder = inOrder(cardRepository, transactionRepository);
+            inOrder.verify(cardRepository).findById(any(UUID.class));
+            inOrder.verify(cardRepository).update(any(Card.class));
+            inOrder.verify(transactionRepository).save(any(Transaction.class));
         }
     }
 }

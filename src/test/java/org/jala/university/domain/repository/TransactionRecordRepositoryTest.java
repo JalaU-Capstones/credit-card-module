@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal; // Import BigDecimal
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -48,22 +49,22 @@ public class TransactionRecordRepositoryTest {
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
                 .withDate(LocalDateTime.of(2025, 7, 15, 10, 0))
-                .withAmount(100.0)
+                .withAmount(new BigDecimal("100.0")) // Corrected to BigDecimal
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Test Store")
-                .withResultingBalance(900.0)
+                .withResultingBalance(new BigDecimal("900.0")) // Corrected to BigDecimal
                 .build();
 
         recordInJune = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
                 .withDate(LocalDateTime.of(2025, 6, 30, 23, 59))
-                .withAmount(50.0)
+                .withAmount(new BigDecimal("50.0")) // Corrected to BigDecimal
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Old Store")
-                .withResultingBalance(950.0)
+                .withResultingBalance(new BigDecimal("950.0")) // Corrected to BigDecimal
                 .build();
     }
 
