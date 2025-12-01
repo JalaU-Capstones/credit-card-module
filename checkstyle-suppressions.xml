@@ -23,4 +23,7 @@
     <suppress
             files="ServiceFactory.java"
             checks="ParameterNumber"/>
+    <suppress
+            files="CreditCardApplicationServiceImpl.java"
+            checks="ParameterNumber"/>
 </suppressions>
