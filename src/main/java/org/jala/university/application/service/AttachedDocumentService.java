@@ -1,10 +1,10 @@
 package org.jala.university.application.service;
 
+import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.domain.entity.AttachedDocument;
+import org.jala.university.domain.entity.CreditCardApplication;
 
-import java.io.IOException;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Interfaz para el servicio de gestión de documentos adjuntos.
@@ -18,37 +18,37 @@ import java.util.UUID;
 public interface AttachedDocumentService {
 
     /**
-     * Guarda un documento adjunto y lo vincula a una solicitud de tarjeta de crédito.
-     * Este método maneja el almacenamiento físico del archivo y la persistencia de sus metadatos.
+     * Saves a document for the specified application using a fully managed
+     * application entity to prevent detached entity version issues.
+     * This method ensures the application entity is retrieved fresh from
+     * the database to maintain persistence context integrity.
      *
-     * @param fileData Los datos del archivo a guardar, encapsulados en un objeto FileData.
-     * @param applicationId El ID de la solicitud de tarjeta de crédito a la que se adjuntará el documento.
-     * @param documentType El tipo de documento (e.g., IDENTIFICACION, COMPROBANTE_INGRESOS).
-     * @param clienteId El ID del cliente propietario del documento.
-     * @return La entidad AttachedDocument guardada.
-     * @throws IOException Si ocurre un error durante el almacenamiento físico del archivo.
-     * @throws java.util.NoSuchElementException Si la solicitud de tarjeta de crédito no se encuentra.
+     * @param application the application entity (may be detached)
+     * @param document the document entity to save
+     * @return the saved attached document entity
+     * @throws jakarta.persistence.EntityNotFoundException if the application cannot be found
      */
-    AttachedDocument saveDocumentForApplication(
-            FileData fileData,
-            UUID applicationId,
-            org.jala.university.domain.enums.DocumentType documentType,
-            UUID clienteId) throws IOException;
+    AttachedDocument saveDocumentForApplication(CreditCardApplication application, AttachedDocument document);
 
     /**
-     * Guarda múltiples documentos para una solicitud específica.
+     * Saves all documents for the application using a fully managed
+     * application entity to prevent detached entity version issues.
+     * This method ensures batch document saving with proper entity state management.
      *
-     * @param filesData Lista de objetos FileData, cada uno representando un documento a guardar.
-     * @param applicationId El ID de la solicitud de tarjeta de crédito a la que se adjuntarán los documentos.
-     * @param documentTypes Lista de tipos de documentos correspondientes a cada FileData.
-     * @param clienteId El ID del cliente propietario de los documentos.
-     * @return Una lista de entidades AttachedDocument guardadas.
-     * @throws IOException Si ocurre un error durante el almacenamiento físico de algún documento.
-     * @throws java.util.NoSuchElementException Si la solicitud de tarjeta de crédito no se encuentra.
+     * @param application the application entity
+     * @param documents list of documents to save
+     * @return list of saved attached document entities
+     * @throws jakarta.persistence.EntityNotFoundException if the application cannot be found
      */
-    List<AttachedDocument> saveAllDocumentsForApplication(
-            List<FileData> filesData,
-            UUID applicationId,
-            List<org.jala.university.domain.enums.DocumentType> documentTypes,
-            UUID clienteId) throws IOException;
+    List<AttachedDocument> saveAllDocumentsForApplication(CreditCardApplication application,
+                                                           List<AttachedDocument> documents);
+
+    /**
+     * Guarda un DTO de documento adjunto. Este método es para operaciones directas
+     * con DTOs y no maneja el almacenamiento físico de archivos.
+     *
+     * @param documentDto El DTO del documento a guardar.
+     * @return El DTO del documento guardado.
+     */
+    AttachedDocumentDto save(AttachedDocumentDto documentDto);
 }

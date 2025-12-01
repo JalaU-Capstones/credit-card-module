@@ -1,24 +1,32 @@
 package org.jala.university.presentation.controller;
 
 import java.io.IOException;
-import java.util.ArrayList; // Added import for ArrayList
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID; // Import UUID
 import java.util.stream.Collectors;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.VBox;
+import org.jala.university.application.service.ApplicationService;
 import org.jala.university.application.service.CardService;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.presentation.util.SceneSwitcher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 
 @Controller
 public final class EvaluacionSolicitudesController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EvaluacionSolicitudesController.class);
 
     @FXML
     private VBox panelDetalles;
@@ -58,23 +66,24 @@ public final class EvaluacionSolicitudesController {
     private ProgressIndicator progressIndicator;
 
     private CreditCardApplication currentApplication;
-    private final CreditCardApplicationDAO creditCardApplicationDAO;
+    private UUID actingUserId; // New field to store the acting user's ID
+    private final ApplicationService applicationService;
     private final SceneSwitcher sceneSwitcher;
     private final CardService cardService;
 
+    @Autowired
     public EvaluacionSolicitudesController(
-            CreditCardApplicationDAO creditCardApplicationDAO,
+            ApplicationService applicationService,
             SceneSwitcher sceneSwitcher,
             CardService cardService) {
-        this.creditCardApplicationDAO = creditCardApplicationDAO;
+        this.applicationService = applicationService;
         this.sceneSwitcher = sceneSwitcher;
         this.cardService = cardService;
     }
 
     @FXML
     public void initialize() {
-        // Initialize any components or hide elements if necessary
-        panelDetalles.setVisible(false); // Hide details until an application is set
+        panelDetalles.setVisible(false);
     }
 
     public void setApplication(CreditCardApplication application) {
@@ -85,7 +94,6 @@ public final class EvaluacionSolicitudesController {
             lblDni.setText(application.getDocumentNumber());
             lblTelefono.setText(application.getPhoneNumber());
             lblEmail.setText(application.getEmail());
-            // Corrected: getAddress() -> concatenate address fields
             String fullAddress = String.format("%s %s, %s, %s, %s %s",
                     Objects.toString(application.getAddressStreet(), ""),
                     Objects.toString(application.getAddressNumber(), ""),
@@ -98,7 +106,6 @@ public final class EvaluacionSolicitudesController {
 
             lblEmpresa.setText(application.getCompanyName());
             lblCargo.setText(application.getPosition());
-            // Corrected: getSeniority() -> getEmploymentTenureMonths()
             lblAntiguedad.setText(String.format("%d meses",
                     application.getEmploymentTenureMonths()));
             lblTipoContrato.setText(application.getContractType());
@@ -126,26 +133,62 @@ public final class EvaluacionSolicitudesController {
         }
     }
 
+    /**
+     * Sets the ID of the user currently performing actions in this controller.
+     * This ID is used for auditing and notification purposes.
+     *
+     * @param actingUserId The UUID of the acting user.
+     */
+    public void setActingUserId(UUID actingUserId) {
+        this.actingUserId = actingUserId;
+    }
+
     @FXML
     private void handleAprobar(ActionEvent event) throws IOException {
         if (currentApplication != null) {
-            creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "APROBADA");
-            cardService.createCard(currentApplication);
-            System.out.println("Solicitud " + currentApplication.getRequestNumber() + " aprobada y tarjeta creada.");
-            // Corrected: Pass Node directly
-            sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
-                    "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
+            try {
+                if (actingUserId == null) {
+                    showAlert("Error de Sesión",
+                        "No se pudo identificar al oficial de crédito.",
+                        Alert.AlertType.ERROR);
+                    return;
+                }
+                applicationService.updateApplicationStatus(currentApplication.getId(),
+                        EstadoSolicitud.APROBADA.name(), actingUserId); // Pass actingUserId
+                cardService.createCard(currentApplication);
+                System.out.println("Solicitud " + currentApplication.getRequestNumber()
+                        + " aprobada y tarjeta creada.");
+                sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
+                        "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
+            } catch (Exception e) {
+                LOGGER.error("Error approving application {}", currentApplication.getId(), e);
+                showAlert("Error",
+                          "No se pudo aprobar la solicitud: " + e.getMessage(),
+                          Alert.AlertType.ERROR);
+            }
         }
     }
 
     @FXML
     private void handleRechazar(ActionEvent event) throws IOException {
         if (currentApplication != null) {
-            creditCardApplicationDAO.updateApplicationStatus(currentApplication.getId(), "RECHAZADA");
-            System.out.println("Solicitud " + currentApplication.getRequestNumber() + " rechazada.");
-            // Corrected: Pass Node directly
-            sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
-                    "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
+            try {
+                if (actingUserId == null) {
+                    showAlert("Error de Sesión",
+                        "No se pudo identificar al oficial de crédito.",
+                        Alert.AlertType.ERROR);
+                    return;
+                }
+                applicationService.updateApplicationStatus(currentApplication.getId(),
+                        EstadoSolicitud.RECHAZADA.name(), actingUserId); // Pass actingUserId
+                System.out.println("Solicitud " + currentApplication.getRequestNumber()
+                        + " rechazada.");
+                sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
+                        "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
+            } catch (Exception e) {
+                LOGGER.error("Error rejecting application {}", currentApplication.getId(), e);
+                showAlert("Error", "No se pudo rechazar la solicitud: " + e.getMessage(), Alert.AlertType.ERROR);
+            }
         }
     }
 
@@ -160,5 +203,13 @@ public final class EvaluacionSolicitudesController {
     private void handleVolver(ActionEvent event) throws IOException {
         sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
                 "/credit-officer-view.fxml", "Panel del Oficial de Crédito");
+    }
+
+    private void showAlert(String title, String message, Alert.AlertType alertType) {
+        Alert alert = new Alert(alertType);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }

@@ -7,7 +7,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.stage.Stage;
-import org.jala.university.application.service.ApplicationService;
+import org.jala.university.application.service.ApplicationService; // Keep ApplicationService
 import org.jala.university.application.service.CardService;
 import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.Card;
@@ -57,7 +57,7 @@ public class MainViewController {
     private final SceneSwitcher sceneSwitcher;
     private final SessionService sessionService;
     private final CardService cardService;
-    private final ApplicationService applicationService;
+    private final ApplicationService applicationService; // Keep ApplicationService
     private final FormularioState formularioState;
     private UUID currentUserId;
 
@@ -66,12 +66,12 @@ public class MainViewController {
             final SceneSwitcher sceneSwitcher,
             final SessionService sessionService,
             final CardService cardService,
-            final ApplicationService applicationService,
+            final ApplicationService applicationService, // Keep ApplicationService
             final FormularioState formularioState) {
         this.sceneSwitcher = sceneSwitcher;
         this.sessionService = sessionService;
         this.cardService = cardService;
-        this.applicationService = applicationService;
+        this.applicationService = applicationService; // Keep ApplicationService
         this.formularioState = formularioState;
     }
 
@@ -399,7 +399,12 @@ public class MainViewController {
      */
     @FXML
     public void handleActualizar(final ActionEvent event) {
-        showAlert(Alert.AlertType.INFORMATION, "Actualizar", "Formulario de actualización disponible próximamente.");
+        try {
+            sceneSwitcher.switchScene(event, "/Formulario.fxml", "Solicitud de Tarjeta");
+        } catch (IOException e) {
+            LOGGER.error("Error opening application form", e);
+            showAlert(Alert.AlertType.ERROR, "Error", "No se pudo abrir el formulario de solicitud");
+        }
     }
 
     /**
@@ -441,39 +446,5 @@ public class MainViewController {
                 System.err.println("Controller no es ReceiptViewController: " + controller.getClass());
             }
         }, null);
-    }
-
-    /**
-     * Handles the action to update a card.
-     * Subclasses extending this behavior should document any additional preconditions or side effects.
-     * @param event the action event.
-     */
-    @FXML
-    public void onUpdateCard(ActionEvent event) {
-        try {
-            if (currentUserId == null) {
-                LOGGER.warn("No user is logged in to update a card.");
-                return;
-            }
-
-            CreditCardApplication currentApplication = applicationService.getApplicationByUserId(currentUserId);
-            if (currentApplication == null) {
-                LOGGER.warn("No credit card application found for user: {}", currentUserId);
-                return;
-            }
-
-            sceneSwitcher.openModalAndRunCallback(event, "/credit-card-update.fxml", "Actualizar Tarjeta",
-                    (controller) -> {
-                if (controller instanceof CreditCardViewController) {
-                    CreditCardViewController ccController = (CreditCardViewController) controller;
-                    ccController.setCreditCardApplication(currentApplication);
-                } else {
-                    LOGGER.error("Controller is not of type CreditCardViewController: {}", controller.getClass());
-                }
-            }, null);
-
-        } catch (Exception ex) {
-            LOGGER.error("Error opening the card update modal: {}", ex.getMessage(), ex);
-        }
     }
 }

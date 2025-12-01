@@ -7,6 +7,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import org.jala.university.application.service.SessionService; // Import SessionService
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.jala.university.presentation.util.SceneSwitcher;
@@ -16,6 +17,7 @@ import javafx.scene.input.MouseEvent;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 @Controller
 public final class CreditOfficerViewController {
@@ -38,12 +40,16 @@ public final class CreditOfficerViewController {
     @FXML
     private TableColumn<CreditCardApplication, String> requestNumberColumn;
 
-    private final CreditCardApplicationDAO dao;
+    private final CreditCardApplicationDAO creditCardApplicationDAO;
     private final SceneSwitcher sceneSwitcher;
+    private final SessionService sessionService; // Injected SessionService
 
-    public CreditOfficerViewController(CreditCardApplicationDAO dao, SceneSwitcher sceneSwitcher) {
-        this.dao = dao;
+    public CreditOfficerViewController(CreditCardApplicationDAO creditCardApplicationDAO,
+                                       SceneSwitcher sceneSwitcher,
+                                       SessionService sessionService) { // Added SessionService
+        this.creditCardApplicationDAO = creditCardApplicationDAO;
         this.sceneSwitcher = sceneSwitcher;
+        this.sessionService = sessionService; // Assigned
     }
 
     @FXML
@@ -59,7 +65,7 @@ public final class CreditOfficerViewController {
 
         dateColumn.setCellValueFactory(cellData ->
                 new SimpleStringProperty(
-                        cellData.getValue().getSubmittedAt() != null // Changed from getSubmissionDate()
+                        cellData.getValue().getSubmittedAt() != null
                                 ? cellData.getValue().getSubmittedAt()
                                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                                 : "—"
@@ -76,7 +82,7 @@ public final class CreditOfficerViewController {
 
     private void loadApplications() {
         ObservableList<CreditCardApplication> data =
-                FXCollections.observableArrayList(dao.findAll()); // CAMBIO AQUI: Usar findAll()
+                FXCollections.observableArrayList(creditCardApplicationDAO.findAll());
         applicationsTable.setItems(data);
     }
 
@@ -85,12 +91,15 @@ public final class CreditOfficerViewController {
         if (event.getClickCount() == 2) { // Double-click
             CreditCardApplication selectedApplication = applicationsTable.getSelectionModel().getSelectedItem();
             if (selectedApplication != null) {
-                // Using the modified switchScene that accepts a Node
+                UUID actingUserId = sessionService.getCurrentUserId(); // Get acting user ID
                 sceneSwitcher.switchScene(
-                        (javafx.scene.Node) event.getSource(), // Pass the Node directly
-                        "/evaluacion-solicitudes.fxml", // Corrected path to be absolute
+                        (javafx.scene.Node) event.getSource(),
+                        "/evaluacion-solicitudes.fxml",
                         "Evaluación de Solicitud",
-                        (EvaluacionSolicitudesController controller) -> controller.setApplication(selectedApplication)
+                        (EvaluacionSolicitudesController controller) -> {
+                            controller.setApplication(selectedApplication);
+                            controller.setActingUserId(actingUserId); // Pass acting user ID
+                        }
                 );
             }
         }

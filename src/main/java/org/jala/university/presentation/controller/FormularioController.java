@@ -25,8 +25,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import org.jala.university.application.service.ApplicationService;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardApplicationService;
 import org.jala.university.application.service.SessionService;
@@ -62,6 +62,8 @@ public final class FormularioController {
     private static final int SPINNER_MAX_ANTIQUITY = 60;
     private static final int MIN_AGE = 18;
     private static final int MAX_AGE = 100;
+    private static final double MAX_CREDIT_LIMIT_PERCENTAGE = 0.40;
+
 
     // FXML elements for personal data
     @FXML private ComboBox<String> cbTipoDoc;
@@ -102,6 +104,13 @@ public final class FormularioController {
     @FXML private CheckBox chkCentrales;
     @FXML private TextField tfSaldoCuenta;
 
+    // FXML elements for dynamic credit card fields
+    @FXML private VBox creditSection;
+    @FXML private Button validateCreditLimitButton;
+    @FXML private TextField creditLimitField;
+    @FXML private TextField maxCreditLimitField;
+    @FXML private Label maxCreditLimitLabel;
+
     // FXML elements for actions and status display
     @FXML private Button submitButton;
     @FXML private Label lblTimer;
@@ -127,7 +136,6 @@ public final class FormularioController {
     private final FormularioState formularioState;
     private final SessionService sessionService;
     private final UserService userService;
-    private final ApplicationService applicationService;
 
     private boolean isSubmitted = false;
 
@@ -143,7 +151,6 @@ public final class FormularioController {
      * @param formularioState     State management for the credit card application form.
      * @param sessionService      Service for managing user session information.
      * @param userService         Service for user-related operations.
-     * @param applicationService  Service for managing credit card applications.
      */
     @Autowired
     public FormularioController(
@@ -152,15 +159,13 @@ public final class FormularioController {
             final SceneSwitcher sceneSwitcher,
             final FormularioState formularioState,
             final SessionService sessionService,
-            final UserService userService,
-            final ApplicationService applicationService) {
+            final UserService userService) {
         this.auditService = auditService;
         this.creditCardApplicationService = creditCardApplicationService;
         this.sceneSwitcher = sceneSwitcher;
         this.formularioState = formularioState;
         this.sessionService = sessionService;
         this.userService = userService;
-        this.applicationService = applicationService;
     }
 
     /**
@@ -257,10 +262,138 @@ public final class FormularioController {
             CreditCardApplication currentApp = getCurrentApplication();
             currentApp.setCardTypeRequested(newV);
             formularioState.setCreditCardApplication(currentApp);
+            updateFormForCardType(newV); // Call the new method here
             validateForm();
         });
 
         loadApplicationData();
+        setupCardTypeListener(); // Call the new method here
+        initializeDynamicForm(); // Call the new method here
+    }
+
+    /**
+     * Sets up the card type selection listener to dynamically show/hide
+     * credit-related fields based on the selected card type.
+     */
+    private void setupCardTypeListener() {
+        cbTipoTarjeta.valueProperty().addListener((observable, oldValue, newValue) -> {
+            updateFormForCardType(newValue);
+        });
+    }
+
+    /**
+     * Actualiza la visibilidad de los campos de límite de crédito según el tipo de tarjeta seleccionado.
+     *
+     * <p>Para tarjetas de CRÉDITO: muestra y habilita todos los campos relacionados con límite.
+     * Para tarjetas de DÉBITO: oculta todos los campos de límite y resetea los valores a null.</p>
+     *
+     * @param cardType El tipo de tarjeta seleccionado (CREDIT o DEBIT)
+     */
+    private void updateFormForCardType(CardType cardType) {
+        boolean isCreditCard = (cardType == CardType.CREDIT);
+        if (creditSection != null) {
+            creditSection.setVisible(isCreditCard);
+            creditSection.setManaged(isCreditCard);
+        }
+        if (isCreditCard) {
+            // HABILITAR CAMPOS PARA TARJETA DE CRÉDITO
+            if (validateCreditLimitButton != null) {
+                validateCreditLimitButton.setDisable(false);
+            }
+            if (creditLimitField != null) {
+                creditLimitField.setDisable(false);
+                creditLimitField.setEditable(true);
+            }
+            if (maxCreditLimitField != null) {
+                maxCreditLimitField.setDisable(false);
+            }
+        } else {
+            // DESHABILITAR CAMPOS PARA TARJETA DE DÉBITO
+            if (validateCreditLimitButton != null) {
+                validateCreditLimitButton.setDisable(true);
+            }
+            if (creditLimitField != null) {
+                creditLimitField.setDisable(true);
+                creditLimitField.clear();
+                creditLimitField.setPromptText("No aplica para débito");
+            }
+            if (maxCreditLimitField != null) {
+                maxCreditLimitField.setDisable(true);
+                maxCreditLimitField.clear();
+            }
+            if (creditLimitLabel != null) {
+                creditLimitLabel.setText("N/A (Débito)");
+                creditLimitLabel.setStyle("-fx-text-fill: #666;");
+            }
+        }
+        validateForm();
+    }
+
+
+    /**
+     * Initializes the dynamic form state based on the current application data.
+     */
+    private void initializeDynamicForm() {
+        CreditCardApplication application = getCurrentApplication();
+        if (application != null && application.getCardTypeRequested() != null) {
+            updateFormForCardType(application.getCardTypeRequested());
+        } else if (cbTipoTarjeta.getValue() != null) {
+            updateFormForCardType(cbTipoTarjeta.getValue());
+        }
+    }
+
+    /**
+     * Clears credit limit validation state and messages for debit cards
+     * with null safety checks.
+     */
+    private void clearCreditLimitValidation() {
+        // Clear any credit limit validation errors with null checks
+        if (creditLimitField != null) {
+            creditLimitField.setStyle("");
+            creditLimitField.setText(""); // Clear the text as well
+        } else {
+            LOGGER.warn("creditLimitField is null - FXML injection may have failed");
+        }
+        if (maxCreditLimitField != null) {
+            maxCreditLimitField.setStyle("");
+            maxCreditLimitField.setText(""); // Clear the text as well
+        } else {
+            LOGGER.warn("maxCreditLimitField is null - FXML injection may have failed");
+        }
+        if (creditLimitLabel != null) {
+            creditLimitLabel.setText("Pendiente"); // Reset label
+        } else {
+            LOGGER.warn("creditLimitLabel is null - FXML injection may have failed");
+        }
+    }
+
+    /**
+     * Updates the credit limit fields on the form with null-safe checks.
+     * This method ensures that if the FXML fields are not injected properly,
+     * the application won't crash with NullPointerException.
+     */
+    private void updateCreditLimitFields() {
+        CreditCardApplication application = getCurrentApplication();
+        // Safe null checking for creditLimitField
+        if (creditLimitField != null) {
+            if (application.getCreditLimit() != null) {
+                creditLimitField.setText(String.valueOf(application.getCreditLimit()));
+            } else {
+                creditLimitField.setText("");
+            }
+        } else {
+            LOGGER.warn("creditLimitField is null - FXML injection may have failed");
+        }
+        // Safe null checking for maxCreditLimitField
+        if (maxCreditLimitField != null) {
+            if (application.getMaxCreditLimit() != null) {
+                maxCreditLimitField.setText(String.valueOf(application.getMaxCreditLimit()));
+            } else {
+                maxCreditLimitField.setText("");
+            }
+        } else {
+            LOGGER.warn("maxCreditLimitField is null - FXML injection may have failed");
+        }
     }
 
     /**
@@ -360,6 +493,7 @@ public final class FormularioController {
 
         updateCreditLimitLabel();
         updateDocumentsStatusLabel();
+        updateCreditLimitFields(); // Update new fields
 
         recalcTotal();
         validateForm();
@@ -428,11 +562,13 @@ public final class FormularioController {
     }
 
     /**
-     * Sets the editability of all form fields.
+     * Sets the editability of all form fields with enhanced null safety
+     * for credit-related fields.
      *
-     * @param editable true to enable editing, false to disable.
+     * @param editable true to enable editing, false to disable
      */
     private void setFormEditable(final boolean editable) {
+        // ... (código existente para otros campos)
         cbTipoDoc.setDisable(!editable);
         tfNumDoc.setDisable(!editable);
         tfNombre.setDisable(!editable);
@@ -466,6 +602,18 @@ public final class FormularioController {
         chkTerminos.setDisable(!editable);
         chkCentrales.setDisable(!editable);
         submitButton.setDisable(!editable);
+        // CAMPOS DE CRÉDITO - SOLO HABILITAR SI ES TARJETA DE CRÉDITO
+        boolean isCreditCard = getCurrentApplication().getCardTypeRequested() == CardType.CREDIT;
+        if (validateCreditLimitButton != null) {
+            validateCreditLimitButton.setDisable(!editable || !isCreditCard);
+        }
+        if (creditLimitField != null) {
+            creditLimitField.setDisable(!editable || !isCreditCard);
+            creditLimitField.setEditable(editable && isCreditCard); // ← AÑADIR
+        }
+        if (maxCreditLimitField != null) {
+            maxCreditLimitField.setDisable(!editable || !isCreditCard);
+        }
     }
 
     /**
@@ -735,45 +883,71 @@ public final class FormularioController {
         }
         if (!chkCentrales.isSelected()) {
             errors.append("Debe autorizar la consulta de centrales de riesgo y tratamiento ");
-            errors.append("de datos personales.\n");
             validationStatusMessages.append("Autorizar tratamiento de datos, ");
             isValid = false;
         }
         return isValid;
     }
 
+
     /**
-     * Validates the credit limit and attached documents status.
+     * Valida el límite de crédito y los documentos adjuntos según el tipo de tarjeta.
      *
-     * @param errors                 StringBuilder to append detailed error messages.
-     * @param validationStatusMessages StringBuilder to append concise validation status messages.
-     * @return true if credit limit is calculated and documents are attached, false otherwise.
+     * <p>Para tarjetas de CRÉDITO: valida que el límite esté calculado y los documentos completos.
+     * Para tarjetas de DÉBITO: solo valida documentos (ID), ignora límite de crédito.</p>
+     *
+     * @param errors StringBuilder para mensajes de error detallados
+     * @param validationStatusMessages StringBuilder para mensajes de estado de validación
+     * @return true si la validación es exitosa, false en caso contrario
      */
     private boolean validateCreditAndDocuments(final StringBuilder errors,
                                                final StringBuilder validationStatusMessages) {
         CreditCardApplication application = getCurrentApplication();
         boolean isValid = true;
-        if (application.getCreditLimit() == null || application.getCreditLimit() <= 0) {
-            errors.append("Debe calcular y validar el límite de crédito.\n");
-            validationStatusMessages.append("Calcular límite de crédito, ");
-            isValid = false;
-            creditLimitLabel.setText("Pendiente");
+
+        // Validar límite SOLO para tarjetas de crédito
+        if (application.getCardTypeRequested() == CardType.CREDIT) {
+            if (application.getCreditLimit() == null || application.getCreditLimit() <= 0) {
+                errors.append("Debe calcular y validar el límite de crédito.\n");
+                validationStatusMessages.append("Calcular límite de crédito, ");
+                isValid = false;
+                if (creditLimitLabel != null) {
+                    creditLimitLabel.setText("Pendiente");
+                }
+            } else {
+                if (creditLimitLabel != null) {
+                    creditLimitLabel.setText(String.format("%.2f %s",
+                        application.getCreditLimit(),
+                        application.getIncomeCurrency()));
+                }
+            }
         } else {
-            creditLimitLabel.setText(String.format("%.2f %s", application.getCreditLimit(),
-                    application.getIncomeCurrency()));
+            // Para tarjetas de débito, asegurar que los límites estén en null
+            application.setCreditLimit(null);
+            application.setMaxCreditLimit(null);
+            if (creditLimitLabel != null) {
+                creditLimitLabel.setText("N/A (Débito)");
+            }
         }
 
+        // Validar documentos según tipo de tarjeta
         if (!areAllRequiredDocumentsAttached(application)) {
             errors.append("Debe adjuntar los documentos requeridos.\n");
             validationStatusMessages.append("Adjuntar documentos, ");
             isValid = false;
-            documentsStatusLabel.setText("Pendiente");
+            if (documentsStatusLabel != null) {
+                documentsStatusLabel.setText("Pendiente");
+            }
         } else {
-            documentsStatusLabel.setText("Cargados ("
-                    + application.getAttachedDocuments().size() + ")");
-        }
+            if (documentsStatusLabel != null) {
+                documentsStatusLabel.setText("Cargados ("
+                        + application.getAttachedDocuments().size() + ")");
+            }
+            }
+
         return isValid;
     }
+
 
     /**
      * Checks if the given birth date corresponds to a valid age (between MIN_AGE and MAX_AGE).
@@ -827,14 +1001,12 @@ public final class FormularioController {
     /**
      * Performs a full validation of the form fields. Updates the validation
      * status label and enables/disables the submit button accordingly.
-     *
      * @return true if the entire form is valid, false otherwise.
      */
     private boolean validateForm() {
         currentErrors.setLength(0);
         final StringBuilder validationStatusMessages = new StringBuilder("⚠ Falta: ");
         boolean formIsValid = true;
-
         formIsValid &= validatePersonalData(currentErrors, validationStatusMessages);
         formIsValid &= validateAddressData(currentErrors, validationStatusMessages);
         formIsValid &= validateEmploymentData(currentErrors, validationStatusMessages);
@@ -869,8 +1041,8 @@ public final class FormularioController {
     }
 
     /**
-     * Updates the {@link CreditCardApplication} object in {@link FormularioState}
-     * with the current values from the form fields.
+     * Updates the application from form data with null-safe handling
+     * for credit limit fields.
      */
     private void updateApplicationFromForm() {
         CreditCardApplication application = getCurrentApplication();
@@ -918,8 +1090,30 @@ public final class FormularioController {
         application.setAccountBalance(parseDoubleSafe(tfSaldoCuenta.getText()));
         application.setAccountBalanceCurrency(cbMonedaSaldo.getValue());
         application.setCardTypeRequested(cbTipoTarjeta.getValue());
-        application.setTermsAccepted(chkTerminos.isSelected());
-        application.setDataProcessingConsent(chkCentrales.isSelected());
+        chkTerminos.setSelected(application.isTermsAccepted());
+        chkCentrales.setSelected(application.isDataProcessingConsent());
+
+        // Update credit limit fields only if they are visible and not null (i.e., for credit cards)
+        if (cbTipoTarjeta.getValue() == CardType.CREDIT) {
+            // Safe parsing with null checks
+            if (creditLimitField != null) {
+                application.setCreditLimit(parseDoubleSafe(creditLimitField.getText()));
+            } else {
+                application.setCreditLimit(null);
+                LOGGER.warn("creditLimitField is null during updateApplicationFromForm "
+                       + "- FXML injection may have failed");
+            }
+            if (maxCreditLimitField != null) {
+                application.setMaxCreditLimit(parseDoubleSafe(maxCreditLimitField.getText()));
+            } else {
+                application.setMaxCreditLimit(null);
+                LOGGER.warn("maxCreditLimitField is null during updateApplicationFromForm "
+                       + "- FXML injection may have failed");
+            }
+        } else {
+            application.setCreditLimit(null);
+            application.setMaxCreditLimit(null);
+        }
 
         formularioState.setCreditCardApplication(application);
     }
@@ -948,14 +1142,24 @@ public final class FormularioController {
                 return;
             }
 
-            // Ensure the application is persisted and has a real ID before final submission
-            // If it's a new application (ID is null), it will be saved and get an ID.
-            // If it's an existing one, it will be updated.
-            updateApplicationFromForm(); // Ensure latest form data is in the application object
+            // Ensure the latest form data is in the application object
+            updateApplicationFromForm();
+
+            // Ensure credit limits are null for debit cards before saving
+            if (application.getCardTypeRequested() == CardType.DEBIT) {
+                application.setCreditLimit(null);
+                application.setMaxCreditLimit(null);
+            }
+
             application.setStatus(EstadoSolicitud.PENDIENTE);
             application.setSubmittedAt(LocalDateTime.now());
 
-            CreditCardApplication saved = applicationService.saveApplication(application);
+            CreditCardApplication saved;
+            if (application.getId() == null) { // New application
+                saved = creditCardApplicationService.submitRequest(application);
+            } else { // Existing application
+                saved = creditCardApplicationService.updateCreditCardApplication(application);
+            }
             LOGGER.info("Application submitted successfully with new ID: {}", saved.getId());
             isSubmitted = true;
             showAlert(Alert.AlertType.INFORMATION,
@@ -1002,28 +1206,93 @@ public final class FormularioController {
     }
 
     /**
-     * Handles the action to calculate the credit limit. Opens a modal window
-     * for credit limit control and updates the label upon return.
-     *
-     * @param event The ActionEvent triggered by the button click.
-     * @throws IOException if there is an error opening the modal.
+     * Calcula y valida el límite de crédito automáticamente.
+     * Este método reemplaza la funcionalidad de CreditCardViewController.
      */
     @FXML
-    private void onCalculateCreditLimit(final ActionEvent event) throws IOException {
+    private void calculateAndValidateCreditLimit() {
         CreditCardApplication application = getCurrentApplication();
+
+        if (application.getCardTypeRequested() != CardType.CREDIT) {
+            showAlert(Alert.AlertType.INFORMATION, "Información",
+                    "El cálculo de límite solo aplica para tarjetas de CRÉDITO.");
+            return;
+        }
+
+        // Obtener ingresos mensuales
+        Double monthlyIncome = parseDoubleSafe(tfIngreso.getText());
+        if (monthlyIncome <= 0) {
+            showAlert(Alert.AlertType.WARNING, "Advertencia",
+                    "Debe ingresar un ingreso mensual válido para calcular el límite.");
+            return;
+        }
+
+        // Calcular límite máximo (40% del ingreso mensual)
+        Double maxCreditLimit = monthlyIncome * MAX_CREDIT_LIMIT_PERCENTAGE;
+
+        // Obtener límite deseado del campo
+        Double desiredLimit = parseDoubleSafe(creditLimitField.getText());
+
+        // Validar que el límite deseado sea válido
+        if (desiredLimit <= 0) {
+            showAlert(Alert.AlertType.WARNING, "Advertencia",
+                    "Debe ingresar un límite de crédito válido.");
+            return;
+        }
+
+        // Validar que no exceda el máximo permitido
+        if (desiredLimit > maxCreditLimit) {
+            showAlert(Alert.AlertType.WARNING, "Límite Excedido",
+                    String.format("El límite deseado (%.2f) excede el máximo permitido (%.2f). "
+                                + "Se ajustará al máximo permitido.",
+                                desiredLimit, maxCreditLimit));
+            desiredLimit = maxCreditLimit;
+            creditLimitField.setText(String.format("%.2f", desiredLimit));
+        }
+
+        // Actualizar la aplicación
+        application.setCreditLimit(desiredLimit);
+        application.setMaxCreditLimit(maxCreditLimit);
+
+        // Actualizar campos en la UI
+        maxCreditLimitField.setText(String.format("%.2f", maxCreditLimit));
+        creditLimitLabel.setText(String.format("%.2f %s", desiredLimit,
+                application.getIncomeCurrency()));
+
+        // Mostrar confirmación
+        showAlert(Alert.AlertType.INFORMATION, "Límite Calculado",
+                String.format("Límite aprobado: %.2f %s\nLímite máximo posible: %.2f %s",
+                             desiredLimit, application.getIncomeCurrency(),
+                             maxCreditLimit, application.getIncomeCurrency()));
+
+        // Registrar en auditoría
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.CREDIT_LIMIT_CONTROL_BUTTON_CLICKED,
+                OperationType.CREDIT_LIMIT_CALCULATED,
                 Optional.ofNullable(application.getId()).map(UUID::toString).orElse("N/A"));
 
-        updateApplicationFromForm();
+        // Validar formulario
+        validateForm();
+    }
 
-        sceneSwitcher.openModalAndRunCallback(
-                event,
-                CreditCardView.CREDIT_CARD.getView().getFileName(),
-                "Control de Límite de Crédito",
-                (CreditCardViewController controller) ->
-                        controller.setCreditCardApplication(application),
-                this::updateCreditLimitLabel);
+    /**
+     * Reemplaza el método onCalculateCreditLimit para calcular directamente en el formulario.
+     * Este método maneja el evento de clic del botón "Calcular y Validar Límite".
+     *
+     * @param event El evento de acción generado por el botón
+     */
+    @FXML
+    private void onCalculateCreditLimit(final ActionEvent event) {
+        try {
+            // Actualizar aplicación con datos del formulario
+            updateApplicationFromForm();
+
+            // Calcular límite
+            calculateAndValidateCreditLimit();
+        } catch (Exception e) {
+            LOGGER.error("Error calculando límite de crédito", e);
+            showAlert(Alert.AlertType.ERROR, "Error",
+                    "No se pudo calcular el límite de crédito: " + e.getMessage());
+        }
     }
 
     /**
@@ -1037,29 +1306,37 @@ public final class FormularioController {
     private void onUploadDocuments(final ActionEvent event) throws IOException {
         CreditCardApplication currentApplication = getCurrentApplication();
         auditService.registerLog("USER", LocalDateTime.now(),
-                OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED,
-                Optional.ofNullable(currentApplication.getId()).map(UUID::toString).orElse("N/A"));
+            OperationType.ATTACH_DOCUMENTS_BUTTON_CLICKED,
+            Optional.ofNullable(currentApplication.getId()).map(UUID::toString).orElse("N/A"));
 
         updateApplicationFromForm(); // Ensure current form data is in the application object
 
         CreditCardApplication appToUse;
-
-        // If the application does not have a database-assigned ID, save it first.
-        if (currentApplication.getId() == null) {
-            LOGGER.warn(
-                    "Application has no database-assigned ID. Saving it to generate one before uploading documents.");
-            appToUse = applicationService.saveApplication(currentApplication);
-            formularioState.setCreditCardApplication(appToUse); // Update the state with the newly saved application
-            LOGGER.info("Saved new application with ID: {}", appToUse.getId());
-        } else {
-            // If the application already has an ID, re-fetch it to ensure it's a managed entity
-            // and has the latest version.
-            appToUse = applicationService.getApplicationById(currentApplication.getId())
-                    .orElseThrow(() -> new IllegalStateException("Application not found after update. ID: "
-                            + currentApplication.getId()));
-            formularioState.setCreditCardApplication(appToUse); // Update the state with the managed entity
-            LOGGER.info("Re-fetched existing application with ID: {}", appToUse.getId());
+        UUID userId = sessionService.getCurrentUserId();
+        if (userId == null) {
+            showAlert(Alert.AlertType.ERROR, "Error de Sesión",
+                    "No se pudo identificar al usuario. Por favor, inicie sesión de nuevo.");
+            return;
         }
+
+
+        // Save the application to get a managed entity with an initialized version
+        try {
+            LOGGER.info("Saving application before opening document upload "
+                    + "to ensure it's a managed entity. App ID: {}", currentApplication.getId());
+            // Use saveApplication which handles both new and existing applications
+            appToUse = creditCardApplicationService.saveApplication(currentApplication, userId);
+            formularioState.setCreditCardApplication(appToUse);
+            LOGGER.info("Successfully saved/refreshed application. ID: {}, Version: {}",
+                    appToUse.getId(), appToUse.getVersion());
+        } catch (Exception e) {
+            LOGGER.error("Failed to save application before uploading documents. App ID: {}",
+                    currentApplication.getId(), e);
+            showAlert(Alert.AlertType.ERROR, "Error de Guardado",
+                    "No se pudo guardar la solicitud antes de adjuntar documentos. Error: " + e.getMessage());
+            return;
+        }
+
 
         sceneSwitcher.openModalAndRunCallback(
                 event,
@@ -1131,11 +1408,18 @@ public final class FormularioController {
      */
     public void updateCreditLimitLabel() {
         CreditCardApplication application = getCurrentApplication();
-        if (application.getCreditLimit() != null && application.getCreditLimit() > 0) {
-            creditLimitLabel.setText(String.format("%.2f %s", application.getCreditLimit(),
-                    application.getIncomeCurrency()));
+        if (creditLimitLabel != null) {
+            if (application.getCardTypeRequested() == CardType.CREDIT
+                    && application.getCreditLimit() != null && application.getCreditLimit() > 0) {
+                creditLimitLabel.setText(String.format("%.2f %s", application.getCreditLimit(),
+                        application.getIncomeCurrency()));
+            } else if (application.getCardTypeRequested() == CardType.DEBIT) {
+                creditLimitLabel.setText("N/A (Débito)");
+            } else {
+                creditLimitLabel.setText("Pendiente");
+            }
         } else {
-            creditLimitLabel.setText("Pendiente");
+            LOGGER.warn("creditLimitLabel is null - FXML injection may have failed");
         }
         validateForm();
     }
@@ -1146,12 +1430,16 @@ public final class FormularioController {
      */
     public void updateDocumentsStatusLabel() {
         CreditCardApplication application = getCurrentApplication();
-        if (application.getAttachedDocuments() != null
-                && !application.getAttachedDocuments().isEmpty()) {
-            documentsStatusLabel.setText("Cargados ("
-                    + application.getAttachedDocuments().size() + ")");
+        if (documentsStatusLabel != null) {
+            if (application.getAttachedDocuments() != null
+                    && !application.getAttachedDocuments().isEmpty()) {
+                documentsStatusLabel.setText("Cargados ("
+                        + application.getAttachedDocuments().size() + ")");
+            } else {
+                documentsStatusLabel.setText("Pendiente");
+            }
         } else {
-            documentsStatusLabel.setText("Pendiente");
+            LOGGER.warn("documentsStatusLabel is null - FXML injection may have failed");
         }
         validateForm();
     }

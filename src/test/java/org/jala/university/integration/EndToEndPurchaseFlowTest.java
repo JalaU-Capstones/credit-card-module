@@ -2,6 +2,8 @@ package org.jala.university.integration;
 
 import org.jala.university.application.service.CardServiceImpl;
 import org.jala.university.application.service.CreditCardApplicationService;
+import org.jala.university.application.service.NotificationService; // Added import
+import org.jala.university.application.service.UserService; // Added import
 import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.Transaction;
 import org.jala.university.domain.enums.CardStatus;
@@ -15,6 +17,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.mockito.Mock; // Added import
+import org.mockito.MockitoAnnotations; // Added import
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -32,10 +36,18 @@ import static org.mockito.Mockito.*;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EndToEndPurchaseFlowTest {
 
+    @Mock
     private CardRepository cardRepository;
+    @Mock
     private TransactionRepository transactionRepository;
-    private CardServiceImpl service;
+    @Mock
     private CreditCardApplicationService creditCardApplicationService;
+    @Mock
+    private NotificationService notificationService; // Added mock
+    @Mock
+    private UserService userService; // Added mock
+
+    private CardServiceImpl service;
 
     private Card card;
     private Transaction transaction;
@@ -43,11 +55,15 @@ class EndToEndPurchaseFlowTest {
 
     @BeforeEach
     void setUp() {
-        cardRepository = mock(CardRepository.class);
-        transactionRepository = mock(TransactionRepository.class);
-        creditCardApplicationService = mock(CreditCardApplicationService.class);
+        MockitoAnnotations.openMocks(this); // Initialize mocks
 
-        service = new CardServiceImpl(cardRepository, transactionRepository, creditCardApplicationService);
+        // No longer need to mock these manually if using @Mock and MockitoAnnotations.openMocks(this)
+        // cardRepository = mock(CardRepository.class);
+        // transactionRepository = mock(TransactionRepository.class);
+        // creditCardApplicationService = mock(CreditCardApplicationService.class);
+
+        service = new CardServiceImpl(cardRepository, transactionRepository, 
+                                      creditCardApplicationService, notificationService, userService); // Updated constructor
 
         cardId = UUID.randomUUID();
         card = createCard(cardId, "1000.00", CardStatus.ACTIVE);
@@ -69,11 +85,11 @@ class EndToEndPurchaseFlowTest {
         Transaction transaction = new Transaction();
         transaction.setId(UUID.randomUUID());
         transaction.setCardId(cardId);
-        transaction.setAmount(amount);
         transaction.setType(TransactionType.COMPRA.toString());
         transaction.setStatus(TransactionStatus.PENDIENTE.name());
         transaction.setTimestamp(LocalDateTime.now());
         transaction.setConcept("Integration test purchase");
+        transaction.setAmount(amount); // Set amount here
         return transaction;
     }
 
@@ -83,6 +99,9 @@ class EndToEndPurchaseFlowTest {
 
         @BeforeEach
         void setUp() {
+            // Mocks are already initialized by the outer @BeforeEach and MockitoAnnotations.openMocks(this)
+            // No need to re-initialize them here.
+
             card = new Card();
             card.setId(UUID.randomUUID());
             card.setCardNumber("4111111111111111");

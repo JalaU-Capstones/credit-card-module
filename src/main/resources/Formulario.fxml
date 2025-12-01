@@ -229,11 +229,35 @@
                 </VBox>
 
                 <!-- Sección de límite de crédito -->
-                <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Label text="Límite de Crédito:"/>
-                    <Label fx:id="creditLimitLabel" text="Pendiente" style="-fx-font-weight: bold;"/>
-                    <Button fx:id="calculateLimitButton" text="Calcular Límite" onAction="#onCalculateCreditLimit"/>
-                </HBox>
+                <VBox styleClass="vbox-section" fx:id="creditSection">
+                    <Label text="Límite de Crédito (Solo para Tarjetas de Crédito)" styleClass="label-section-title"/>
+                    <GridPane hgap="15" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="33"/>
+                            <ColumnConstraints percentWidth="33"/>
+                            <ColumnConstraints percentWidth="34"/>
+                        </columnConstraints>
+
+                        <Label text="Límite Deseado:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="creditLimitField" promptText="Ej: 5000.00" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+
+                        <Label fx:id="maxCreditLimitLabel" text="Límite Máximo Aprobado:" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                        <TextField fx:id="maxCreditLimitField" editable="false" promptText="Calculado automáticamente" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                        <Button fx:id="validateCreditLimitButton" text="Calcular y Validar Límite"
+                                onAction="#onCalculateCreditLimit" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                    </GridPane>
+
+                    <HBox spacing="10" alignment="CENTER_LEFT" style="-fx-padding: 10 0 0 0;">
+                        <Label text="Límite Aprobado:"/>
+                        <Label fx:id="creditLimitLabel" text="Pendiente" style="-fx-font-weight: bold; -fx-text-fill: #2E8B57;"/>
+                    </HBox>
+
+                    <HBox spacing="10" alignment="CENTER_LEFT" style="-fx-padding: 5 0 0 0;">
+                        <Label text="⚠️ El límite máximo es el 40% de sus ingresos mensuales"
+                               style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                    </HBox>
+                </VBox>
 
                 <!-- Sección de documentos -->
                 <HBox spacing="10" alignment="CENTER_LEFT">

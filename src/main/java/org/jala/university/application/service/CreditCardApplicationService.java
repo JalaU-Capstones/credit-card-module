@@ -15,7 +15,7 @@ import org.jala.university.domain.entity.CreditCardApplication;
  * @version 1.0
  * @since 2024-01
  */
-public interface CreditCardApplicationService {
+public interface CreditCardApplicationService extends ApplicationService { // Extend ApplicationService
 
     /**
      * Envía una solicitud de tarjeta de crédito para su procesamiento.
@@ -75,4 +75,20 @@ public interface CreditCardApplicationService {
      * @param userId El ID del usuario asociado con la solicitud.
      */
     void updateApplication(CreditCardApplication application, UUID userId);
+
+    /**
+     * Updates the status of an application.
+     *
+     * <p>This method is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.updateApplicationStatus()} to maintain the base status update logic.</li>
+     *   <li>Add state transition validations before updating.</li>
+     * </ul>
+     *
+     * @param applicationId The ID of the application.
+     * @param status The new status.
+     * @param actingUserId The ID of the user performing the action (e.g., Credit Officer).
+     * @return The updated application.
+     */
+    CreditCardApplication updateApplicationStatus(UUID applicationId, String status, UUID actingUserId);
 }

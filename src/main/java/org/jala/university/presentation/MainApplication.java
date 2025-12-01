@@ -18,7 +18,12 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
  * for inheritance by developers.
  */
 @Configuration
-@SpringBootApplication(scanBasePackages = "org.jala.university")
+@SpringBootApplication(scanBasePackages = {
+    "org.jala.university.application",
+    "org.jala.university.domain",
+    "org.jala.university.infrastructure",
+    "org.jala.university.presentation"
+})
 @EntityScan(basePackages = "org.jala.university.domain.entity") // AGREGADO
 public class MainApplication extends Application {
 

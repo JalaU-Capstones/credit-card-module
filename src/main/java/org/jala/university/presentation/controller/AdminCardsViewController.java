@@ -6,8 +6,13 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import org.jala.university.application.dto.CardDisplayDto;
 import org.jala.university.application.service.CardService;
+import org.jala.university.application.service.SessionService; // Import SessionService
+import org.jala.university.application.service.UserService;
+import org.jala.university.application.dto.UserDto;
 import org.jala.university.domain.entity.Card;
+import org.jala.university.domain.enums.CardStatus;
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.slf4j.Logger;
@@ -19,6 +24,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Controller for the administrator view to manage all cards in the system.
@@ -34,29 +42,37 @@ public class AdminCardsViewController {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATETIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    @FXML private TableView<Card> cardsTable;
-    @FXML private TableColumn<Card, String> cardNumberColumn;
-    @FXML private TableColumn<Card, String> cardholderColumn;
-    @FXML private TableColumn<Card, CardType> typeColumn;
-    @FXML private TableColumn<Card, String> statusColumn;
-    @FXML private TableColumn<Card, LocalDateTime> createdAtColumn;
-    @FXML private TableColumn<Card, LocalDate> expirationColumn;
+    @FXML private TableView<CardDisplayDto> cardsTable;
+    @FXML private TableColumn<CardDisplayDto, String> cardNumberColumn;
+    @FXML private TableColumn<CardDisplayDto, String> cardholderColumn;
+    @FXML private TableColumn<CardDisplayDto, CardType> typeColumn;
+    @FXML private TableColumn<CardDisplayDto, String> statusColumn;
+    @FXML private TableColumn<CardDisplayDto, LocalDateTime> createdAtColumn;
+    @FXML private TableColumn<CardDisplayDto, LocalDate> expirationColumn;
+    @FXML private TableColumn<CardDisplayDto, Void> actionsColumn;
     @FXML private Button backButton;
     @FXML private Button refreshButton;
 
     private final CardService cardService;
+    private final UserService userService;
     private final SceneSwitcher sceneSwitcher;
+    private final SessionService sessionService; // Injected SessionService
 
     /**
      * Constructor with dependency injection.
      *
      * @param cardService the card service
+     * @param userService the user service
      * @param sceneSwitcher the scene switcher utility
+     * @param sessionService the session service
      */
     @Autowired
-    public AdminCardsViewController(CardService cardService, SceneSwitcher sceneSwitcher) {
+    public AdminCardsViewController(CardService cardService, UserService userService,
+                                    SceneSwitcher sceneSwitcher, SessionService sessionService) {
         this.cardService = cardService;
+        this.userService = userService;
         this.sceneSwitcher = sceneSwitcher;
+        this.sessionService = sessionService; // Assigned
     }
 
     /**
@@ -76,10 +92,9 @@ public class AdminCardsViewController {
     private void setupTableColumns() {
         cardNumberColumn.setCellValueFactory(new PropertyValueFactory<>("cardNumber"));
         cardholderColumn.setCellValueFactory(new PropertyValueFactory<>("cardholderName"));
-        typeColumn.setCellValueFactory(new PropertyValueFactory<>("type"));
+        typeColumn.setCellValueFactory(new PropertyValueFactory<>("cardType"));
         statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
 
-        // Format creation date
         createdAtColumn.setCellValueFactory(new PropertyValueFactory<>("createdAt"));
         createdAtColumn.setCellFactory(column -> new TableCell<>() {
             @Override
@@ -93,7 +108,6 @@ public class AdminCardsViewController {
             }
         });
 
-        // Format expiration date
         expirationColumn.setCellValueFactory(new PropertyValueFactory<>("expirationDate"));
         expirationColumn.setCellFactory(column -> new TableCell<>() {
             @Override
@@ -103,6 +117,41 @@ public class AdminCardsViewController {
                     setText(null);
                 } else {
                     setText(item.format(DATE_FORMATTER));
+                }
+            }
+        });
+
+        actionsColumn.setCellFactory(param -> new TableCell<>() {
+            final Button actionButton = new Button();
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    CardDisplayDto card = getTableView().getItems().get(getIndex());
+                    actionButton.setDisable(false); // Enable by default, disable if logic dictates
+
+                    if (card.getStatus() == CardStatus.PENDING_ACTIVATION) {
+                        actionButton.setText("Activar");
+                        actionButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
+                        actionButton.setOnAction(event -> handleActivateCard(card));
+                    } else if (card.getStatus() == CardStatus.ACTIVE) {
+                        actionButton.setText("Bloquear");
+                        actionButton.setStyle("-fx-background-color: #FFC107; -fx-text-fill: black;");
+                        actionButton.setOnAction(event -> handleBlockCard(card));
+                    } else if (card.getStatus() == CardStatus.BLOCKED) {
+                        actionButton.setText("Eliminar");
+                        actionButton.setStyle("-fx-background-color: #F44336; -fx-text-fill: white;");
+                        actionButton.setOnAction(event -> handleDeleteCard(card));
+                    } else {
+                        actionButton.setText("N/A");
+                        actionButton.setDisable(true);
+                    }
+                    setGraphic(actionButton);
+                    setText(null);
                 }
             }
         });
@@ -125,7 +174,42 @@ public class AdminCardsViewController {
                 return;
             }
 
-            ObservableList<Card> cardsList = FXCollections.observableArrayList(cards);
+            List<CardDisplayDto> cardDisplayList = cards.stream().map(card -> {
+                String cardholderName = "Unknown";
+                try {
+                    UserDto userDto = userService.getUserById(card.getUserId());
+                    if (userDto != null) {
+                        cardholderName = userDto.getFirstName() + " " + userDto.getLastName();
+                    }
+                } catch (Exception e) {
+                    LOGGER.warn("Could not retrieve user details for userId: {}. Error: {}",
+                            card.getUserId(), e.getMessage());
+                }
+
+                CardDisplayDto dto = new CardDisplayDto();
+                dto.setId(card.getId());
+                dto.setCardNumber(card.getCardNumber());
+                dto.setCardholderName(cardholderName);
+                dto.setCardType(card.getCardType());
+                dto.setStatus(card.getStatus());
+                dto.setExpirationDate(card.getExpirationDate());
+                dto.setUserId(card.getUserId());
+                dto.setCvv(card.getCvv());
+                dto.setPin(card.getPin());
+                dto.setCreditLimit(card.getCreditLimit());
+                dto.setAvailableCredit(card.getAvailableCredit());
+                dto.setCutoffDate(card.getCutoffDate());
+                dto.setPaymentDueDate(card.getPaymentDueDate());
+                dto.setInterestRate(card.getInterestRate());
+                dto.setAssociatedAccountId(card.getAssociatedAccountId());
+                dto.setDailyWithdrawalLimit(card.getDailyWithdrawalLimit());
+                dto.setCurrentDailyWithdrawn(card.getCurrentDailyWithdrawn());
+                dto.setCreatedAt(card.getCreatedAt());
+                dto.setUpdatedAt(card.getUpdatedAt());
+                return dto;
+            }).collect(Collectors.toList());
+
+            ObservableList<CardDisplayDto> cardsList = FXCollections.observableArrayList(cardDisplayList);
             cardsTable.setItems(cardsList);
 
             LOGGER.info("Loaded {} cards successfully", cards.size());
@@ -135,6 +219,88 @@ public class AdminCardsViewController {
             showAlert(Alert.AlertType.ERROR,
                 "Error",
                 "No se pudieron cargar las tarjetas: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the activation of a card.
+     *
+     * @param card The CardDisplayDto of the card to activate.
+     */
+    private void handleActivateCard(CardDisplayDto card) {
+        try {
+            UUID actingUserId = sessionService.getCurrentUserId();
+            if (actingUserId == null) {
+                showAlert(Alert.AlertType.ERROR, "Error de Sesión",
+                    "No se pudo identificar al usuario administrador.");
+                return;
+            }
+            cardService.updateCardStatus(card.getId(), CardStatus.ACTIVE, actingUserId);
+            showAlert(Alert.AlertType.INFORMATION, "Éxito",
+                    "Tarjeta " + card.getCardNumber() + " activada correctamente.");
+            loadAllCards(); // Refresh the table
+        } catch (Exception e) {
+            LOGGER.error("Error activating card: {}", card.getId(), e);
+            showAlert(Alert.AlertType.ERROR, "Error",
+                    "No se pudo activar la tarjeta: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the blocking of a card.
+     *
+     * @param card The CardDisplayDto of the card to block.
+     */
+    private void handleBlockCard(CardDisplayDto card) {
+        try {
+            UUID actingUserId = sessionService.getCurrentUserId();
+            if (actingUserId == null) {
+                showAlert(Alert.AlertType.ERROR, "Error de Sesión",
+                    "No se pudo identificar al usuario administrador.");
+                return;
+            }
+            cardService.blockCard(card.getId(), actingUserId);
+            showAlert(Alert.AlertType.INFORMATION, "Éxito",
+                    "Tarjeta " + card.getCardNumber() + " bloqueada correctamente. "
+                    + "Se ha enviado una notificación al usuario.");
+            loadAllCards(); // Refresh the table
+        } catch (Exception e) {
+            LOGGER.error("Error blocking card: {}", card.getId(), e);
+            showAlert(Alert.AlertType.ERROR, "Error",
+                    "No se pudo bloquear la tarjeta: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Handles the deletion of a card.
+     *
+     * @param card The CardDisplayDto of the card to delete.
+     */
+    private void handleDeleteCard(CardDisplayDto card) {
+        Alert confirmationAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmationAlert.setTitle("Confirmar Eliminación");
+        confirmationAlert.setHeaderText("¿Está seguro de que desea eliminar esta tarjeta?");
+        confirmationAlert.setContentText("Esta acción es irreversible y enviará una notificación al usuario.");
+
+        Optional<ButtonType> result = confirmationAlert.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            try {
+                UUID actingUserId = sessionService.getCurrentUserId();
+                if (actingUserId == null) {
+                    showAlert(Alert.AlertType.ERROR, "Error de Sesión",
+                        "No se pudo identificar al usuario administrador.");
+                    return;
+                }
+                cardService.deleteCard(card.getId(), actingUserId);
+                showAlert(Alert.AlertType.INFORMATION, "Éxito",
+                        "Tarjeta " + card.getCardNumber() + " eliminada correctamente. "
+                        + "Se ha enviado una notificación al usuario.");
+                loadAllCards(); // Refresh the table
+            } catch (Exception e) {
+                LOGGER.error("Error deleting card: {}", card.getId(), e);
+                showAlert(Alert.AlertType.ERROR, "Error",
+                        "No se pudo eliminar la tarjeta: " + e.getMessage());
+            }
         }
     }
 

@@ -4,6 +4,7 @@ import org.jala.university.application.dto.AttachedDocumentDto;
 import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.Transaction;
+import org.jala.university.domain.enums.CardStatus; // Import CardStatus
 
 import java.util.List;
 import java.util.Optional;
@@ -32,4 +33,33 @@ public interface CardService {
     List<Card> getAllCards();
 
     Card getCardByUserId(UUID userId);
+
+    /**
+     * Updates the status of a card.
+     *
+     * @param cardId The ID of the card to update.
+     * @param newStatus The new status for the card.
+     * @param actingUserId The ID of the user performing the action (e.g., Admin).
+     * @return The updated Card entity.
+     */
+    Card updateCardStatus(UUID cardId, CardStatus newStatus, UUID actingUserId);
+
+    /**
+     * Blocks a card, changing its status to BLOCKED.
+     * A notification will be sent to the cardholder.
+     *
+     * @param cardId The ID of the card to block.
+     * @param actingUserId The ID of the user performing the action (e.g., Admin).
+     * @return The blocked Card entity.
+     */
+    Card blockCard(UUID cardId, UUID actingUserId);
+
+    /**
+     * Deletes a card from the system.
+     * A notification will be sent to the cardholder before deletion.
+     *
+     * @param cardId The ID of the card to delete.
+     * @param actingUserId The ID of the user performing the action (e.g., Admin).
+     */
+    void deleteCard(UUID cardId, UUID actingUserId);
 }

@@ -93,4 +93,14 @@ public class JpaCardRepositoryAdapter implements CardRepository {
     public Optional<Card> findByUserId(UUID userId) {
         return cardJpaRepository.findByUserId(userId);
     }
+
+    /**
+     * Deletes a card by its unique identifier.
+     *
+     * @param id The UUID of the card to delete.
+     */
+    @Override
+    public void deleteById(UUID id) {
+        cardJpaRepository.deleteById(id);
+    }
 }

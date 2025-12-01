@@ -50,6 +50,7 @@
                     <TableColumn fx:id="statusColumn" text="Estado" prefWidth="100"/>
                     <TableColumn fx:id="createdAtColumn" text="Fecha Creación" prefWidth="150"/>
                     <TableColumn fx:id="expirationColumn" text="Fecha Expiración" prefWidth="150"/>
+                    <TableColumn fx:id="actionsColumn" text="Acciones" prefWidth="100"/> <!-- Added actionsColumn -->
                 </columns>
             </TableView>
 

@@ -37,6 +37,11 @@ class CardServiceImplTest {
     @Mock
     private CreditCardApplicationService creditCardApplicationService;
 
+    @Mock
+    private NotificationService notificationService; // Added mock
+    @Mock
+    private UserService userService; // Added mock
+
     private CardServiceImpl service;
 
     private Card card;
@@ -45,7 +50,8 @@ class CardServiceImplTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        service = new CardServiceImpl(cardRepository, transactionRepository, creditCardApplicationService);
+        service = new CardServiceImpl(cardRepository, transactionRepository, 
+                                      creditCardApplicationService, notificationService, userService); // Updated constructor
 
         card = new Card();
         transaction = new Transaction();

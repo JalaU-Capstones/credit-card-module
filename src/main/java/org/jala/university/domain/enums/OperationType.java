@@ -91,5 +91,9 @@ public enum OperationType {
     /**
      * Indica que se hizo clic en el botón de adjuntar documentos.
      */
-    ATTACH_DOCUMENTS_BUTTON_CLICKED
+    ATTACH_DOCUMENTS_BUTTON_CLICKED,
+    /**
+     * Indica que el límite de crédito ha sido calculado.
+     */
+    CREDIT_LIMIT_CALCULATED
 }

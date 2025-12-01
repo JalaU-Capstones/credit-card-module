@@ -462,4 +462,20 @@ public class CreditCardApplication extends BaseEntity {
     public void setMonthlyIncome(Double monthlyIncome) {
         this.monthlyIncome = monthlyIncome;
     }
+
+    /**
+     * Sets the card type requested and handles conditional logic for credit limits.
+     * For debit cards, credit limits are automatically set to null.
+     *
+     * @param cardTypeRequested the requested card type
+     */
+    public void setCardTypeRequested(CardType cardTypeRequested) {
+        this.cardTypeRequested = cardTypeRequested;
+
+        // Auto-clear credit limits for debit cards
+        if (cardTypeRequested == CardType.DEBIT) {
+            this.creditLimit = null;
+            this.maxCreditLimit = null;
+        }
+    }
 }

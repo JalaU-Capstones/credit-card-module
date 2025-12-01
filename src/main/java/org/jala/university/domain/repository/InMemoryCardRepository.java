@@ -135,4 +135,20 @@ public class InMemoryCardRepository implements CardRepository {
                 .filter(card -> card.getUserId().equals(userId))
                 .findFirst();
     }
+
+    /**
+     * Elimina una tarjeta del repositorio por su identificador único.
+     *
+     * <p>Este método remueve la tarjeta del almacenamiento en memoria utilizando su {@link UUID}.</p>
+     *
+     * @param id el {@link UUID} de la tarjeta a eliminar. No debe ser nulo.
+     *
+     * <p><b>Consideraciones para subclases:</b> Las subclases pueden sobrescribir este método
+     * para implementar una lógica de eliminación específica para una fuente de datos diferente.
+     * Se debe asegurar que la tarjeta con el ID correspondiente sea eliminada de manera atómica.</p>
+     */
+    @Override
+    public void deleteById(UUID id) {
+        cards.remove(id);
+    }
 }

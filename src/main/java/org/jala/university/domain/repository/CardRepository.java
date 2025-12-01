@@ -12,4 +12,11 @@ public interface CardRepository {
     Card update(Card card);
     List<Card> findAll();
     Optional<Card> findByUserId(UUID userId);
+
+    /**
+     * Deletes a card by its unique identifier.
+     *
+     * @param id The UUID of the card to delete.
+     */
+    void deleteById(UUID id);
 }

@@ -1,70 +1,100 @@
 package org.jala.university.infrastructure.persistence.dao;
 
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.enums.EstadoSolicitud;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Interfaz de Data Access Object (DAO) para la entidad {@link CreditCardApplication}.
- * <p>
- * Define las operaciones de persistencia básicas para las solicitudes de tarjetas de crédito,
- * como buscar por ID, guardar, actualizar, buscar por ID de usuario y actualizar el estado.
- * </p>
+ * Interfaz Data Access Object para solicitudes de tarjeta de crédito.
+ * Proporciona operaciones de persistencia para las solicitudes.
  *
- * @author Equipo de Desarrollo - Jala University
- * @version 1.0
- * @since 2024-01
+ * <p>Esta interfaz define el contrato para todas las operaciones de acceso a datos
+ * relacionadas con solicitudes de tarjeta de crédito. Las implementaciones deben
+ * proporcionar lógica específica de base de datos mientras cumplen este contrato.
+ *
+ * <p>Patrones de uso recomendados:
+ * <ul>
+ *   <li>Usar {@link CreditCardApplicationDAOImpl} para producción con JPA</li>
+ *   <li>Usar {@link org.jala.university.config.InMemoryCreditCardApplicationDAO} para pruebas unitarias</li>
+ *   <li>Implementar nuevas versiones para diferentes bases de datos</li>
+ * </ul>
  */
 public interface CreditCardApplicationDAO {
 
     /**
-     * Busca una solicitud de tarjeta de crédito por su identificador único.
+     * Saves a credit card application and returns the persisted entity.
      *
-     * @param id El UUID de la solicitud a buscar.
-     * @return Un {@link Optional} que contiene la {@link CreditCardApplication} si se encuentra,
-     *         o un {@link Optional#empty()} si no existe.
-     */
-    Optional<CreditCardApplication> findById(UUID id);
-
-    /**
-     * Guarda una solicitud de tarjeta de crédito en la base de datos.
-     * Si la solicitud ya existe, la actualiza; de lo contrario, la persiste como nueva.
-     *
-     * @param application La {@link CreditCardApplication} a guardar.
-     * @return La {@link CreditCardApplication} guardada, que puede incluir un ID generado.
+     * @param application The application to save
+     * @return The saved application with generated ID
+     * @throws jakarta.persistence.PersistenceException if there's a database error
      */
     CreditCardApplication save(CreditCardApplication application);
 
     /**
-     * Actualiza una solicitud de tarjeta de crédito existente en la base de datos.
+     * Finds an application by its unique identifier.
      *
-     * @param application La {@link CreditCardApplication} a actualizar.
+     * @param id The UUID of the application
+     * @return Optional containing the application if found
+     * @throws IllegalArgumentException if id is null
      */
-    void update(CreditCardApplication application);
+    Optional<CreditCardApplication> findById(UUID id);
 
     /**
-     * Busca todas las solicitudes de tarjeta de crédito en la base de datos.
+     * Finds all applications for a specific user.
      *
-     * @return Una {@link List} de todas las {@link CreditCardApplication}.
-     */
-    List<CreditCardApplication> findAll();
-
-    /**
-     * Busca todas las solicitudes de tarjeta de crédito asociadas a un ID de usuario específico.
-     *
-     * @param userId El UUID del usuario cuyas solicitudes se desean recuperar.
-     * @return Una {@link List} de {@link CreditCardApplication} asociadas al usuario.
-     *         Retorna una lista vacía si no se encuentran solicitudes.
+     * @param userId The ID of the user
+     * @return List of applications for the user (empty list if none found)
+     * @throws IllegalArgumentException if userId is null
      */
     List<CreditCardApplication> findByUserId(UUID userId);
 
     /**
-     * Actualiza el estado de una solicitud de tarjeta de crédito específica.
+     * Finds pending applications for a specific user.
      *
-     * @param applicationId El UUID de la solicitud cuyo estado se va a actualizar.
-     * @param status El nuevo estado de la solicitud como String.
+     * @param userId The ID of the user
+     * @return List of pending applications (empty list if none found)
+     * @throws IllegalArgumentException if userId is null
      */
-    void updateApplicationStatus(UUID applicationId, String status);
+    List<CreditCardApplication> findPendingByUserId(UUID userId);
+
+    /**
+     * Finds all applications in the system.
+     *
+     * @return List of all applications (empty list if none found)
+     */
+    List<CreditCardApplication> findAll();
+
+    /**
+     * Updates an existing application.
+     *
+     * @param application The application to update
+     * @return The updated application
+     * @throws jakarta.persistence.EntityNotFoundException if application doesn't exist
+     */
+    CreditCardApplication update(CreditCardApplication application);
+
+    /**
+     * Deletes an application by its ID.
+     *
+     * @param id The ID of the application to delete
+     * @return true if deletion was successful, false otherwise
+     * @throws IllegalArgumentException if id is null
+     */
+    boolean deleteById(UUID id);
+
+    /**
+     * Updates the status of an application.
+     * Note: This is a convenience method that might be better placed in the service layer.
+     * Consider using the update() method instead for more complex scenarios.
+     *
+     * @param applicationId The ID of the application
+     * @param status The new status
+     * @return The updated application
+     * @throws IllegalArgumentException if applicationId is null or status is invalid
+     * @throws jakarta.persistence.EntityNotFoundException if application doesn't exist
+     */
+    CreditCardApplication updateApplicationStatus(UUID applicationId, EstadoSolicitud status);
 }

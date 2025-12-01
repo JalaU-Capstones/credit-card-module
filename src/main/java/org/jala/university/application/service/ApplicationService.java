@@ -7,51 +7,60 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Interface for the Application Service, defining the business logic
- * for managing credit card applications.
+ * Service interface for managing credit card applications.
+ * Provides CRUD operations and business logic for applications.
  */
 public interface ApplicationService {
 
     /**
-     * Retrieves all credit card applications for a given user ID.
+     * Saves a credit card application. If the application has an ID, it updates
+     * the existing application; otherwise, it creates a new one.
      *
-     * @param userId The unique identifier of the user.
-     * @return A list of {@link CreditCardApplication} objects.
+     * @param application The application to save
+     * @param userId The ID of the user submitting the application
+     * @return The saved application
+     */
+    CreditCardApplication saveApplication(CreditCardApplication application, UUID userId);
+
+    /**
+     * Retrieves an application by its unique identifier.
+     *
+     * @param id The UUID of the application
+     * @return An Optional containing the application if found
+     */
+    Optional<CreditCardApplication> getApplicationById(UUID id);
+
+    /**
+     * Retrieves all applications for a specific user.
+     *
+     * @param userId The ID of the user
+     * @return List of applications for the user
      */
     List<CreditCardApplication> getApplicationsByUserId(UUID userId);
 
     /**
-     * Retrieves a single credit card application for a given user ID.
-     * This method assumes a user has at most one active application at a time.
+     * Retrieves pending applications for a specific user.
      *
-     * @param userId The unique identifier of the user.
-     * @return A single {@link CreditCardApplication} object, or null if not found.
-     */
-    CreditCardApplication getApplicationByUserId(UUID userId);
-
-    /**
-     * Retrieves all pending credit card applications for a given user ID.
-     * A pending application is one that has been submitted but not yet approved or rejected.
-     *
-     * @param userId The unique identifier of the user.
-     * @return A list of {@link CreditCardApplication} objects with PENDIENTE or ENVIADA status.
+     * @param userId The ID of the user
+     * @return List of pending applications
      */
     List<CreditCardApplication> getPendingApplicationsByUserId(UUID userId);
 
     /**
-     * Saves a new credit card application or updates an existing one.
+     * Updates the status of an application.
      *
-     * @param application The {@link CreditCardApplication} object to save.
-     * @return The saved {@link CreditCardApplication} object, potentially with updated ID or status.
+     * @param applicationId The ID of the application
+     * @param status The new status
+     * @param actingUserId The ID of the user performing the action (e.g., Credit Officer).
+     * @return The updated application
      */
-    CreditCardApplication saveApplication(CreditCardApplication application);
+    CreditCardApplication updateApplicationStatus(UUID applicationId, String status, UUID actingUserId);
 
     /**
-     * Retrieves a credit card application by its unique identifier.
+     * Deletes an application by its ID.
      *
-     * @param id The unique identifier of the application.
-     * @return An {@link Optional} containing the {@link CreditCardApplication} if found,
-     *         or an empty {@link Optional} otherwise.
+     * @param applicationId The ID of the application to delete
+     * @return true if deletion was successful, false otherwise
      */
-    Optional<CreditCardApplication> getApplicationById(UUID id);
+    boolean deleteApplication(UUID applicationId);
 }

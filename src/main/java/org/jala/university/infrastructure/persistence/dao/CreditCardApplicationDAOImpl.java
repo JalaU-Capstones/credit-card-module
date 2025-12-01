@@ -1,26 +1,23 @@
 package org.jala.university.infrastructure.persistence.dao;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Implementación de la interfaz {@link CreditCardApplicationDAO}.
- * <p>
- * Proporciona las operaciones de persistencia para la entidad {@link CreditCardApplication}
- * utilizando JPA y un {@link EntityManager}.
- * </p>
+ * Implementation of CreditCardApplicationDAO using JPA EntityManager.
  *
- * @author Equipo de Desarrollo - Jala University
- * @version 1.0
- * @since 2024-01
+ * <p>This class provides JPA-based data access operations for credit card
+ * applications. It handles entity persistence, retrieval, and updates using
+ * the EntityManager.
  */
 @Repository
 @Transactional
@@ -30,41 +27,19 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     private EntityManager entityManager;
 
     /**
-     * Constructor para inyección manual, utilizado por ServiceFactory o para pruebas.
+     * Persists a credit card application using JPA EntityManager.
      *
-     * @param entityManager El gestor de entidades a ser utilizado por este DAO.
-     */
-    public CreditCardApplicationDAOImpl(EntityManager entityManager) {
-        this.entityManager = entityManager;
-    }
-
-    /**
-     * Constructor por defecto para la inyección de dependencias de Spring.
-     * Spring utilizará este constructor e inyectará el EntityManager a través de @PersistenceContext.
-     */
-    public CreditCardApplicationDAOImpl() {
-        // Constructor por defecto
-    }
-
-    /**
-     * Busca una solicitud de tarjeta de crédito por su identificador único.
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.save()} to maintain the base persistence logic.</li>
+     *   <li>Add business validations before persisting.</li>
+     *   <li>Implement specific JPA exception handling.</li>
+     *   <li>Consider transactions and entity states.</li>
+     * </ul>
      *
-     * @param id El UUID de la solicitud a buscar.
-     * @return Un {@link Optional} que contiene la {@link CreditCardApplication} si se encuentra,
-     *         o un {@link Optional#empty()} si no existe.
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<CreditCardApplication> findById(UUID id) {
-        return Optional.ofNullable(entityManager.find(CreditCardApplication.class, id));
-    }
-
-    /**
-     * Guarda una solicitud de tarjeta de crédito en la base de datos.
-     * Si la solicitud ya existe, la actualiza; de lo contrario, la persiste como nueva.
-     *
-     * @param application La {@link CreditCardApplication} a guardar.
-     * @return La {@link CreditCardApplication} guardada, que puede incluir un ID generado.
+     * @param application The application to persist.
+     * @return The entity managed by JPA.
+     * @throws jakarta.persistence.PersistenceException if there's a database error.
      */
     @Override
     public CreditCardApplication save(CreditCardApplication application) {
@@ -77,56 +52,186 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     }
 
     /**
-     * Actualiza una solicitud de tarjeta de crédito existente en la base de datos.
+     * Finds an application by its unique identifier.
      *
-     * @param application La {@link CreditCardApplication} a actualizar.
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.findById()} to maintain the base search logic.</li>
+     *   <li>Add caching logic to improve performance.</li>
+     *   <li>Implement security or permission validations.</li>
+     * </ul>
+     *
+     * @param id The UUID of the application.
+     * @return An Optional containing the application if found.
+     * @throws IllegalArgumentException if id is null.
      */
     @Override
-    public void update(CreditCardApplication application) {
-        entityManager.merge(application);
-    }
-
-    /**
-     * Busca todas las solicitudes de tarjeta de crédito en la base de datos.
-     *
-     * @return Una {@link List} de todas las {@link CreditCardApplication}.
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public List<CreditCardApplication> findAll() {
-        return entityManager.createQuery("SELECT c FROM CreditCardApplication c LEFT JOIN FETCH c.attachedDocuments",
-                        CreditCardApplication.class).getResultList();
-    }
-
-    /**
-     * Busca todas las solicitudes de tarjeta de crédito asociadas a un ID de usuario específico.
-     *
-     * @param userId El UUID del usuario cuyas solicitudes se desean recuperar.
-     * @return Una {@link List} de {@link CreditCardApplication} asociadas al usuario.
-     *         Retorna una lista vacía si no se encuentran solicitudes.
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public List<CreditCardApplication> findByUserId(UUID userId) {
-        return entityManager.createQuery(
-                        "SELECT c FROM CreditCardApplication c WHERE c.userId = :userId",
-                        CreditCardApplication.class)
-                .setParameter("userId", userId)
-                .getResultList();
-    }
-
-    /**
-     * Actualiza el estado de una solicitud de tarjeta de crédito específica.
-     *
-     * @param applicationId El UUID de la solicitud cuyo estado se va a actualizar.
-     * @param status El nuevo estado de la solicitud como String.
-     */
-    @Override
-    public void updateApplicationStatus(UUID applicationId, String status) {
-        CreditCardApplication app = entityManager.find(CreditCardApplication.class, applicationId);
-        if (app != null) {
-            app.setStatus(EstadoSolicitud.valueOf(status)); // Convertir String a EstadoSolicitud
-            entityManager.merge(app);
+    public Optional<CreditCardApplication> findById(UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
         }
+        return Optional.ofNullable(entityManager.find(CreditCardApplication.class, id));
+    }
+
+    /**
+     * Finds all applications associated with a specific user ID.
+     *
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.findByUserId()} to maintain the base filtering logic.</li>
+     *   <li>Add additional filtering criteria.</li>
+     *   <li>Implement pagination or sorting logic.</li>
+     * </ul>
+     *
+     * @param userId The ID of the user.
+     * @return A list of applications for the user.
+     * @throws IllegalArgumentException if userId is null.
+     */
+    @Override
+    public List<CreditCardApplication> findByUserId(UUID userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        return entityManager.createQuery(
+            "SELECT a FROM CreditCardApplication a WHERE a.userId = :userId",
+            CreditCardApplication.class)
+            .setParameter("userId", userId)
+            .getResultList();
+    }
+
+    /**
+     * Finds pending applications for a specific user.
+     *
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.findPendingByUserId()} to maintain the base filtering logic.</li>
+     *   <li>Adjust the definition of 'pending' based on new business rules.</li>
+     *   <li>Integrate with external status tracking systems.</li>
+     * </ul>
+     *
+     * @param userId The ID of the user.
+     * @return List of pending applications (empty list if none found).
+     * @throws IllegalArgumentException if userId is null.
+     */
+    @Override
+    public List<CreditCardApplication> findPendingByUserId(UUID userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        return entityManager.createQuery(
+            "SELECT a FROM CreditCardApplication a WHERE a.userId = :userId "
+                + "AND (a.status = :pendingStatus OR a.status = :inReviewStatus)",
+            CreditCardApplication.class)
+            .setParameter("userId", userId)
+            .setParameter("pendingStatus", EstadoSolicitud.PENDIENTE)
+            .setParameter("inReviewStatus", EstadoSolicitud.EN_REVISION)
+            .getResultList();
+    }
+
+    /**
+     * Finds all applications in the system.
+     *
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.findAll()} to maintain the base retrieval logic.</li>
+     *   <li>Implement pagination or sorting for large datasets.</li>
+     *   <li>Add security filters to restrict access to certain applications.</li>
+     * </ul>
+     *
+     * @return List of all applications (empty list if none found).
+     */
+    @Override
+    public List<CreditCardApplication> findAll() {
+        return entityManager.createQuery(
+            "SELECT a FROM CreditCardApplication a",
+            CreditCardApplication.class)
+            .getResultList();
+    }
+
+    /**
+     * Updates an existing application.
+     *
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.update()} to maintain the base update logic.</li>
+     *   <li>Add validation for specific fields before updating.</li>
+     *   <li>Implement auditing or versioning for application changes.</li>
+     * </ul>
+     *
+     * @param application The application to update.
+     * @return The updated application.
+     * @throws IllegalArgumentException if application or its ID is null.
+     * @throws EntityNotFoundException if application doesn't exist.
+     */
+    @Override
+    public CreditCardApplication update(CreditCardApplication application) {
+        if (application == null || application.getId() == null) {
+            throw new IllegalArgumentException(
+                "Application and its ID cannot be null for update");
+        }
+        CreditCardApplication existingApplication =
+            entityManager.find(CreditCardApplication.class, application.getId());
+        if (existingApplication == null) {
+            throw new EntityNotFoundException(
+                "CreditCardApplication with ID " + application.getId() + " not found.");
+        }
+        return entityManager.merge(application);
+    }
+
+    /**
+     * Deletes an application by its ID.
+     *
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.deleteById()} to maintain the base deletion logic.</li>
+     *   <li>Implement soft deletion instead of hard deletion.</li>
+     *   <li>Add permission checks before allowing deletion.</li>
+     * </ul>
+     *
+     * @param id The ID of the application to delete.
+     * @return true if deletion was successful, false otherwise.
+     * @throws IllegalArgumentException if id is null.
+     */
+    @Override
+    public boolean deleteById(UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID cannot be null");
+        }
+        Optional<CreditCardApplication> application = findById(id);
+        if (application.isPresent()) {
+            entityManager.remove(application.get());
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Updates the status of an application.
+     *
+     * <p>This class is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.updateApplicationStatus()} to maintain the base status update logic.</li>
+     *   <li>Add business logic to validate status transitions.</li>
+     *   <li>Trigger notifications or other side effects based on status changes.</li>
+     * </ul>
+     *
+     * @param applicationId The ID of the application.
+     * @param status The new status.
+     * @return The updated application.
+     * @throws IllegalArgumentException if applicationId is null or status is invalid.
+     * @throws EntityNotFoundException if application doesn't exist.
+     */
+    @Override
+    public CreditCardApplication updateApplicationStatus(UUID applicationId, EstadoSolicitud status) {
+        if (applicationId == null || status == null) {
+            throw new IllegalArgumentException("Application ID and status cannot be null");
+        }
+        CreditCardApplication application = entityManager.find(CreditCardApplication.class, applicationId);
+        if (application == null) {
+            throw new EntityNotFoundException(
+                "CreditCardApplication with ID " + applicationId + " not found.");
+        }
+        application.setStatus(status);
+        return entityManager.merge(application);
     }
 }

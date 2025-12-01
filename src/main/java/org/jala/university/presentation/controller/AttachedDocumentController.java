@@ -21,7 +21,6 @@ import javafx.stage.Stage;
 import org.jala.university.application.service.AttachedDocumentService;
 import org.jala.university.application.service.AuditService;
 import org.jala.university.application.service.CreditCardApplicationService;
-import org.jala.university.application.service.FileData; // Importar FileData
 import org.jala.university.commons.presentation.BaseController;
 import org.jala.university.domain.entity.AttachedDocument;
 import org.jala.university.domain.entity.CreditCardApplication;
@@ -410,34 +409,29 @@ public class AttachedDocumentController extends BaseController implements Initia
             return;
         }
 
+        // Clear existing attached documents in the temporary application object
+        // to replace them with the newly uploaded ones.
         tempApplication.getAttachedDocuments().clear();
 
-        List<FileData> filesToSave = new ArrayList<>();
-        List<DocumentType> documentTypesToSave = new ArrayList<>();
-
+        List<AttachedDocument> documentsToSave = new ArrayList<>();
         for (Map.Entry<DocumentType, AttachedDocument> entry : uploadedDocuments.entrySet()) {
             AttachedDocument doc = entry.getValue();
-            filesToSave.add(new FileData(
-                doc.getFileName(),
-                doc.getFileContent(),
-                doc.getFileSize(),
-                doc.getContentType()
-            ));
-            documentTypesToSave.add(doc.getDocumentType());
+            // Ensure the document is associated with the current application
+            doc.setSolicitud(tempApplication);
+            documentsToSave.add(doc);
         }
 
         try {
+            // Call the updated service method with the CreditCardApplication and list of AttachedDocument entities
             List<AttachedDocument> savedDocs = attachedDocumentService.saveAllDocumentsForApplication(
-                filesToSave,
-                tempApplication.getId(),
-                documentTypesToSave,
-                tempApplication.getUserId()
+                tempApplication, // Pass the CreditCardApplication entity
+                documentsToSave  // Pass the list of AttachedDocument entities
             );
             savedDocs.forEach(tempApplication::addAttachedDocument);
 
             LOGGER.info("All documents processed and attached to temporary application. Closing window.");
             closeWindow();
-        } catch (IOException e) {
+        } catch (Exception e) { // Catch generic Exception for now, refine later if needed
             LOGGER.error("Error saving documents for application {}: {}",
                 tempApplication.getId(), e.getMessage(), e);
             mostrarAlerta("Error al guardar los documentos: " + e.getMessage(), Alert.AlertType.ERROR);

@@ -1,10 +1,12 @@
 package org.jala.university.application.service;
 
 import org.jala.university.application.dto.AttachedDocumentDto;
+import org.jala.university.application.dto.UserDto;
 import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.entity.Transaction;
 import org.jala.university.domain.enums.CardStatus;
+import org.jala.university.domain.enums.UserRole;
 import org.jala.university.domain.exceptions.InsufficientCreditException;
 import org.jala.university.domain.exceptions.InvalidCardException;
 import org.jala.university.domain.exceptions.TransactionProcessingException;
@@ -35,13 +37,19 @@ public class CardServiceImpl implements CardService {
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
     private final CreditCardApplicationService creditCardApplicationService;
+    private final NotificationService notificationService;
+    private final UserService userService;
 
     public CardServiceImpl(final CardRepository cardRepository,
                            final TransactionRepository transactionRepository,
-                           final CreditCardApplicationService creditCardApplicationService) {
+                           final CreditCardApplicationService creditCardApplicationService,
+                           final NotificationService notificationService,
+                           final UserService userService) {
         this.cardRepository = cardRepository;
         this.transactionRepository = transactionRepository;
         this.creditCardApplicationService = creditCardApplicationService;
+        this.notificationService = notificationService;
+        this.userService = userService;
     }
 
     /**
@@ -185,6 +193,7 @@ public class CardServiceImpl implements CardService {
      * @return The newly created card.
      */
     @Override
+    @Transactional
     public Card createCard(CreditCardApplication application) {
         Card card = new Card();
         card.setCardType(application.getCardTypeRequested());
@@ -201,7 +210,16 @@ public class CardServiceImpl implements CardService {
             card.setPaymentDueDate(LocalDate.now().plusDays(CREDIT_CARD_PAYMENT_DUE_DAYS));
         }
 
-        return cardRepository.save(card);
+        Card savedCard = cardRepository.save(card);
+
+        // Notificación para todos los administradores
+        String adminMessage = String.format(
+            "Se ha creado una nueva tarjeta (Número: %s) con estado PENDIENTE_ACTIVACION "
+                + "para el usuario %s.",
+            savedCard.getCardNumber(), application.getFullName());
+        notificationService.createNotificationToRole(UserRole.ADMIN, adminMessage, savedCard.getId());
+
+        return savedCard;
     }
 
     /**
@@ -227,6 +245,144 @@ public class CardServiceImpl implements CardService {
     public Card getCardByUserId(UUID userId) {
         return cardRepository.findByUserId(userId)
                 .orElseThrow(() -> new InvalidCardException("Card not found for user: " + userId));
+    }
+
+    /**
+     * Updates the status of a card.
+     *
+     * <p>This method is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.updateCardStatus()} to maintain the base status update logic.</li>
+     *   <li>Add business logic to validate status transitions.</li>
+     *   <li>Trigger notifications or other side effects based on status changes.</li>
+     * </ul>
+     *
+     * @param cardId The ID of the card to update.
+     * @param newStatus The new status for the card.
+     * @param actingUserId The ID of the user performing the action (e.g., Admin).
+     * @return The updated Card entity.
+     * @throws InvalidCardException if the card with the given ID is not found.
+     */
+    @Override
+    @Transactional
+    public Card updateCardStatus(UUID cardId, CardStatus newStatus, UUID actingUserId) {
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new InvalidCardException("Card not found with ID: " + cardId));
+        CardStatus oldStatus = card.getStatus();
+        card.setStatus(newStatus);
+        Card updatedCard = cardRepository.save(card);
+
+        // Notificación para el usuario de la tarjeta (si se activa)
+        if (newStatus == CardStatus.ACTIVE && oldStatus == CardStatus.PENDING_ACTIVATION) {
+            String userMessage = String.format("Su tarjeta con número %s ha sido activada.",
+                updatedCard.getCardNumber());
+            notificationService.createNotificationToUser(updatedCard.getUserId(), userMessage,
+                updatedCard.getId());
+        }
+
+        // Notificación para todos los administradores
+        UserDto actingUser = userService.getUserById(actingUserId);
+        String actingUserName = (actingUser != null)
+            ? actingUser.getFirstName() + " " + actingUser.getLastName()
+            : "Administrador Desconocido";
+        String adminMessage = String.format("El %s ha cambiado el estado de la tarjeta "
+                + "(Número: %s) a: %s.",
+            actingUserName, updatedCard.getCardNumber(), newStatus.name());
+        notificationService.createNotificationToRole(UserRole.ADMIN, adminMessage, updatedCard.getId());
+
+        return updatedCard;
+    }
+
+    /**
+     * Blocks a card, changing its status to BLOCKED.
+     * A notification will be sent to the cardholder.
+     *
+     * <p>This method is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.blockCard()} to maintain the base blocking logic.</li>
+     *   <li>Add additional logging or auditing.</li>
+     *   <li>Integrate with external systems for card blocking.</li>
+     * </ul>
+     *
+     * @param cardId The ID of the card to block.
+     * @param actingUserId The ID of the user performing the action (e.g., Admin).
+     * @return The blocked Card entity.
+     * @throws InvalidCardException if the card with the given ID is not found.
+     */
+    @Override
+    @Transactional
+    public Card blockCard(UUID cardId, UUID actingUserId) {
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new InvalidCardException("Card not found with ID: " + cardId));
+
+        if (card.getStatus() == CardStatus.BLOCKED) {
+            LOGGER.warn("Attempted to block an already blocked card: {}", cardId);
+            return card; // Card is already blocked, no action needed
+        }
+
+        card.setStatus(CardStatus.BLOCKED);
+        Card blockedCard = cardRepository.save(card);
+
+        // Send notification to the user
+        String userMessage = String.format("Su tarjeta con número %s ha sido bloqueada "
+            + "por un administrador.", blockedCard.getCardNumber());
+        notificationService.createNotificationToUser(blockedCard.getUserId(), userMessage, blockedCard.getId());
+        LOGGER.info("Card {} blocked and notification sent to user {}", cardId, blockedCard.getUserId());
+
+        // Notificación para todos los administradores
+        UserDto actingUser = userService.getUserById(actingUserId);
+        String actingUserName = (actingUser != null)
+            ? actingUser.getFirstName() + " " + actingUser.getLastName()
+            : "Administrador Desconocido";
+        String adminMessage = String.format("El %s ha bloqueado la tarjeta (Número: %s) "
+            + "del usuario %s.",
+            actingUserName, blockedCard.getCardNumber(),
+            actingUser.getFirstName() + " " + actingUser.getLastName());
+        notificationService.createNotificationToRole(UserRole.ADMIN, adminMessage, blockedCard.getId());
+
+        return blockedCard;
+    }
+
+    /**
+     * Deletes a card from the system.
+     * A notification will be sent to the cardholder before deletion.
+     *
+     * <p>This method is designed for extension. When extending this method:
+     * <ul>
+     *   <li>Call {@code super.deleteCard()} to maintain the base deletion logic.</li>
+     *   <li>Add additional logging or auditing.</li>
+     *   <li>Integrate with external systems for card deletion.</li>
+     * </ul>
+     *
+     * @param cardId The ID of the card to delete.
+     * @param actingUserId The ID of the user performing the action (e.g., Admin).
+     * @throws InvalidCardException if the card with the given ID is not found.
+     */
+    @Override
+    @Transactional
+    public void deleteCard(UUID cardId, UUID actingUserId) {
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new InvalidCardException("Card not found with ID: " + cardId));
+
+        // Send notification to the user before deleting
+        String userMessage = String.format("Su tarjeta con número %s ha sido eliminada del sistema "
+            + "por un administrador.", card.getCardNumber());
+        notificationService.createNotificationToUser(card.getUserId(), userMessage, card.getId());
+        LOGGER.info("Notification sent to user {} about deletion of card {}", card.getUserId(), cardId);
+
+        cardRepository.deleteById(cardId);
+        LOGGER.info("Card {} deleted from the system.", cardId);
+
+        // Notificación para todos los administradores
+        UserDto actingUser = userService.getUserById(actingUserId);
+        String actingUserName = (actingUser != null)
+            ? actingUser.getFirstName() + " " + actingUser.getLastName()
+            : "Administrador Desconocido";
+        String adminMessage = String.format("El %s ha eliminado la tarjeta (Número: %s) "
+            + "del usuario %s.",
+            actingUserName, card.getCardNumber(),
+            actingUser.getFirstName() + " " + actingUser.getLastName());
+        notificationService.createNotificationToRole(UserRole.ADMIN, adminMessage, card.getId());
     }
 
     private String generateCardNumber() {
