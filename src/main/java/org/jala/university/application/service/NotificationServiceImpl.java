@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -128,7 +129,15 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public void createNotificationToRole(UserRole role, String message, UUID relatedEntityId) {
         LOGGER.info("Creando notificación para todos los usuarios con rol {} con mensaje: {}", role, message);
-        List<UserDto> usersInRole = userService.getUsersByRole(role);
+        List<UserDto> usersInRole = Collections.emptyList();
+        try {
+            usersInRole = userService.getUsersByRole(role);
+            LOGGER.debug("Found {} users for role {}", usersInRole.size(), role);
+        } catch (Exception e) {
+            LOGGER.error("Error retrieving users for role {}: {}", role, e.getMessage(), e);
+            return;
+        }
+
         for (UserDto user : usersInRole) {
             createNotification(user.getId(), message, relatedEntityId);
         }
@@ -145,20 +154,11 @@ public class NotificationServiceImpl implements NotificationService {
     public void sendReceiptEmail(String recipientEmail, ReceiptDTO receiptDTO) {
         LOGGER.info("Simulando envío de correo electrónico de recibo a {} para la transacción ID: {}",
                 recipientEmail, receiptDTO.getTransactionId());
-        // Aquí iría la lógica real de envío de correo electrónico,
-        // utilizando un servicio de correo electrónico (ej. JavaMailSender, SendGrid, etc.)
-        // Por ahora, solo se registra la acción.
         LOGGER.debug("Detalles del recibo: ID={}, Monto={}, Fecha={}",
                 receiptDTO.getId(), receiptDTO.getAmount(), receiptDTO.getIssueDate());
-        // Podríamos crear una notificación interna también
-        // Nota: Si el userId para createNotification debe ser un UUID de usuario real,
-        // y no el transactionId, se necesitaría un mecanismo para obtener el userId
-        // a partir del receiptDTO.
-        // Para este ejemplo, se usará un UUID aleatorio para el userId de la notificación
-        // si no se puede inferir.
-        createNotification(UUID.randomUUID(), // Usar un UUID aleatorio o buscar el userId real
-                           "Recibo de transacción " + receiptDTO.getTransactionId()
-                                   + " enviado a " + recipientEmail,
-                           receiptDTO.getId());
+        createNotification(UUID.randomUUID(),
+                "Recibo de transacción " + receiptDTO.getTransactionId()
+                        + " enviado a " + recipientEmail,
+                receiptDTO.getId());
     }
 }

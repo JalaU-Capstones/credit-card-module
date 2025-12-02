@@ -105,12 +105,14 @@ public class JpaTransactionRepositoryAdapter implements TransactionRepository {
 
         return new TransactionRecord.Builder()
                 .withRecordId(transaction.getId())
-                .withCardNumber(transaction.getCardId() != null ? transaction.getCardId().toString() : null)
+                .withCardNumber(transaction.getCardNumber())
+                .withUserId(transaction.getUserId()) // Mapped userId
                 .withDate(transaction.getTimestamp())
                 .withAmount(transaction.getAmount())
                 .withSourceName(transaction.getCommercialName())
                 .withType(transactionType)
                 .withState(transactionState)
+                .withResultingBalance(transaction.getResultingBalance())
                 .build();
     }
 
@@ -125,15 +127,15 @@ public class JpaTransactionRepositoryAdapter implements TransactionRepository {
     private Transaction convertToDomain(TransactionRecord record) {
         Transaction transaction = new Transaction();
         transaction.setId(record.getId());
-        transaction.setCardId(record.getCardNumber() != null ? UUID.fromString(record.getCardNumber()) : null);
-        transaction.setUserId(null); // Assuming Transaction does not have userId or it's set elsewhere
+        transaction.setCardNumber(record.getCardNumber());
+        transaction.setUserId(record.getUserId()); // Mapped userId
         transaction.setType(record.getType() != null ? record.getType().name() : null);
-        // Corrected: record.getAmount() now returns BigDecimal, and Transaction.setAmount() should accept BigDecimal
         transaction.setAmount(record.getAmount());
         transaction.setCommercialName(record.getSourceName());
         transaction.setConcept(null); // Assuming Transaction does not have concept or it's set elsewhere
         transaction.setTimestamp(record.getDate());
         transaction.setStatus(record.getState() != null ? record.getState().name() : null);
+        transaction.setResultingBalance(record.getResultingBalance());
         return transaction;
     }
 }

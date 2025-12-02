@@ -14,7 +14,6 @@ import java.util.Locale;
  */
 @Component
 public class TransactionRecordMapper {
-// Step 3: REFACTOR
     /**
      * A constant formatter for dates, ensuring a consistent "dd/MM/yyyy HH:mm" format.
      * Declared as static and final for efficiency, avoiding re-creation on every method call.
@@ -38,6 +37,7 @@ public class TransactionRecordMapper {
         String resultingBalance = "$" + String.format(Locale.US, "%.2f", entity.getResultingBalance());
 
         return new TransactionRecordDTO(
+                entity.getUserId(), // Map userId
                 formattedDate,
                 entity.getSourceName(),
                 entity.getType().toString(),

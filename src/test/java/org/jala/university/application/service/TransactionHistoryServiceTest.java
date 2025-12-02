@@ -13,7 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.math.BigDecimal; // Import BigDecimal
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
@@ -29,7 +29,6 @@ import static org.mockito.Mockito.*;
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionHistoryServiceTest {
-// Step 3: REFACTOR  add  test
     @Mock
     private TransactionRecordRepository repository;
 
@@ -45,21 +44,31 @@ public class TransactionHistoryServiceTest {
         String cardNumber = "1234-5678";
         int year = 2025;
         int month = 7;
+        UUID userId = UUID.randomUUID(); // Add userId
 
         TransactionRecord mockEntity = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber(cardNumber)
+                .withUserId(userId) // Set userId
                 .withDate(LocalDateTime.of(year, month, 15, 10, 30))
-                .withAmount(new BigDecimal("100.0")) // Corrected to BigDecimal
+                .withAmount(new BigDecimal("100.0"))
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Test Store")
-                .withResultingBalance(new BigDecimal("900.0")) // Corrected to BigDecimal
+                .withResultingBalance(new BigDecimal("900.0"))
                 .build();
         List<TransactionRecord> entitiesFromRepo = List.of(mockEntity);
-        TransactionRecordDTO mockDto = new TransactionRecordDTO(null, null, null, null, null, null);
+        // Update mockDto to match the new constructor signature
+        TransactionRecordDTO mockDto = new TransactionRecordDTO(
+                userId, // Pass userId
+                "15/07/2025 10:30",
+                "Test Store",
+                "COMPRA",
+                "100.00",
+                "APROBADA",
+                "900.00"
+        );
 
-        // USAR el método real que SÍ existe:
         when(repository.findByCardNumberAndDateBetweenOrderByDateDesc(anyString(), any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(entitiesFromRepo);
         when(mapper.toDTO(any(TransactionRecord.class)))

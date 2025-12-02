@@ -13,7 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.math.BigDecimal; // Import BigDecimal
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -30,7 +30,6 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionRecordRepositoryTest {
-//Step 2: Refactor
     @Mock
     private EntityManager entityManager;
 
@@ -42,36 +41,41 @@ public class TransactionRecordRepositoryTest {
 
     private TransactionRecord recordInJuly;
     private TransactionRecord recordInJune;
+    private UUID testUserId; // Added testUserId
 
     @BeforeEach
     void setUp() {
+        testUserId = UUID.randomUUID(); // Initialize testUserId
+
         recordInJuly = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
+                .withUserId(testUserId) // Pass userId
                 .withDate(LocalDateTime.of(2025, 7, 15, 10, 0))
-                .withAmount(new BigDecimal("100.0")) // Corrected to BigDecimal
+                .withAmount(new BigDecimal("100.0"))
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Test Store")
-                .withResultingBalance(new BigDecimal("900.0")) // Corrected to BigDecimal
+                .withResultingBalance(new BigDecimal("900.0"))
                 .build();
 
         recordInJune = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
+                .withUserId(testUserId) // Pass userId
                 .withDate(LocalDateTime.of(2025, 6, 30, 23, 59))
-                .withAmount(new BigDecimal("50.0")) // Corrected to BigDecimal
+                .withAmount(new BigDecimal("50.0"))
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Old Store")
-                .withResultingBalance(new BigDecimal("950.0")) // Corrected to BigDecimal
+                .withResultingBalance(new BigDecimal("950.0"))
                 .build();
     }
 
     /**
-     * Test para verificar que el método findByCardNumberAndDateBetweenOrderByDateDesc
-     * retorna solo los registros que coinciden con el número de tarjeta y el rango de fechas.
-     * Se adapta para usar el método real existente en el repositorio.
+     * Test to verify that the findByCardNumberAndDateBetweenOrderByDateDesc method
+     * returns only the records that match the card number and date range.
+     * It is adapted to use the real existing method in the repository.
      */
     @Test
     void findByCardNumberAndDateBetweenOrderByDateDesc_shouldReturnOnlyMatchingRecords() {

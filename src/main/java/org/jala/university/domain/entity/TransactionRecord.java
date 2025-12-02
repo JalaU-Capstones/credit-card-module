@@ -5,7 +5,7 @@ import org.jala.university.domain.enums.TransactionState;
 import org.jala.university.domain.enums.TransactionType;
 import org.jala.university.domain.exceptions.InvalidTransactionRecordException;
 
-import java.math.BigDecimal; // Import for BigDecimal
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -31,14 +31,17 @@ public final class TransactionRecord extends BaseEntity {
      */
     private static final int AMOUNT_SCALE = 2;
 
-    // The primary key 'id' is inherited from BaseEntity.
-    // No need to declare 'id' here again.
-
     /**
      * The card number associated with this transaction.
      */
     @Column(name = "card_number", nullable = false)
     private String cardNumber;
+
+    /**
+     * The ID of the user who initiated or is associated with this transaction.
+     */
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     /**
      * The exact date and time when the transaction occurred.
@@ -53,7 +56,7 @@ public final class TransactionRecord extends BaseEntity {
      */
     @Column(name = "amount", nullable = false,
             columnDefinition = "DECIMAL(" + AMOUNT_PRECISION + "," + AMOUNT_SCALE + ")")
-    private BigDecimal amount; // Changed from Double to BigDecimal
+    private BigDecimal amount;
 
     /**
      * The name of the source or destination of the transaction (e.g., merchant name, ATM location).
@@ -79,13 +82,13 @@ public final class TransactionRecord extends BaseEntity {
      * The resulting balance on the card after this transaction was completed.
      */
     @Column(name = "resulting_balance", columnDefinition = "DECIMAL(" + AMOUNT_PRECISION + "," + AMOUNT_SCALE + ")")
-    private BigDecimal resultingBalance; // Changed from Double to BigDecimal
+    private BigDecimal resultingBalance;
 
     /**
      * Default constructor required by JPA.
      */
     public TransactionRecord() {
-        super(); // Call to superclass constructor
+        super();
     }
 
     /**
@@ -94,9 +97,10 @@ public final class TransactionRecord extends BaseEntity {
      * @param builder The builder instance containing the data for this record.
      */
     private TransactionRecord(Builder builder) {
-        super(); // Call to superclass constructor
-        super.setId(builder.id); // Set the inherited ID
+        super();
+        super.setId(builder.id);
         this.cardNumber = builder.cardNumber;
+        this.userId = builder.userId; // Set the new userId
         this.date = builder.date;
         this.amount = builder.amount;
         this.sourceName = builder.sourceName;
@@ -113,15 +117,22 @@ public final class TransactionRecord extends BaseEntity {
      */
     @Override
     public UUID getId() {
-        return super.getId(); // Return the inherited ID
+        return super.getId();
     }
 
     // --- Getters ---
     /**
-     * @return The the card number of the transaction.
+     * @return The card number of the transaction.
      */
     public String getCardNumber() {
         return cardNumber;
+    }
+
+    /**
+     * @return The ID of the user associated with the transaction.
+     */
+    public UUID getUserId() {
+        return userId;
     }
 
     /**
@@ -134,7 +145,7 @@ public final class TransactionRecord extends BaseEntity {
     /**
      * @return The monetary amount of the transaction.
      */
-    public BigDecimal getAmount() { // Changed return type to BigDecimal
+    public BigDecimal getAmount() {
         return amount;
     }
 
@@ -162,7 +173,7 @@ public final class TransactionRecord extends BaseEntity {
     /**
      * @return The resulting balance on the card after this transaction.
      */
-    public BigDecimal getResultingBalance() { // Changed return type to BigDecimal
+    public BigDecimal getResultingBalance() {
         return resultingBalance;
     }
 
@@ -171,21 +182,22 @@ public final class TransactionRecord extends BaseEntity {
      * This class is final to prevent extension, complying with Checkstyle's DesignForExtension rule.
      */
     public static final class Builder {
-        private UUID id; // This 'id' is for the builder's internal state, not the entity's field
+        private UUID id;
         private String cardNumber;
+        private UUID userId; // New field for the builder
         private LocalDateTime date;
-        private BigDecimal amount; // Changed from Double to BigDecimal
+        private BigDecimal amount;
         private String sourceName;
         private TransactionType type;
         private TransactionState state;
-        private BigDecimal resultingBalance; // Changed from Double to BigDecimal
+        private BigDecimal resultingBalance;
 
         /**
          * Sets the record ID for the transaction.
          * @param id The unique identifier.
          * @return The builder instance for chaining.
          */
-        public Builder withRecordId(UUID id) { // This sets the builder's internal 'id'
+        public Builder withRecordId(UUID id) {
             this.id = id;
             return this;
         }
@@ -197,6 +209,16 @@ public final class TransactionRecord extends BaseEntity {
          */
         public Builder withCardNumber(String cardNumber) {
             this.cardNumber = cardNumber;
+            return this;
+        }
+
+        /**
+         * Sets the user ID for the transaction.
+         * @param userId The ID of the user associated with the transaction.
+         * @return The builder instance for chaining.
+         */
+        public Builder withUserId(UUID userId) {
+            this.userId = userId;
             return this;
         }
 
@@ -215,7 +237,7 @@ public final class TransactionRecord extends BaseEntity {
          * @param amount The monetary amount.
          * @return The builder instance for chaining.
          */
-        public Builder withAmount(BigDecimal amount) { // Changed parameter type to BigDecimal
+        public Builder withAmount(BigDecimal amount) {
             this.amount = amount;
             return this;
         }
@@ -255,7 +277,7 @@ public final class TransactionRecord extends BaseEntity {
          * @param resultingBalance The new balance.
          * @return The builder instance for chaining.
          */
-        public Builder withResultingBalance(BigDecimal resultingBalance) { // Changed parameter type to BigDecimal
+        public Builder withResultingBalance(BigDecimal resultingBalance) {
             this.resultingBalance = resultingBalance;
             return this;
         }
@@ -267,11 +289,14 @@ public final class TransactionRecord extends BaseEntity {
          * @throws InvalidTransactionRecordException if any of the essential fields are null or invalid.
          */
         public TransactionRecord build() {
-            if (id == null) { // Refers to builder's id
+            if (id == null) {
                 throw new InvalidTransactionRecordException("Record ID cannot be null.");
             }
             if (cardNumber == null || cardNumber.trim().isEmpty()) {
                 throw new InvalidTransactionRecordException("Card number cannot be null or empty.");
+            }
+            if (userId == null) { // Validate new userId field
+                throw new InvalidTransactionRecordException("User ID cannot be null.");
             }
             if (date == null) {
                 throw new InvalidTransactionRecordException("Date cannot be null.");

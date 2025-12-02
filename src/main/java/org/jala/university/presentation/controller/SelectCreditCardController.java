@@ -1,16 +1,22 @@
 package org.jala.university.presentation.controller;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import javafx.event.ActionEvent; // Import ActionEvent
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import org.jala.university.application.service.CardService;
+import org.jala.university.application.service.SessionService; // Import SessionService
 import org.jala.university.domain.entity.Card;
 import org.jala.university.presentation.AlertService;
 import org.jala.university.presentation.viewmodel.CardViewModel;
+import org.jala.university.presentation.util.SceneSwitcher; // Import SceneSwitcher
+import org.springframework.stereotype.Controller;
 
+@Controller
 public final class SelectCreditCardController {
 
     private static final int LAST_FOUR_DIGITS = 4;
@@ -22,16 +28,29 @@ public final class SelectCreditCardController {
 
     private final CardService cardService;
     private final AlertService alertService;
+    private final SessionService sessionService; // Injected SessionService
+    private final SceneSwitcher sceneSwitcher; // Injected SceneSwitcher
     private List<Card> activeCards;
 
     public SelectCreditCardController(final CardService cardService,
-                                      final AlertService alertService) {
+                                      final AlertService alertService,
+                                      final SessionService sessionService, // Added SessionService
+                                      final SceneSwitcher sceneSwitcher) { // Added SceneSwitcher
         this.cardService = cardService;
         this.alertService = alertService;
+        this.sessionService = sessionService; // Assigned
+        this.sceneSwitcher = sceneSwitcher; // Assigned
     }
 
     @FXML
     public void initialize() {
+        UUID currentUserId = sessionService.getCurrentUserId();
+        if (currentUserId != null) {
+            loadActiveCards(currentUserId);
+        } else {
+            alertService.showError("Error de Sesión", "No se pudo identificar al usuario.");
+            // Optionally redirect to login
+        }
     }
 
     public void loadActiveCards(final UUID userId) {
@@ -68,6 +87,28 @@ public final class SelectCreditCardController {
         return null;
     }
 
+    /**
+     * Handles the action to continue with the purchase after selecting a card.
+     *
+     * @param event The ActionEvent that triggered this method.
+     * @throws IOException if the FXML file for the purchase form cannot be loaded.
+     */
+    @FXML
+    private void handleContinue(ActionEvent event) throws IOException {
+        Card selectedCard = getSelectedCard();
+        if (selectedCard == null) {
+            alertService.showWarning("Selección Requerida", "Por favor, seleccione una tarjeta para continuar.");
+            return;
+        }
+
+        sceneSwitcher.switchScene(
+                (javafx.scene.Node) event.getSource(),
+                "/purchase_form.fxml",
+                "Formulario de Compra",
+                (PurchaseFormController controller) -> controller.initData(selectedCard)
+        );
+    }
+
     public String maskCardNumber(String cardNumber) {
         if (cardNumber == null || cardNumber.length() < LAST_FOUR_DIGITS) {
             return cardNumber;
@@ -81,7 +122,5 @@ public final class SelectCreditCardController {
                 .collect(Collectors.toList());
     }
 
-    private UUID getCurrentUserId() {
-        return UUID.fromString("a1b2c3d4-e5f6-7890-1234-567890abcdef");
-    }
+    // Removed getCurrentUserId as SessionService is now injected
 }

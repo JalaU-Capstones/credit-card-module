@@ -1,11 +1,12 @@
 package org.jala.university.application.service;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import org.jala.university.domain.enums.DocumentType;
+import java.util.UUID;
 import org.jala.university.domain.enums.DocumentFormat;
-import java.util.UUID; // Added for store method
-import java.io.InputStream; // Added for saveDocument, loadDocument
+import org.jala.university.domain.enums.DocumentType;
 
 /**
  * Servicio para gestionar el almacenamiento de documentos.
@@ -64,4 +65,15 @@ public interface DocumentStorageService {
      */
     Path store(UUID clientId, DocumentType documentType, DocumentFormat documentFormat,
                String originalFileName, byte[] fileBytes, LocalDateTime uploadedAt);
+
+    /**
+     * Reads the content of a document from the specified storage path as a String.
+     * This method is intended for text-based documents.
+     *
+     * @param storagePath The absolute path to the document in storage.
+     * @return The content of the document as a String.
+     * @throws IOException If an I/O error occurs while reading the document, or if the document is not text-based.
+     * @throws IllegalArgumentException If the storagePath is null or empty.
+     */
+    String readDocumentContent(String storagePath) throws IOException;
 }

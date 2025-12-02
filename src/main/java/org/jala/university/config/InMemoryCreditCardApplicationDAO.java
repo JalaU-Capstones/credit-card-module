@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * In-memory implementation of CreditCardApplicationDAO for testing purposes.
@@ -234,6 +235,23 @@ public class InMemoryCreditCardApplicationDAO implements CreditCardApplicationDA
         return applications.values().stream()
             .sorted(Comparator.comparing(CreditCardApplication::getCreatedAt).reversed())
             .toList();
+    }
+
+    /**
+     * Finds applications by a list of statuses.
+     *
+     * @param statuses A list of {@link EstadoSolicitud} to filter by.
+     * @return List of applications matching any of the provided statuses.
+     */
+    @Override
+    public List<CreditCardApplication> findByStatuses(List<EstadoSolicitud> statuses) {
+        if (statuses == null || statuses.isEmpty()) {
+            return findAll(); // If no statuses provided, return all applications
+        }
+        return applications.values().stream()
+            .filter(app -> statuses.contains(app.getStatus()))
+            .sorted(Comparator.comparing(CreditCardApplication::getCreatedAt).reversed())
+            .collect(Collectors.toList());
     }
 
     /**

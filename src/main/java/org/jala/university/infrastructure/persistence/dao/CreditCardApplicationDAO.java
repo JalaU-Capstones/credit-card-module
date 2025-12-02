@@ -68,6 +68,14 @@ public interface CreditCardApplicationDAO {
     List<CreditCardApplication> findAll();
 
     /**
+     * Finds applications by a list of statuses.
+     *
+     * @param statuses A list of {@link EstadoSolicitud} to filter by.
+     * @return List of applications matching any of the provided statuses.
+     */
+    List<CreditCardApplication> findByStatuses(List<EstadoSolicitud> statuses);
+
+    /**
      * Updates an existing application.
      *
      * @param application The application to update

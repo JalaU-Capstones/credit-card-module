@@ -9,9 +9,9 @@
 <VBox xmlns="http://javafx.com/javafx/11" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="org.jala.university.presentation.controller.SelectCreditCardController"
       alignment="CENTER" spacing="15" style="-fx-padding: 20;">
-    <Label text="Seleccionar Tarjeta de Crédito para la Compra" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+    <Label text="Seleccionar Tarjeta" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
     <ComboBox fx:id="cardComboBox" promptText="Elija una tarjeta" prefWidth="350"/>
-    <Label fx:id="messageLabel" text="No tienes tarjetas de crédito activas para realizar compras"
+    <Label fx:id="messageLabel" text="No tienes tarjetas activas para realizar compras"
            style="-fx-text-fill: red; -fx-font-style: italic;" visible="false"/>
     <Button text="Continuar" onAction="#handleContinue"/>
     <padding>

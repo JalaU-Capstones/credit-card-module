@@ -149,6 +149,24 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
     }
 
     /**
+     * Finds applications by a list of statuses.
+     *
+     * @param statuses A list of {@link EstadoSolicitud} to filter by.
+     * @return List of applications matching any of the provided statuses.
+     */
+    @Override
+    public List<CreditCardApplication> findByStatuses(List<EstadoSolicitud> statuses) {
+        if (statuses == null || statuses.isEmpty()) {
+            return findAll(); // If no statuses provided, return all applications
+        }
+        return entityManager.createQuery(
+            "SELECT a FROM CreditCardApplication a WHERE a.status IN :statuses",
+            CreditCardApplication.class)
+            .setParameter("statuses", statuses)
+            .getResultList();
+    }
+
+    /**
      * Updates an existing application.
      *
      * <p>This class is designed for extension. When extending this method:
@@ -161,7 +179,7 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
      * @param application The application to update.
      * @return The updated application.
      * @throws IllegalArgumentException if application or its ID is null.
-     * @throws EntityNotFoundException if application doesn't exist.
+     * @throws jakarta.persistence.EntityNotFoundException if application doesn't exist.
      */
     @Override
     public CreditCardApplication update(CreditCardApplication application) {
@@ -219,7 +237,7 @@ public class CreditCardApplicationDAOImpl implements CreditCardApplicationDAO {
      * @param status The new status.
      * @return The updated application.
      * @throws IllegalArgumentException if applicationId is null or status is invalid.
-     * @throws EntityNotFoundException if application doesn't exist.
+     * @throws jakarta.persistence.EntityNotFoundException if application doesn't exist.
      */
     @Override
     public CreditCardApplication updateApplicationStatus(UUID applicationId, EstadoSolicitud status) {

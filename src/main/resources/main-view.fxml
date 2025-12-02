@@ -28,7 +28,6 @@
 
                 <HBox spacing="8">
                     <children>
-                        <Button fx:id="updateButton" text="Actualizar" onAction="#handleActualizar" styleClass="action-button small" />
                         <Button fx:id="logoutButton" text="Salir" onAction="#handleCerrarSesion" styleClass="action-button logout-button small" />
                     </children>
                 </HBox>
