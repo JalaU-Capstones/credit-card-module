@@ -97,10 +97,15 @@ public class CreditCardApplicationServiceImpl
         auditService.registerLog("SYSTEM", LocalDateTime.now(),
                 OperationType.CREAR_SOLICITUD, savedApplication.getId().toString());
 
+        LOGGER.debug("submitRequest: Application saved. ID: {}, UserID: {}",
+                savedApplication.getId(), savedApplication.getUserId());
+
         // Notificación para el usuario que envió la solicitud
         String userMessage = String.format(
             "Su solicitud de tarjeta de crédito (Número: %s) ha sido enviada y está en revisión.",
             savedApplication.getRequestNumber());
+        LOGGER.debug("submitRequest: Calling createNotificationToUser for user {} with message: {}",
+                savedApplication.getUserId(), userMessage);
         notificationService.createNotificationToUser(savedApplication.getUserId(), userMessage,
             savedApplication.getId());
 
@@ -109,8 +114,11 @@ public class CreditCardApplicationServiceImpl
             "Nueva solicitud de tarjeta de crédito (Número: %s) enviada por el usuario %s. "
                 + "Requiere revisión.",
             savedApplication.getRequestNumber(), savedApplication.getFullName());
+        LOGGER.debug("submitRequest: Calling createNotificationToRole for OFICIAL_CREDITO with message: {}",
+                officerMessage);
         notificationService.createNotificationToRole(UserRole.OFICIAL_CREDITO, officerMessage,
             savedApplication.getId());
+        LOGGER.debug("submitRequest: Notifications triggered for submitted application: {}", savedApplication.getId());
 
         return savedApplication;
     }
@@ -328,24 +336,37 @@ public class CreditCardApplicationServiceImpl
             application.setStatus(newStatus);
             CreditCardApplication updatedApplication = creditCardApplicationDAO.update(application);
 
+            LOGGER.debug("updateApplicationStatus: Application updated. ID: {}, UserID: {}, New Status: {}",
+                    updatedApplication.getId(), updatedApplication.getUserId(), newStatus.name());
+            LOGGER.debug("updateApplicationStatus: Attempting to send notifications for application status update: {}",
+                    updatedApplication.getId());
             // Notificación para el usuario de la solicitud
             String userMessage = String.format(
                 "El estado de su solicitud de tarjeta de crédito (Número: %s) ha cambiado a: %s.",
                 updatedApplication.getRequestNumber(), newStatus.name());
+            LOGGER.debug("updateApplicationStatus: Calling createNotificationToUser for user {} with message: {}",
+                    updatedApplication.getUserId(), userMessage);
             notificationService.createNotificationToUser(updatedApplication.getUserId(), userMessage,
                 updatedApplication.getId());
 
             // Notificación para todos los oficiales de crédito
-            UserDto actingUser = userService.getUserById(actingUserId);
-            String actingUserName = (actingUser != null)
-                ? actingUser.getFirstName() + " " + actingUser.getLastName()
-                : "Oficial de Crédito Desconocido";
+            String actingUserName = "Oficial de Crédito Desconocido";
+            if (actingUserId != null) { // Null check for actingUserId
+                UserDto actingUser = userService.getUserById(actingUserId);
+                if (actingUser != null) {
+                    actingUserName = actingUser.getFirstName() + " " + actingUser.getLastName();
+                }
+            }
             String officerMessage = String.format(
                 "El %s ha cambiado el estado de la solicitud (Número: %s) del usuario %s a: %s.",
                 actingUserName, updatedApplication.getRequestNumber(),
                 updatedApplication.getFullName(), newStatus.name());
+            LOGGER.debug("updateApplicationStatus: Calling createNotificationToRole "
+                          +  "for OFICIAL_CREDITO with message: {}", officerMessage);
             notificationService.createNotificationToRole(UserRole.OFICIAL_CREDITO, officerMessage,
                 updatedApplication.getId());
+            LOGGER.debug("updateApplicationStatus: Notifications triggered for application status update: {}",
+                    updatedApplication.getId());
 
             return updatedApplication;
         }).orElseThrow(() -> new IllegalArgumentException("Application not found with ID: " + applicationId));

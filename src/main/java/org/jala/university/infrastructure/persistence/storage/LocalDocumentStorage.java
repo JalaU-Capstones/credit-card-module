@@ -11,28 +11,41 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Implementación de {@link DocumentStorageService} que almacena documentos en el
+ * sistema de archivos local.
+ * <p>
+ * Gestiona la persistencia de documentos adjuntos a solicitudes de tarjetas de crédito
+ * en una estructura de directorios basada en el ID del cliente.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
+ */
 @Primary
 @Component
 public class LocalDocumentStorage implements DocumentStorageService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LocalDocumentStorage.class);
     private static final int UNIQUE_ID_SUBSTRING_LENGTH = 8;
-    private final String storagePath;
+    private final Path baseStoragePath;
 
     public LocalDocumentStorage(@Value("${app.storage.documents.path:storage/documents}") String storagePath) {
-        this.storagePath = storagePath;
+        this.baseStoragePath = Paths.get(storagePath).toAbsolutePath().normalize();
         try {
-            Files.createDirectories(Paths.get(storagePath));
-            LOGGER.info("Document storage initialized at: {}", storagePath);
+            Files.createDirectories(this.baseStoragePath);
+            LOGGER.info("Document storage initialized at: {}", this.baseStoragePath);
         } catch (IOException e) {
             LOGGER.error("Failed to initialize document storage directory at {}: {}",
-                    storagePath, e.getMessage(), e);
+                    this.baseStoragePath, e.getMessage(), e);
             throw new IllegalStateException("No se puede inicializar el directorio de almacenamiento", e);
         }
     }
@@ -45,25 +58,43 @@ public class LocalDocumentStorage implements DocumentStorageService {
      * method to add custom storage logic, such as encryption or metadata handling.
      * </p>
      *
-     * @param applicationId The unique identifier of the application this document belongs to.
-     * @param documentType The type of the document (e.g., IDENTIFICATION, PROOF_OF_ADDRESS).
-     * @param documentFormat The format of the document (e.g., PDF, JPG).
-     * @param originalFileName The original name of the file.
-     * @param fileBytes The byte array content of the file.
-     * @param uploadedAt The timestamp when the document was uploaded.
-     * @return The {@link Path} where the document was stored.
-     * @throws RuntimeException if an I/O error occurs during storage.
+     * @param clientId         El ID del cliente al que pertenece el documento.
+     * @param documentType     El tipo de documento (ej. IDENTIFICACION, COMPROBANTE_INGRESOS).
+     * @param documentFormat   El formato del documento (ej. PDF, JPG).
+     * @param originalFileName El nombre original del archivo.
+     * @param fileBytes        El contenido del archivo en bytes.
+     * @param uploadedAt       La fecha y hora de subida del documento.
+     * @return La ruta {@link Path} donde se almacenó el documento.
+     * @throws IllegalArgumentException Si el contenido del archivo está vacío, o si el ID del cliente,
+     *                                  tipo de documento o formato son nulos.
+     * @throws RuntimeException         Si ocurre un error de E/S al almacenar el documento.
      */
     @Override
-    public Path store(UUID applicationId,
+    public Path store(UUID clientId,
                       DocumentType documentType,
                       DocumentFormat documentFormat,
                       String originalFileName,
                       byte[] fileBytes,
                       LocalDateTime uploadedAt) {
+        if (fileBytes == null || fileBytes.length == 0) {
+            throw new IllegalArgumentException("File content cannot be empty.");
+        }
+        if (clientId == null) {
+            throw new IllegalArgumentException("Client ID cannot be null.");
+        }
+        if (documentType == null) {
+            throw new IllegalArgumentException("Document type cannot be null.");
+        }
+        if (documentFormat == null) {
+            throw new IllegalArgumentException("Document format cannot be null.");
+        }
+        if (uploadedAt == null) {
+            throw new IllegalArgumentException("Uploaded date cannot be null.");
+        }
+
         try {
-            Path applicationDir = Paths.get(storagePath, applicationId.toString());
-            Files.createDirectories(applicationDir);
+            Path clientPath = baseStoragePath.resolve(clientId.toString());
+            Files.createDirectories(clientPath);
 
             String timestamp = uploadedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String extension = getFileExtension(originalFileName);
@@ -71,19 +102,20 @@ public class LocalDocumentStorage implements DocumentStorageService {
                 extension = documentFormat.name().toLowerCase();
             }
 
-            String newFileName = String.format("%s_%s_%s.%s",
+            String newFileName = String.format("%s_%s_%s_%s.%s",
                     timestamp,
                     documentType.name().toLowerCase(),
                     UUID.randomUUID().toString().substring(0, UNIQUE_ID_SUBSTRING_LENGTH),
+                    originalFileName.replaceAll("[^a-zA-Z0-9.-]", "_"),
                     extension);
 
-            Path filePath = applicationDir.resolve(newFileName);
+            Path filePath = clientPath.resolve(newFileName);
             Files.write(filePath, fileBytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
             LOGGER.info("Document stored successfully at: {}", filePath);
             return filePath;
         } catch (IOException e) {
-            LOGGER.error("Error storing document '{}' for application {} and type {}: {}",
-                    originalFileName, applicationId, documentType, e.getMessage(), e);
+            LOGGER.error("Error storing document '{}' for client {} and type {}: {}",
+                    originalFileName, clientId, documentType, e.getMessage(), e);
             throw new RuntimeException("Error guardando documento: " + originalFileName, e);
         }
     }
@@ -98,7 +130,7 @@ public class LocalDocumentStorage implements DocumentStorageService {
     @Override
     public void deleteDocument(String documentId) {
         try {
-            Path path = Paths.get(storagePath, documentId);
+            Path path = baseStoragePath.resolve(documentId);
             Files.deleteIfExists(path);
             LOGGER.info("Document deleted successfully from: {}", documentId);
         } catch (IOException e) {
@@ -122,7 +154,7 @@ public class LocalDocumentStorage implements DocumentStorageService {
         if (documentId == null || documentId.isBlank()) {
             return false;
         }
-        Path path = Paths.get(storagePath, documentId);
+        Path path = baseStoragePath.resolve(documentId);
         return Files.exists(path);
     }
 
@@ -140,7 +172,7 @@ public class LocalDocumentStorage implements DocumentStorageService {
     @Override
     public void saveDocument(String documentId, InputStream content) {
         try {
-            Path filePath = Paths.get(storagePath, documentId);
+            Path filePath = baseStoragePath.resolve(documentId);
             Files.copy(content, filePath, StandardCopyOption.REPLACE_EXISTING);
             LOGGER.info("Document saved successfully with ID: {}", documentId);
         } catch (IOException e) {
@@ -164,7 +196,7 @@ public class LocalDocumentStorage implements DocumentStorageService {
     @Override
     public Optional<InputStream> loadDocument(String documentId) {
         try {
-            Path filePath = Paths.get(storagePath, documentId);
+            Path filePath = baseStoragePath.resolve(documentId);
             if (Files.exists(filePath)) {
                 return Optional.of(Files.newInputStream(filePath));
             }
@@ -176,16 +208,27 @@ public class LocalDocumentStorage implements DocumentStorageService {
     }
 
     /**
-     * Gets the base storage path for documents.
-     * <p>
-     * Subclasses can override this method to provide a different storage path,
-     * for example, based on environment variables or dynamic configuration.
-     * </p>
+     * Reads the content of a document from the specified storage path as a String.
+     * This method is intended for text-based documents.
      *
-     * @return The base storage path as a String.
+     * @param storagePath The absolute path to the document in storage.
+     * @return The content of the document as a String.
+     * @throws IOException If an I/O error occurs while reading the document, or if the document is not text-based.
+     * @throws IllegalArgumentException If the storagePath is null or empty.
      */
-    public String getStoragePath() {
-        return storagePath;
+    @Override
+    public String readDocumentContent(String storagePath) throws IOException { // Reverted signature
+        if (storagePath == null || storagePath.trim().isEmpty()) {
+            throw new IllegalArgumentException("Storage path cannot be null or empty.");
+        }
+        Path filePath = Paths.get(storagePath).normalize();
+        if (!Files.exists(filePath) || !Files.isReadable(filePath)) {
+            LOGGER.warn("Attempted to read non-existent or unreadable file: {}", filePath);
+            throw new IOException("Document not found or not readable at path: " + storagePath);
+        }
+
+        // Reverted to simply reading as text, as DocumentViewerController now handles format logic
+        return Files.readString(filePath, StandardCharsets.UTF_8);
     }
 
     private String getFileExtension(String fileName) {

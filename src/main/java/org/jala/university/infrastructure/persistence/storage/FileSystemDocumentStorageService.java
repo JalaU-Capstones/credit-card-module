@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -47,11 +48,10 @@ public class FileSystemDocumentStorageService implements DocumentStorageService 
      * @throws IllegalStateException Si no se puede inicializar el directorio de almacenamiento.
      */
     public FileSystemDocumentStorageService(
-            @Value("${app.document.storage.path:./storage/documents}") // Línea dividida
+            @Value("${app.document.storage.path:./storage/documents}")
             String baseStoragePath) {
         this.baseStoragePath = Paths.get(baseStoragePath).toAbsolutePath().normalize();
         try {
-            // Asegurarse de que el directorio padre también exista si la ruta base es anidada
             Path parentPath = this.baseStoragePath.getParent();
             if (parentPath != null) {
                 Files.createDirectories(parentPath);
@@ -75,7 +75,7 @@ public class FileSystemDocumentStorageService implements DocumentStorageService 
     public void saveDocument(String documentId, InputStream content) {
         Path filePath = baseStoragePath.resolve(documentId);
         try {
-            Files.createDirectories(filePath.getParent()); // Ensure parent directories exist
+            Files.createDirectories(filePath.getParent());
             Files.copy(content, filePath, StandardCopyOption.REPLACE_EXISTING);
             LOGGER.info("Document saved to: {}", filePath);
         } catch (IOException e) {
@@ -196,6 +196,30 @@ public class FileSystemDocumentStorageService implements DocumentStorageService 
             LOGGER.error("Failed to store document for client {}: {}", clientId, e.getMessage(), e);
             throw new RuntimeException("Failed to store document", e);
         }
+    }
+
+    /**
+     * Reads the content of a document from the specified storage path as a String.
+     * This method is intended for text-based documents.
+     *
+     * @param storagePath The absolute path to the document in storage.
+     * @return The content of the document as a String.
+     * @throws IOException If an I/O error occurs while reading the document, or if the document is not text-based.
+     * @throws IllegalArgumentException If the storagePath is null or empty.
+     */
+    @Override
+    public String readDocumentContent(String storagePath) throws IOException { // Reverted signature
+        if (storagePath == null || storagePath.trim().isEmpty()) {
+            throw new IllegalArgumentException("Storage path cannot be null or empty.");
+        }
+        Path filePath = Paths.get(storagePath).normalize();
+        if (!Files.exists(filePath) || !Files.isReadable(filePath)) {
+            LOGGER.warn("Attempted to read non-existent or unreadable file: {}", filePath);
+            throw new IOException("Document not found or not readable at path: " + storagePath);
+        }
+
+        // Reverted to simply reading as text, as DocumentViewerController now handles format logic
+        return Files.readString(filePath, StandardCharsets.UTF_8);
     }
 
     /**

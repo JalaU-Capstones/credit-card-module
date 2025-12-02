@@ -314,7 +314,7 @@ public class CreditCardApplication extends BaseEntity {
     /**
      * Referencia al ID del usuario asociado.
      */
-    @Column
+    @Column(nullable = false) // Added nullable = false
     private UUID userId;
 
     /**

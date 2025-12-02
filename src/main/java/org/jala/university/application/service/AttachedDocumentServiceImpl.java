@@ -2,6 +2,7 @@ package org.jala.university.application.service;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,10 +14,8 @@ import org.jala.university.application.mapper.AttachedDocumentMapper;
 import org.jala.university.domain.entity.AttachedDocument;
 import org.jala.university.domain.entity.CreditCardApplication;
 import org.jala.university.domain.enums.DocumentFormat;
-import org.jala.university.domain.enums.DocumentType;
 import org.jala.university.domain.repository.AttachedDocumentRepository;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO; // Changed import
-import org.jala.university.infrastructure.persistence.storage.DocumentStorageService;
+import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -41,8 +40,8 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
     private final AttachedDocumentRepository attachedDocumentRepository;
     private final AttachedDocumentMapper attachedDocumentMapper;
     private final DocumentStorageService documentStorageService;
-    private final CreditCardApplicationDAO applicationRepository; // Changed type
-    private final EntityManager entityManager; // Inyectar EntityManager
+    private final CreditCardApplicationDAO applicationRepository;
+    private final EntityManager entityManager;
 
     /**
      * Constructor para AttachedDocumentServiceImpl.
@@ -51,22 +50,19 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
      * @param attachedDocumentMapper Mapper para convertir entre DTO y entidad de AttachedDocument.
      * @param documentStorageService Servicio para el almacenamiento físico de documentos.
      * @param applicationRepository Repositorio para operaciones de persistencia de CreditCardApplication.
-     *                              Se utiliza {@code @Qualifier("creditCardApplicationDAOImpl")}
-     *                              para especificar la implementación a inyectar, evitando conflictos
-     *                              cuando hay múltiples beans del mismo tipo.
      * @param entityManager Gestor de entidades de JPA para operaciones de contexto de persistencia.
      */
     public AttachedDocumentServiceImpl(
             AttachedDocumentRepository attachedDocumentRepository,
             AttachedDocumentMapper attachedDocumentMapper,
             DocumentStorageService documentStorageService,
-            CreditCardApplicationDAO applicationRepository, // Changed type, removed @Qualifier
-            EntityManager entityManager) { // Añadir EntityManager al constructor
+            CreditCardApplicationDAO applicationRepository,
+            EntityManager entityManager) {
         this.attachedDocumentRepository = attachedDocumentRepository;
         this.attachedDocumentMapper = attachedDocumentMapper;
         this.documentStorageService = documentStorageService;
         this.applicationRepository = applicationRepository;
-        this.entityManager = entityManager; // Asignar
+        this.entityManager = entityManager;
     }
 
     /**
@@ -83,7 +79,6 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
     @Override
     @Transactional
     public AttachedDocument saveDocumentForApplication(CreditCardApplication application, AttachedDocument document) {
-        // Always get a fresh managed application entity from repository to avoid detached entity issues
         CreditCardApplication managedApplication = applicationRepository.findById(application.getId())
                 .orElseThrow(() -> {
                     String errorMsg = "Application not found with ID: " + application.getId();
@@ -93,16 +88,32 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
 
         LOGGER.info("Using managed application entity with ID: {} and version: {}",
                     managedApplication.getId(), managedApplication.getVersion());
-        // Associate the document with the managed application entity
+
         document.setSolicitud(managedApplication);
-        document.setClienteId(managedApplication.getUserId()); // Set clienteId
-        document.setStoragePath(generateStoragePath(managedApplication, document.getDocumentType()));
+        document.setClienteId(managedApplication.getUserId());
         document.setUploadedAt(LocalDateTime.now());
-        // Save the file to storage
-        saveFileToStorage(document, document.getStoragePath());
-        // Save and return the document entity
+
+        if (document.getFileContent() == null || document.getFileContent().length == 0) {
+            LOGGER.warn("Document {} has no file content. Skipping physical storage.", document.getFileName());
+        } else {
+            try {
+                Path storedPath = documentStorageService.store(
+                        managedApplication.getId(),
+                        document.getDocumentType(),
+                        document.getDocumentFormat(),
+                        document.getFileName(),
+                        document.getFileContent(),
+                        document.getUploadedAt());
+                document.setStoragePath(storedPath.toString());
+                LOGGER.info("Document physical file saved to: {}", storedPath);
+            } catch (Exception e) {
+                LOGGER.error("Error storing physical document for {}: {}", document.getFileName(), e.getMessage(), e);
+                throw new RuntimeException("Failed to store physical document: " + document.getFileName(), e);
+            }
+        }
+
         AttachedDocument savedDocument = attachedDocumentRepository.save(document);
-        LOGGER.info("Successfully saved document with ID: {} for application ID: {}",
+        LOGGER.info("Successfully saved document metadata with ID: {} for application ID: {}",
                     savedDocument.getId(), managedApplication.getId());
         return savedDocument;
     }
@@ -121,9 +132,6 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
     @Transactional
     public List<AttachedDocument> saveAllDocumentsForApplication(
             CreditCardApplication application, List<AttachedDocument> documents) {
-        // **SOLUCIÓN DEFINITIVA:** Re-leer la entidad desde la base de datos por su ID.
-        // Esto garantiza que obtenemos una instancia managed con todos los campos
-        // generados por la BD (incluyendo la versión) correctamente cargados.
         final UUID applicationId = application.getId();
         CreditCardApplication managedApplication = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> {
@@ -139,26 +147,40 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
             LOGGER.warn("Application version is null for ID: {}. Initializing to 0.",
                         managedApplication.getId());
             managedApplication.setVersion(0);
-            // Guardar y luego forzar flush usando EntityManager
             managedApplication = applicationRepository.save(managedApplication);
-            entityManager.flush();  // Forzar sincronización con BD
-            entityManager.refresh(managedApplication); // Actualizar con valores de BD
+            entityManager.flush();
+            entityManager.refresh(managedApplication);
             LOGGER.info("Application version after flush and refresh: {}", managedApplication.getVersion());
         }
 
         List<AttachedDocument> savedDocuments = new ArrayList<>();
         for (AttachedDocument document : documents) {
-            // Associate each document with the guaranteed-managed application entity
             document.setSolicitud(managedApplication);
-            document.setClienteId(managedApplication.getUserId()); // Set clienteId
-            document.setStoragePath(generateStoragePath(managedApplication, document.getDocumentType()));
+            document.setClienteId(managedApplication.getUserId());
             document.setUploadedAt(LocalDateTime.now());
-            // Save the file to storage
-            saveFileToStorage(document, document.getStoragePath());
-            // Save the document entity
+
+            if (document.getFileContent() == null || document.getFileContent().length == 0) {
+                LOGGER.warn("Document {} has no file content. Skipping physical storage.", document.getFileName());
+            } else {
+                try {
+                    Path storedPath = documentStorageService.store(
+                            managedApplication.getId(), // clientId
+                            document.getDocumentType(),
+                            document.getDocumentFormat(),
+                            document.getFileName(),
+                            document.getFileContent(),
+                            document.getUploadedAt());
+                    document.setStoragePath(storedPath.toString());
+                    LOGGER.info("Document physical file saved to: {}", storedPath);
+                } catch (Exception e) {
+                    LOGGER.error("Error storing physical document for {}: {}",
+                            document.getFileName(), e.getMessage(), e);
+                    throw new RuntimeException("Failed to store physical document: " + document.getFileName(), e);
+                }
+            }
             AttachedDocument savedDocument = attachedDocumentRepository.save(document);
             savedDocuments.add(savedDocument);
-            LOGGER.debug("Saved document with ID: {} for application ID: {}",
+            LOGGER.debug("Saved document metadata with ID: {} for application ID: {}",
                         savedDocument.getId(), managedApplication.getId());
         }
         LOGGER.info("Successfully saved all {} documents for application ID: {}",
@@ -167,33 +189,7 @@ public class AttachedDocumentServiceImpl implements AttachedDocumentService {
     }
 
     /**
-     * Generates a unique storage path for the document based on application ID and document type.
-     *
-     * @param application the application entity
-     * @param documentType the type of document
-     * @return the generated storage path as a string
-     */
-    private String generateStoragePath(CreditCardApplication application, DocumentType documentType) {
-        return "storage/documents/" + application.getId() + "/" + documentType.name() + "_"
-               + System.currentTimeMillis() + ".pdf";
-    }
-    /**
-     * Saves the file data to the specified storage path.
-     * @param document the attached document entity
-     * containing metadata and potentially file content
-     * @param storagePath the path where to save the file
-     */
-    private void saveFileToStorage(AttachedDocument document, String storagePath) {
-        LOGGER.warn("The 'saveFileToStorage' method in AttachedDocumentServiceImpl has been modified "
-                    + "to accept 'AttachedDocument'. It's assumed that the actual file content "
-                    + "can be retrieved from the 'document' object or is handled by 'documentStorageService' "
-                    + "using the provided metadata. The direct file content is not available in 'AttachedDocument' "
-                    + "as per typical entity design. This might require further adaptation of 'documentStorageService' "
-                    + "or how 'AttachedDocument' is populated with file content.");
-    }
-
-    /**
-     * Determina el formato del documento basado en su nombre de archivo.
+     * Determines the format of the document based on its file name.
      *
      * @param fileName nombre del archivo
      * @return el formato del documento

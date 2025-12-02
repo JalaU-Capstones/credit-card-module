@@ -1151,15 +1151,8 @@ public final class FormularioController {
                 application.setMaxCreditLimit(null);
             }
 
-            application.setStatus(EstadoSolicitud.PENDIENTE);
-            application.setSubmittedAt(LocalDateTime.now());
-
-            CreditCardApplication saved;
-            if (application.getId() == null) { // New application
-                saved = creditCardApplicationService.submitRequest(application);
-            } else { // Existing application
-                saved = creditCardApplicationService.updateCreditCardApplication(application);
-            }
+            // Always call submitRequest for the final submission
+            CreditCardApplication saved = creditCardApplicationService.submitRequest(application);
             LOGGER.info("Application submitted successfully with new ID: {}", saved.getId());
             isSubmitted = true;
             showAlert(Alert.AlertType.INFORMATION,

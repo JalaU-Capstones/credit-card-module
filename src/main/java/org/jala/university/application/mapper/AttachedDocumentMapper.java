@@ -24,12 +24,18 @@ public class AttachedDocumentMapper {
 
         AttachedDocumentDto dto = new AttachedDocumentDto();
         dto.setId(document.getId());
+        // Corrected: Get solicitudId from the associated CreditCardApplication entity
+        dto.setSolicitudId(document.getSolicitud() != null ? document.getSolicitud().getId() : null);
+        dto.setClienteId(document.getClienteId());
+        dto.setDocumentType(document.getDocumentType());
+        dto.setDocumentFormat(document.getDocumentFormat());
         dto.setFileName(document.getFileName());
-        dto.setStoragePath(document.getStoragePath()); // Reemplazar getUrlStorage()
-        dto.setFileSize(document.getFileSize()); // Reemplazar getDocumentSize()
+        dto.setStoragePath(document.getStoragePath());
+        dto.setFileSize(document.getFileSize());
         dto.setContentType(document.getContentType());
         dto.setUploadedAt(document.getUploadedAt());
-        // ... otros campos
+        dto.setCreated(document.getCreatedAt());
+        dto.setUpdated(document.getUpdatedAt());
 
         return dto;
     }
@@ -47,12 +53,18 @@ public class AttachedDocumentMapper {
 
         AttachedDocument entity = new AttachedDocument();
         entity.setId(dto.getId());
+        // Removed: AttachedDocument entity does not have a setSolicitudId(UUID) method.
+        // The 'solicitud' relationship should be set by providing a CreditCardApplication object.
+        entity.setClienteId(dto.getClienteId());
+        entity.setDocumentType(dto.getDocumentType());
+        entity.setDocumentFormat(dto.getDocumentFormat());
         entity.setFileName(dto.getFileName());
-        entity.setStoragePath(dto.getStoragePath()); // Reemplazar setUrlStorage()
-        entity.setFileSize(dto.getFileSize()); // Reemplazar setDocumentSize()
+        entity.setStoragePath(dto.getStoragePath());
+        entity.setFileSize(dto.getFileSize());
         entity.setContentType(dto.getContentType());
         entity.setUploadedAt(dto.getUploadedAt());
-        // ... otros campos
+        entity.setCreatedAt(dto.getCreated());
+        entity.setUpdatedAt(dto.getUpdated());
 
         return entity;
     }
