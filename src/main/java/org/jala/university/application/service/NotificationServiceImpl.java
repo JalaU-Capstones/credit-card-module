@@ -1,128 +1,164 @@
 package org.jala.university.application.service;
 
+import org.jala.university.application.dto.ReceiptDTO;
+import org.jala.university.application.dto.UserDto;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.domain.entity.ResultCardApplication;
-import org.jala.university.domain.enums.EstadoSolicitud;
-import org.jala.university.domain.enums.OperationType;
-import org.jala.university.domain.enums.StatusResultCardApplication; // Import StatusResultCardApplication
-import org.jala.university.domain.repository.NotificationGateway;
-import org.jala.university.domain.repository.ResultCardApplicationRepository;
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Service;
+import org.jala.university.domain.entity.Notification;
+import org.jala.university.domain.enums.UserRole;
+import org.jala.university.domain.repository.NotificationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Implements the {@link NotificationService} interface. This service orchestrates the two main actions
- * for a card application result: persisting the result on database,
- * uses the {@link NotificationGateway} to delegate message generation and sending.
+ * Implementación del servicio de notificación.
+ * <p>
+ * Este servicio es responsable de gestionar y enviar notificaciones relacionadas
+ * con las solicitudes de tarjetas de crédito y otras operaciones del sistema.
+ * </p>
+ * <p>
+ * {@code @Primary} Indica que esta implementación tiene prioridad cuando existen
+ * múltiples beans del mismo tipo. Esta es la implementación por defecto
+ * para NotificationService.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
-@Primary // Mark this as the primary NotificationService bean
+@Primary
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotificationServiceImpl.class);
 
-    private final NotificationGateway notificationGateway;
-    private final ResultCardApplicationRepository resultRepository;
-    private final EmailNotificationService emailNotificationService; // Changed name and type
-    private final EmailNotificationSender emailSender; // Added new field
-    private final SmsNotificationSender smsNotificationSender;
-    private final AppNotificationSender appNotificationSender;
-    private final AuditService auditService;
+    private final NotificationRepository notificationRepository;
+    private final UserService userService;
 
     /**
-     * Creates an instance of {@code NotificationServiceImpl}.
+     * Constructor para NotificationServiceImpl que inyecta el repositorio de notificaciones y el servicio de usuario.
      *
-     * @param notificationGateway The gateway responsible for sending the notification (e.g., SMS, email).
-     * @param resultRepository    The repository responsible for saving the notification record to the database.
-     * @param emailNotificationService The service for email notifications (implements NotificationService).
-     * @param emailSender         The sender for direct email notifications (String recipient, String message).
-     * @param smsNotificationSender The sender for SMS notifications.
-     * @param appNotificationSender The sender for in-app notifications.
-     * @param auditService        The service for auditing events.
+     * @param notificationRepository El repositorio para gestionar las notificaciones.
+     * @param userService El servicio para obtener información de usuarios.
      */
-    public NotificationServiceImpl(NotificationGateway notificationGateway,
-                                   ResultCardApplicationRepository resultRepository,
-                                   EmailNotificationService emailNotificationService, // Updated parameter
-                                   EmailNotificationSender emailSender, // Added new parameter
-                                   SmsNotificationSender smsNotificationSender,
-                                   AppNotificationSender appNotificationSender,
-                                   AuditService auditService) {
-        this.notificationGateway = notificationGateway;
-        this.resultRepository = resultRepository;
-        this.emailNotificationService = emailNotificationService; // Assigned to new field
-        this.emailSender = emailSender; // Assigned to new field
-        this.smsNotificationSender = smsNotificationSender;
-        this.appNotificationSender = appNotificationSender;
-        this.auditService = auditService;
+    @Autowired
+    public NotificationServiceImpl(NotificationRepository notificationRepository, UserService userService) {
+        this.notificationRepository = notificationRepository;
+        this.userService = userService;
     }
 
     /**
-     * Handles the complete process for a card application decision.
-     * It first saves the result to the database and then triggers the notification.
+     * Notifica sobre un cambio en el estado de una solicitud de tarjeta de crédito.
      *
-     * @param result The {@link ResultCardApplication} containing all required details.
+     * @param application El objeto CreditCardApplication cuyo estado ha cambiado.
      */
     @Override
-    public void notifyCardApplicationDecision(ResultCardApplication result) {
-        resultRepository.save(result);
-        String message = notificationGateway.generateMessage(result);
-        notificationGateway.sendNotification(result, message);
-    }
-
-    /**
-     * Notifies about a change in the status of a credit card application.
-     *
-     * @param application The CreditCardApplication object whose status has changed.
-     */
-    @Override
+    @Transactional
     public void notifyChange(CreditCardApplication application) {
-        EstadoSolicitud estado = EstadoSolicitud.valueOf(application.getStatus());
-        String message = "Su solicitud ha sido " + estado.name().toLowerCase();
-
-        ResultCardApplication notificationResult = new ResultCardApplication();
-        notificationResult.setApplicationId(application.getId());
-        notificationResult.setUserId(application.getUserId()); // Corrected from getUser()
-        notificationResult.setStatus(StatusResultCardApplication.valueOf(estado.name())); // Corrected enum conversion
-        notificationResult.setMessage(message);
-        notificationResult.setCreatedAt(LocalDateTime.now());
-
-        resultRepository.save(notificationResult);
-        LOGGER.info("Notification created for application {} with status {}",
+        LOGGER.info("Notificando cambio de estado para la solicitud ID: {} a estado: {}",
                 application.getId(), application.getStatus());
+        String message = String.format("El estado de su solicitud de tarjeta de crédito "
+                        + "(Número: %s) ha cambiado a: %s.",
+                application.getRequestNumber(), application.getStatus().name());
 
-        // Assuming a user ID and contact info are available in CreditCardApplication
-        // For simplicity, sending to all channels. In a real app, this would be user-configurable.
-        String recipient;
-        recipient = application.getUserId().toString(); // Or get email/phone from user details
-
-        emailNotificationService.notifyChange(application); // Corrected call for service
-        emailSender.sendNotification(recipient, message); // Corrected call for sender
-        smsNotificationSender.sendNotification(recipient, message);
-        appNotificationSender.sendNotification(recipient, message);
-
-        // Log the event
-        auditService.registerLog(
-                application.getUserId().toString(),
-                LocalDateTime.now(),
-                OperationType.NOTIFICATION_SENT,
-                "Solicitud ID: " + application.getId() + ", Nuevo Estado: " + estado.name()
-        );
+        createNotificationToUser(application.getUserId(), message, application.getId());
+        LOGGER.info("Notificación de cambio de estado enviada para la aplicación ID: {}",
+                application.getId());
     }
 
     /**
-     * Retrieves all notification records for a specific user by calling the repository.
+     * Recupera el historial de notificaciones de un usuario.
+     * Obtiene todos los registros de notificación para un usuario específico de la base de datos.
      *
-     * @param userId The unique identifier of the user.
-     * @return A list of {@link ResultCardApplication} records.
+     * @param userId El identificador único del usuario cuyas notificaciones se van a recuperar.
+     * @return Una lista de registros {@link Notification}, que representa la bandeja de entrada del usuario.
      */
     @Override
-    public List<ResultCardApplication> findNotificationsByUserId(UUID userId) {
-        return resultRepository.findByUserId(userId);
+    @Transactional(readOnly = true)
+    public List<Notification> getNotificationsByUserId(UUID userId) {
+        LOGGER.debug("Recuperando notificaciones para el usuario ID: {}", userId);
+        return notificationRepository.findByUserId(userId);
+    }
+
+    /**
+     * Crea y persiste una nueva notificación para un usuario específico.
+     *
+     * @param userId          El ID del usuario al que se dirige la notificación.
+     * @param message         El contenido del mensaje de la notificación.
+     * @param relatedEntityId El ID de la entidad relacionada con esta notificación (por ejemplo, ID de la solicitud).
+     * @return La entidad {@link Notification} creada y persistida.
+     */
+    @Override
+    @Transactional
+    public Notification createNotification(UUID userId, String message, UUID relatedEntityId) {
+        LOGGER.info("Creando notificación para el usuario ID: {} con mensaje: {}", userId, message);
+        Notification notification = new Notification();
+        notification.setUserId(userId);
+        notification.setMessage(message);
+        notification.setRelatedEntityId(relatedEntityId);
+        notification.setRead(false);
+        notification.setCreatedAt(LocalDateTime.now());
+        LOGGER.debug("Before saving notification: {}", notification);
+        try {
+            Notification savedNotification = notificationRepository.save(notification);
+            LOGGER.debug("After saving notification: {}", savedNotification);
+            LOGGER.debug("Notification created and saved with ID: {}", savedNotification.getId());
+            return savedNotification;
+        } catch (Exception e) {
+            LOGGER.error("Error saving notification to database: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to save notification", e); // Re-throw to ensure transaction rollback
+        }
+    }
+
+    /**
+     * Crea y persiste una nueva notificación para todos los usuarios con un rol específico.
+     *
+     * @param role            El rol de los usuarios a los que se dirige la notificación.
+     * @param message         El contenido del mensaje de la notificación.
+     * @param relatedEntityId El ID de la entidad relacionada con esta notificación.
+     */
+    @Override
+    @Transactional
+    public void createNotificationToRole(UserRole role, String message, UUID relatedEntityId) {
+        LOGGER.info("Creando notificación para todos los usuarios con rol {} con mensaje: {}", role, message);
+        List<UserDto> usersInRole = Collections.emptyList();
+        try {
+            usersInRole = userService.getUsersByRole(role);
+            LOGGER.debug("Found {} users for role {}", usersInRole.size(), role);
+        } catch (Exception e) {
+            LOGGER.error("Error retrieving users for role {}: {}", role, e.getMessage(), e);
+            return;
+        }
+
+        for (UserDto user : usersInRole) {
+            createNotification(user.getId(), message, relatedEntityId);
+        }
+        LOGGER.debug("Notificaciones enviadas a {} usuarios con rol {}", usersInRole.size(), role);
+    }
+
+    /**
+     * Envía un correo electrónico con el recibo generado a la dirección especificada.
+     *
+     * @param recipientEmail La dirección de correo electrónico del destinatario del recibo.
+     * @param receiptDTO     El DTO que contiene los detalles del recibo a enviar.
+     */
+    @Override
+    public void sendReceiptEmail(String recipientEmail, ReceiptDTO receiptDTO) {
+        LOGGER.info("Simulando envío de correo electrónico de recibo a {} para la transacción ID: {}",
+                recipientEmail, receiptDTO.getTransactionId());
+        LOGGER.debug("Detalles del recibo: ID={}, Monto={}, Fecha={}",
+                receiptDTO.getId(), receiptDTO.getAmount(), receiptDTO.getIssueDate());
+        createNotification(UUID.randomUUID(),
+                "Recibo de transacción " + receiptDTO.getTransactionId()
+                        + " enviado a " + recipientEmail,
+                receiptDTO.getId());
     }
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<?import java.lang.String?>
+<AnchorPane prefHeight="550.0" prefWidth="600.0" style="-fx-background-color: #f4f4f4;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.jala.university.presentation.controller.RegisterController">
+    <stylesheets>
+        <String fx:value="@app.css" />
+    </stylesheets>
+    <children>
+        <VBox alignment="CENTER" layoutX="150.0" layoutY="50.0" prefHeight="450.0" prefWidth="300.0" spacing="12.0" style="-fx-background-color: white; -fx-padding: 30; -fx-border-radius: 10; -fx-background-radius: 10;">
+            <children>
+                <Label text="Register" textAlignment="CENTER">
+                    <font>
+                        <Font name="System Bold" size="28.0" />
+                    </font>
+                </Label>
+                <TextField fx:id="firstNameField" promptText="Nombre" style="-fx-padding: 10; -fx-font-size: 13;" />
+                <TextField fx:id="lastNameField" promptText="Apellido" style="-fx-padding: 10; -fx-font-size: 13;" />
+                <TextField fx:id="nameField" promptText="Username" style="-fx-padding: 10; -fx-font-size: 13;" />
+                <TextField fx:id="emailField" promptText="Email" style="-fx-padding: 10; -fx-font-size: 13;" />
+                <PasswordField fx:id="passwordField" promptText="Password" style="-fx-padding: 10; -fx-font-size: 13;" />
+                <Button fx:id="registerButton" onAction="#handleRegister" style="-fx-padding: 10 30 10 30; -fx-font-size: 14; -fx-font-weight: bold;" styleClass="button-primary" text="Register" />
+                <Label fx:id="errorLabel" textFill="RED" wrapText="true" />
+                <Label text="Already have an account?" textAlignment="CENTER">
+                    <font>
+                        <Font size="12.0" />
+                    </font>
+                </Label>
+                <Button fx:id="backToLoginButton" onAction="#handleBackToLogin" style="-fx-padding: 10 30 10 30; -fx-font-size: 14;" styleClass="button-secondary" text="Back to Login" />
+            </children>
+            <padding>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+            </padding>
+        </VBox>
+    </children>
+</AnchorPane>

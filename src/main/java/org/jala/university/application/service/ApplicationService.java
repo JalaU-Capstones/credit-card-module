@@ -1,58 +1,66 @@
 package org.jala.university.application.service;
 
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.persistence.dao.ApplicationDAO;
-import org.springframework.stereotype.Service;
 
-import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * Service for managing and filtering credit card applications.
+ * Service interface for managing credit card applications.
+ * Provides CRUD operations and business logic for applications.
  */
-@Service
-public class ApplicationService {
-
-    private final ApplicationDAO applicationDAO;
+public interface ApplicationService {
 
     /**
-     * Constructs a new ApplicationService.
+     * Saves a credit card application. If the application has an ID, it updates
+     * the existing application; otherwise, it creates a new one.
      *
-     * @param applicationDAO The ApplicationDAO to use.
+     * @param application The application to save
+     * @param userId The ID of the user submitting the application
+     * @return The saved application
      */
-    public ApplicationService(final ApplicationDAO applicationDAO) {
-        this.applicationDAO = applicationDAO;
-    }
+    CreditCardApplication saveApplication(CreditCardApplication application, UUID userId);
 
     /**
-     * Gets all applications for a specific user.
+     * Retrieves an application by its unique identifier.
      *
-     * @param userId The user's ID.
-     * @return A list of applications.
-     * @throws SQLException If there is a database error.
+     * @param id The UUID of the application
+     * @return An Optional containing the application if found
      */
-    public List<CreditCardApplication> getApplicationsByUserId(final UUID userId) throws SQLException {
-        return applicationDAO.getApplicationsByUserId(userId);
-    }
+    Optional<CreditCardApplication> getApplicationById(UUID id);
 
     /**
-     * Filters a list of applications by status and/or date.
+     * Retrieves all applications for a specific user.
      *
-     * @param applications The list of applications to filter.
-     * @param status       The status to filter by (can be null or empty).
-     * @param date         The date to filter by (can be null).
-     * @return The filtered list of applications.
+     * @param userId The ID of the user
+     * @return List of applications for the user
      */
-    public List<CreditCardApplication> filterApplications(
-            final List<CreditCardApplication> applications,
-            final String status,
-            final LocalDate date) {
-        return applications.stream()
-                .filter(app -> status == null || status.isEmpty() || app.getStatus().equalsIgnoreCase(status))
-                .filter(app -> date == null || app.getCreatedAt().toLocalDate().equals(date))
-                .collect(Collectors.toList());
-    }
+    List<CreditCardApplication> getApplicationsByUserId(UUID userId);
+
+    /**
+     * Retrieves pending applications for a specific user.
+     *
+     * @param userId The ID of the user
+     * @return List of pending applications
+     */
+    List<CreditCardApplication> getPendingApplicationsByUserId(UUID userId);
+
+    /**
+     * Updates the status of an application.
+     *
+     * @param applicationId The ID of the application
+     * @param status The new status
+     * @param actingUserId The ID of the user performing the action (e.g., Credit Officer).
+     * @return The updated application
+     */
+    CreditCardApplication updateApplicationStatus(UUID applicationId, String status, UUID actingUserId);
+
+    /**
+     * Deletes an application by its ID.
+     *
+     * @param applicationId The ID of the application to delete
+     * @return true if deletion was successful, false otherwise
+     */
+    boolean deleteApplication(UUID applicationId);
 }

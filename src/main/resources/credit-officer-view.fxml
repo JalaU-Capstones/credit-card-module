@@ -29,6 +29,8 @@
     </TableView>
 
     <HBox alignment="CENTER" spacing="10">
+        <Button fx:id="refreshButton" text="Actualizar" onAction="#handleRefreshApplications"
+                styleClass="button-primary" />
         <Button text="Volver al Menú Principal" onAction="#handleVolverAlMenuPrincipal"
                 styleClass="button-secondary" />
     </HBox>

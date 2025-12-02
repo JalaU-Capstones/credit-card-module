@@ -9,7 +9,7 @@ import org.jala.university.presentation.MainView;
  * This class extends {@link Application} but delegates the actual application launch
  * to {@link MainView}.
  */
-public final class MainApp extends Application {
+public class MainApp extends Application {
 
     /**
      * The main method to launch the JavaFX application.

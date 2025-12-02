@@ -10,6 +10,9 @@
     <!-- Silenciar todos los logs de Hibernate excepto los errores críticos -->
     <logger name="org.hibernate" level="ERROR"/>
 
+    <!-- Configuración específica para el paquete de tu aplicación -->
+    <logger name="org.jala.university" level="DEBUG"/>
+
     <root level="info">
         <appender-ref ref="STDOUT" />
     </root>

@@ -8,11 +8,18 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AllArgsConstructor;
+import lombok.Builder.Default;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
+import lombok.experimental.SuperBuilder;
 import org.jala.university.domain.enums.CardType;
 import org.jala.university.domain.enums.DocumentType;
+import org.jala.university.domain.enums.EstadoSolicitud;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,660 +28,350 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Represents a credit card application entity in the domain layer.
- * This entity stores all the necessary information for a credit card application,
- * including personal data, employment details, financial information, and document references.
+ * Entidad que representa una solicitud de tarjeta de crédito en el sistema bancario.
+ * <p>
+ * Esta entidad almacena toda la información necesaria para una solicitud de tarjeta de crédito,
+ * incluyendo datos personales, detalles de empleo, información financiera y referencias a
+ * documentos adjuntos.
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
 @Entity
 @Table(name = "credit_card_application")
 @Getter
 @Setter
-@NoArgsConstructor // Generates a no-argument constructor
-public final class CreditCardApplication extends BaseEntity {
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
+public class CreditCardApplication extends BaseEntity {
 
     /**
-     * A unique, human-readable request number generated upon submission.
+     * Campo de versión para control de concurrencia optimista.
+     * Utilizado por JPA para detectar modificaciones simultáneas.
+     */
+    @Version
+    private Integer version;
+
+    /**
+     * Un número de solicitud único y legible, generado al momento de la presentación.
      */
     @Column(unique = true)
     private String requestNumber;
 
     /**
-     * The current status of the credit card application (e.g., CREATED, EN_REVISION, APPROVED, REJECTED).
+     * El estado actual de la solicitud de tarjeta de crédito (por ejemplo, PENDIENTE,
+     * EN_REVISION, APROBADA, RECHAZADA).
      */
     @Column(nullable = false)
-    private String status = "CREATED"; // Initialized at declaration
+    @Enumerated(EnumType.STRING)
+    @Default
+    private EstadoSolicitud status = EstadoSolicitud.PENDIENTE;
 
     /**
-     * Indicates whether the application process has been started by the user.
+     * Indica si el proceso de solicitud ha sido iniciado por el usuario.
      */
     @Column(nullable = false)
-    private boolean started = false; // Initialized at declaration
+    @Default
+    private boolean started = false;
 
     /**
-     * Indicates whether all required form data has been completed.
+     * Indica si todos los datos requeridos del formulario han sido completados.
      */
     @Column(nullable = false)
-    private boolean formComplete = false; // Initialized at declaration
+    @Default
+    private boolean formComplete = false;
 
     /**
-     * Indicates whether the application has been successfully submitted.
-     */
-    @Column(nullable = false)
-    private boolean enviada = false; // New field
-
-    /**
-     * The credit limit approved or requested for this application.
+     * El límite de crédito aprobado o solicitado para esta aplicación.
      */
     @Column
-    private Double creditLimit; // Cambiado a Double para permitir null
+    private Double creditLimit;
 
     /**
-     * The type of identification document provided by the applicant.
+     * El tipo de documento de identificación proporcionado por el solicitante.
      */
     @Column
     private String documentType;
 
     /**
-     * The identification number from the provided document.
+     * El número de identificación del documento proporcionado.
      */
     @Column
     private String documentNumber;
 
     /**
-     * The full name of the applicant.
+     * El nombre completo del solicitante.
      */
     @Column
     private String fullName;
 
     /**
-     * The date of birth of the applicant.
+     * La fecha de nacimiento del solicitante.
      */
     @Column
     private LocalDate dateOfBirth;
 
     /**
-     * The country where the applicant was born.
+     * El país de nacimiento del solicitante.
      */
     @Column
     private String countryOfBirth;
 
     /**
-     * The marital status of the applicant.
+     * El estado civil del solicitante.
      */
     @Column
     private String maritalStatus;
 
     /**
-     * The primary phone number of the applicant.
+     * El número de teléfono principal del solicitante.
      */
     @Column
     private String phoneNumber;
 
     /**
-     * The email of the applicant.
+     * La dirección de correo electrónico del solicitante.
      */
     @Column
     private String email;
 
     /**
-     * The name of a personal reference.
+     * El nombre de una referencia personal.
      */
     @Column
     private String referenceName;
 
     /**
-     * The relationship of the personal reference to the applicant.
+     * La relación de la referencia personal con el solicitante.
      */
     @Column
     private String referenceRelationship;
 
     /**
-     * The phone number of the personal reference.
+     * El número de teléfono de la referencia personal.
      */
     @Column
     private String referencePhoneNumber;
 
     /**
-     * The country of the applicant\'s address.
+     * El país de la dirección del solicitante.
      */
     @Column
     private String addressCountry;
 
     /**
-     * The city of the applicant\'s address.
+     * La ciudad de la dirección del solicitante.
      */
     @Column
     private String addressCity;
 
     /**
-     * The zip code of the applicant\'s address.
+     * El código postal de la dirección del solicitante.
      */
     @Column
     private String addressZipCode;
 
     /**
-     * The street name of the applicant\'s address.
+     * El nombre de la calle de la dirección del solicitante.
      */
     @Column
     private String addressStreet;
 
     /**
-     * The house or building number of the applicant\'s address.
+     * El número de casa o edificio de la dirección del solicitante.
      */
     @Column
     private String addressNumber;
 
     /**
-     * The zone or neighborhood of the applicant\'s address.
+     * La zona o barrio de la dirección del solicitante.
      */
     @Column
     private String addressZone;
 
     /**
-     * The type of housing the applicant resides in (e.g., owned, rented).
+     * El tipo de vivienda en la que reside el solicitante (por ejemplo, propia, alquilada).
      */
     @Column
     private String housingType;
 
     /**
-     * The employment status of the applicant (e.g., employed, self-employed, unemployed).
+     * El estado laboral del solicitante (por ejemplo, empleado, autónomo, desempleado).
      */
     @Column
     private String employmentStatus;
 
     /**
-     * The name of the company where the applicant is employed.
+     * El nombre de la empresa donde trabaja el solicitante.
      */
     @Column
     private String companyName;
 
     /**
-     * The applicant\'s position or job title at their company.
+     * El puesto o cargo del solicitante en su empresa.
      */
     @Column
     private String position;
 
     /**
-     * The tenure of employment in months.
+     * La antigüedad laboral en meses.
      */
     @Column
     private Integer employmentTenureMonths;
 
     /**
-     * The type of employment contract (e.g., permanent, temporary).
+     * El tipo de contrato laboral (por ejemplo, indefinido, temporal).
      */
     @Column
     private String contractType;
 
     /**
-     * The applicant\'s monthly income.
+     * El ingreso mensual del solicitante.
      */
     @Column
     private Double monthlyIncome;
 
     /**
-     * The currency of the monthly income.
+     * La moneda del ingreso mensual.
      */
     @Column
     private String incomeCurrency;
 
     /**
-     * Any other sources of income for the applicant.
+     * Otras fuentes de ingresos del solicitante.
      */
     @Column
     private Double otherIncome;
 
     /**
-     * The total calculated income of the applicant.
+     * El ingreso total calculado del solicitante (ingreso mensual + otros ingresos).
      */
     @Column
     private Double totalIncome;
 
     /**
-     * The current balance in the applicant\'s bank account.
+     * El saldo actual en la cuenta bancaria del solicitante.
      */
     @Column
     private Double accountBalance;
 
     /**
-     * The currency of the account balance.
+     * La moneda del saldo de la cuenta.
      */
     @Column
     private String accountBalanceCurrency;
 
     /**
-     * The applicant's monthly expenses.
+     * Los gastos mensuales del solicitante.
      */
     @Column
     private Double monthlyExpenses;
 
     /**
-     * The applicant's payment capacity.
+     * La capacidad de pago del solicitante.
      */
     @Column
     private Double paymentCapacity;
 
     /**
-     * The maximum credit limit calculated for the applicant.
+     * El límite de crédito máximo calculado para el solicitante.
      */
     @Column
     private Double maxCreditLimit;
 
     /**
-     * The type of credit card requested by the applicant.
+     * El tipo de tarjeta de crédito solicitado por el solicitante.
      */
     @Column
     @Enumerated(EnumType.STRING)
     private CardType cardTypeRequested;
 
     /**
-     * Indicates whether the applicant has accepted the terms and conditions.
+     * Indica si el solicitante ha aceptado los términos y condiciones.
      */
     @Column(nullable = false)
-    private boolean termsAccepted = false; // Initialized at declaration
+    @Default
+    private boolean termsAccepted = false;
 
     /**
-     * Indicates whether the applicant has consented to personal data processing.
+     * Indica si el solicitante ha dado su consentimiento para el procesamiento de datos personales.
      */
     @Column(nullable = false)
-    private boolean dataProcessingConsent = false; // Initialized at declaration
+    @Default
+    private boolean dataProcessingConsent = false;
 
     /**
-     * Reference to the associated user account ID.
+     * Referencia al ID de la cuenta de usuario asociada.
      */
     @Column
     private UUID accountId;
 
     /**
-     * Reference to the associated user ID.
+     * Referencia al ID del usuario asociado.
      */
-    @Column
+    @Column(nullable = false) // Added nullable = false
     private UUID userId;
 
-    // ⭐ AJUSTE: Se cambió FetchType a EAGER para evitar LazyInitializationException
-    @OneToMany(mappedBy = "solicitudId", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    /**
+     * Lista de documentos adjuntos a esta solicitud de tarjeta de crédito.
+     * La relación es One-to-Many y se gestiona en cascada.
+     */
+    @OneToMany(mappedBy = "solicitud", cascade = CascadeType.ALL,
+            orphanRemoval = true, fetch = FetchType.EAGER) // Línea dividida
+    @Default
     private List<AttachedDocument> attachedDocuments = new ArrayList<>();
 
-    // ⭐ NUEVO: Campo para la fecha de envío final
+    /**
+     * La fecha y hora en que la solicitud fue enviada.
+     */
     @Column
     private LocalDateTime submittedAt;
 
-    // Getters and setters are generated by Lombok @Getter and @Setter
-    // but explicitly listed here for clarity if Lombok is not fully integrated or for specific overrides.
-
-    public String getRequestNumber() {
-        return requestNumber;
-    }
-
-    public void setRequestNumber(final String requestNumber) {
-        this.requestNumber = requestNumber;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(final String status) {
-        this.status = status;
-    }
-
-    public boolean isStarted() {
-        return started;
-    }
-
-    public void setStarted(final boolean started) {
-        this.started = started;
-    }
-
-    public boolean isFormComplete() {
-        return formComplete;
-    }
-
-    public void setFormComplete(final boolean formComplete) {
-        this.formComplete = formComplete;
-    }
-
-    public Double getCreditLimit() {
-        return creditLimit;
-    }
-
-    public void setCreditLimit(final Double creditLimit) {
-        this.creditLimit = creditLimit;
-    }
-
-    public String getDocumentType() {
-        return documentType;
-    }
-
-    public void setDocumentType(final String documentType) {
-        this.documentType = documentType;
-    }
-
-    public String getDocumentNumber() {
-        return documentNumber;
-    }
-
-    public void setDocumentNumber(final String documentNumber) {
-        this.documentNumber = documentNumber;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(final String fullName) {
-        this.fullName = fullName;
-    }
-
-    public LocalDate getDateOfBirth() {
-        return dateOfBirth;
-    }
-
-    public void setDateOfBirth(final LocalDate dateOfBirth) {
-        this.dateOfBirth = dateOfBirth;
-    }
-
-    public String getCountryOfBirth() {
-        return countryOfBirth;
-    }
-
-    public void setCountryOfBirth(final String countryOfBirth) {
-        this.countryOfBirth = countryOfBirth;
-    }
-
-    public String getMaritalStatus() {
-        return maritalStatus;
-    }
-
-    public void setMaritalStatus(final String maritalStatus) {
-        this.maritalStatus = maritalStatus;
-    }
-
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    public void setPhoneNumber(final String phoneNumber) {
-        this.phoneNumber = phoneNumber;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(final String email) {
-        this.email = email;
-    }
-
-    public String getReferenceName() {
-        return referenceName;
-    }
-
-    public void setReferenceName(final String referenceName) {
-        this.referenceName = referenceName;
-    }
-
-    public String getReferenceRelationship() {
-        return referenceRelationship;
-    }
-
-    public void setReferenceRelationship(final String referenceRelationship) {
-        this.referenceRelationship = referenceRelationship;
-    }
-
-    public String getReferencePhoneNumber() {
-        return referencePhoneNumber;
-    }
-
-    public void setReferencePhoneNumber(final String referencePhoneNumber) {
-        this.referencePhoneNumber = referencePhoneNumber;
-    }
-
-    public String getAddressCountry() {
-        return addressCountry;
-    }
-
-    public void setAddressCountry(final String addressCountry) {
-        this.addressCountry = addressCountry;
-    }
-
-    public String getAddressCity() {
-        return addressCity;
-    }
-
-    public void setAddressCity(final String addressCity) {
-        this.addressCity = addressCity;
-    }
-
-    public String getAddressZipCode() {
-        return addressZipCode;
-    }
-
-    public void setAddressZipCode(final String addressZipCode) {
-        this.addressZipCode = addressZipCode;
-    }
-
-    public String getAddressStreet() {
-        return addressStreet;
-    }
-
-    public void setAddressStreet(final String addressStreet) {
-        this.addressStreet = addressStreet;
-    }
-
-    public String getAddressNumber() {
-        return addressNumber;
-    }
-
-    public void setAddressNumber(final String addressNumber) {
-        this.addressNumber = addressNumber;
-    }
-
-    public String getAddressZone() {
-        return addressZone;
-    }
-
-    public void setAddressZone(final String addressZone) {
-        this.addressZone = addressZone;
-    }
-
-    public String getHousingType() {
-        return housingType;
-    }
-
-    public void setHousingType(final String housingType) {
-        this.housingType = housingType;
-    }
-
-    public String getEmploymentStatus() {
-        return employmentStatus;
-    }
-
-    public void setEmploymentStatus(final String employmentStatus) {
-        this.employmentStatus = employmentStatus;
-    }
-
-    public String getCompanyName() {
-        return companyName;
-    }
-
-    public void setCompanyName(final String companyName) {
-        this.companyName = companyName;
-    }
-
-    public String getPosition() {
-        return position;
-    }
-
-    public void setPosition(final String position) {
-        this.position = position;
-    }
-
-    public Integer getEmploymentTenureMonths() {
-        return employmentTenureMonths;
-    }
-
-    public void setEmploymentTenureMonths(final Integer employmentTenureMonths) {
-        this.employmentTenureMonths = employmentTenureMonths;
-    }
-
-    public String getContractType() {
-        return contractType;
-    }
-
-    public void setContractType(final String contractType) {
-        this.contractType = contractType;
-    }
-
-    public Double getMonthlyIncome() {
-        return monthlyIncome;
-    }
-
-    public void setMonthlyIncome(final Double monthlyIncome) {
-        this.monthlyIncome = monthlyIncome;
-    }
-
-    public String getIncomeCurrency() {
-        return incomeCurrency;
-    }
-
-    public void setIncomeCurrency(final String incomeCurrency) {
-        this.incomeCurrency = incomeCurrency;
-    }
-
-    public Double getOtherIncome() {
-        return otherIncome;
-    }
-
-    public void setOtherIncome(final Double otherIncome) {
-        this.otherIncome = otherIncome;
-    }
-
-    public Double getTotalIncome() {
-        return totalIncome;
-    }
-
-    public void setTotalIncome(final Double totalIncome) {
-        this.totalIncome = totalIncome;
-    }
-
-    public Double getAccountBalance() {
-        return accountBalance;
-    }
-
-    public void setAccountBalance(final Double accountBalance) {
-        this.accountBalance = accountBalance;
-    }
-
-    public String getAccountBalanceCurrency() {
-        return accountBalanceCurrency;
-    }
-
-    public void setAccountBalanceCurrency(final String accountBalanceCurrency) {
-        this.accountBalanceCurrency = accountBalanceCurrency;
-    }
-
-    public Double getMonthlyExpenses() {
-        return monthlyExpenses;
-    }
-
-    public void setMonthlyExpenses(final Double monthlyExpenses) {
-        this.monthlyExpenses = monthlyExpenses;
-    }
-
-    public Double getPaymentCapacity() {
-        return paymentCapacity;
-    }
-
-    public void setPaymentCapacity(final Double paymentCapacity) {
-        this.paymentCapacity = paymentCapacity;
-    }
-
-    public Double getMaxCreditLimit() {
-        return maxCreditLimit;
-    }
-
-    public void setMaxCreditLimit(final Double maxCreditLimit) {
-        this.maxCreditLimit = maxCreditLimit;
-    }
-
-    public CardType getCardTypeRequested() {
-        return cardTypeRequested;
-    }
-
-    public void setCardTypeRequested(final CardType cardTypeRequested) {
-        this.cardTypeRequested = cardTypeRequested;
-    }
-
-    public boolean isTermsAccepted() {
-        return termsAccepted;
-    }
-
-    public void setTermsAccepted(final boolean termsAccepted) {
-        this.termsAccepted = termsAccepted;
-    }
-
-    public boolean isDataProcessingConsent() {
-        return dataProcessingConsent;
-    }
-
-    public void setDataProcessingConsent(final boolean dataProcessingConsent) {
-        this.dataProcessingConsent = dataProcessingConsent;
-    }
-
-    public UUID getAccountId() {
-        return accountId;
-    }
-
-    public void setAccountId(final UUID accountId) {
-        this.accountId = accountId;
-    }
-
-    public UUID getUserId() {
-        return userId;
-    }
-
-    public void setUserId(final UUID userId) {
-        this.userId = userId;
-    }
-
-    public boolean isEnviada() {
-        return enviada;
-    }
-
-    public void setEnviada(boolean enviada) {
-        this.enviada = enviada;
-    }
-
-    public LocalDateTime getSubmittedAt() {
-        return submittedAt;
-    }
-
-    public void setSubmittedAt(LocalDateTime submittedAt) {
-        this.submittedAt = submittedAt;
-    }
-
-    // Métodos helper para la lista de documentos
-    public List<AttachedDocument> getAttachedDocuments() {
-        return attachedDocuments;
-    }
-
+    /**
+     * Añade un documento adjunto a la lista de documentos de esta solicitud.
+     * Establece la referencia inversa del documento a esta solicitud.
+     *
+     * @param document El documento a añadir.
+     */
     public void addAttachedDocument(AttachedDocument document) {
         attachedDocuments.add(document);
-        document.setSolicitudId(this.getId()); // Set the solicitudId on the AttachedDocument
+        document.setSolicitud(this); // Establecer la referencia inversa
     }
 
-    public void setAttachedDocuments(List<AttachedDocument> documents) {
+    /**
+     * Establece la lista de documentos adjuntos, eliminando cualquier documento existente
+     * previamente. Si la lista proporcionada no es nula, cada documento se añade
+     * individualmente para establecer la referencia inversa.
+     *
+     * @param documents La nueva lista de documentos.
+     */
+    public void setAttachedDocuments(List<AttachedDocument> documents) { // Línea dividida
         this.attachedDocuments.clear();
         if (documents != null) {
             documents.forEach(this::addAttachedDocument);
         }
     }
 
+    /**
+     * Verifica si hay documentos adjuntos a la solicitud.
+     *
+     * @return {@code true} si hay documentos adjuntos, {@code false} en caso contrario.
+     */
     public boolean isDocumentsAttached() {
         return !attachedDocuments.isEmpty();
     }
 
+    /**
+     * Recupera el ID del documento de identificación, si está presente en la lista de
+     * documentos adjuntos.
+     *
+     * @return El UUID del documento de identificación, o {@code null} si no se encuentra.
+     */
     public UUID getIdentificationDocumentId() {
         return attachedDocuments.stream()
                 .filter(doc -> doc.getDocumentType() == DocumentType.IDENTIFICACION)
@@ -683,6 +380,12 @@ public final class CreditCardApplication extends BaseEntity {
                 .orElse(null);
     }
 
+    /**
+     * Recupera el ID del comprobante de ingresos, si está presente en la lista de
+     * documentos adjuntos.
+     *
+     * @return El UUID del comprobante de ingresos, o {@code null} si no se encuentra.
+     */
     public UUID getProofOfIncomeDocumentId() {
         return attachedDocuments.stream()
                 .filter(doc -> doc.getDocumentType() == DocumentType.COMPROBANTE_INGRESOS)
@@ -691,11 +394,88 @@ public final class CreditCardApplication extends BaseEntity {
                 .orElse(null);
     }
 
-    public UUID getCreditReportDocumentId() {
+    /**
+     * Recupera el ID del documento de reporte de central de riesgo, si está presente en la
+     * lista de documentos adjuntos.
+     *
+     * @return El UUID del documento de reporte de central de riesgo, o {@code null} si no
+     * se encuentra.
+     */
+    public UUID getCreditReportDocumentId() { // Línea dividida
         return attachedDocuments.stream()
                 .filter(doc -> doc.getDocumentType() == DocumentType.REPORTE_CENTRAL_RIESGO)
                 .map(AttachedDocument::getId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * Obtiene el nombre completo del solicitante.
+     *
+     * @return El nombre completo del solicitante.
+     */
+    public String getFullName() {
+        return fullName;
+    }
+
+    /**
+     * Establece el nombre completo del solicitante.
+     *
+     * @param fullName El nombre completo del solicitante.
+     */
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    /**
+     * Obtiene el ID del usuario asociado a la solicitud.
+     *
+     * @return El {@link UUID} del usuario.
+     */
+    public UUID getUserId() {
+        return userId;
+    }
+
+    /**
+     * Establece el ID del usuario asociado a la solicitud.
+     *
+     * @param userId El {@link UUID} del usuario.
+     */
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    /**
+     * Obtiene el ingreso mensual del solicitante.
+     *
+     * @return El ingreso mensual del solicitante.
+     */
+    public Double getMonthlyIncome() {
+        return monthlyIncome;
+    }
+
+    /**
+     * Establece el ingreso mensual del solicitante.
+     *
+     * @param monthlyIncome El ingreso mensual del solicitante.
+     */
+    public void setMonthlyIncome(Double monthlyIncome) {
+        this.monthlyIncome = monthlyIncome;
+    }
+
+    /**
+     * Sets the card type requested and handles conditional logic for credit limits.
+     * For debit cards, credit limits are automatically set to null.
+     *
+     * @param cardTypeRequested the requested card type
+     */
+    public void setCardTypeRequested(CardType cardTypeRequested) {
+        this.cardTypeRequested = cardTypeRequested;
+
+        // Auto-clear credit limits for debit cards
+        if (cardTypeRequested == CardType.DEBIT) {
+            this.creditLimit = null;
+            this.maxCreditLimit = null;
+        }
     }
 }

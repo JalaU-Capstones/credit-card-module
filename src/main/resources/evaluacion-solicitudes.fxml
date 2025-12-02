@@ -139,14 +139,14 @@
                         <Insets top="20" bottom="10"/>
                     </padding>
 
-                    <Button fx:id="btnAprobar" text="✓ Aprobar Solicitud" onAction="#handleAprobar"
+                    <Button fx:id="aprobarButton" text="✓ Aprobar Solicitud" onAction="#handleAprobar"
                             prefWidth="220" prefHeight="50" styleClass="success-button">
                         <font>
                             <Font name="System Bold" size="14"/>
                         </font>
                     </Button>
 
-                    <Button fx:id="btnRechazar" text="✗ Rechazar Solicitud" onAction="#handleRechazar"
+                    <Button fx:id="rechazarButton" text="✗ Rechazar Solicitud" onAction="#handleRechazar"
                             prefWidth="220" prefHeight="50" styleClass="danger-button">
                         <font>
                             <Font name="System Bold" size="14"/>

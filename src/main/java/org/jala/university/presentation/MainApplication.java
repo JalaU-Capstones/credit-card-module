@@ -2,88 +2,54 @@ package org.jala.university.presentation;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
-import org.jala.university.infrastructure.persistence.dao.CreditCardApplicationDAO;
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 
-/**
- * Main entry point for the JavaFX + Spring Boot application.
- * <p>
- * This class must not be declared as final because Spring Boot uses dynamic
- * subclassing (CGLIB) to create configuration proxies. It is not intended
- * for inheritance by developers.
- */
-@Configuration
-@SpringBootApplication(scanBasePackages = "org.jala.university")
+@SpringBootApplication(scanBasePackages = {
+    "org.jala.university.application",
+    "org.jala.university.domain",
+    "org.jala.university.infrastructure",
+    "org.jala.university.presentation"
+})
+@EntityScan(basePackages = "org.jala.university.domain.entity")
 public class MainApplication extends Application {
 
     private ConfigurableApplicationContext applicationContext;
-    private SceneSwitcher sceneSwitcher;
-    private CreditCardApplicationDAO creditCardApplicationDAO;
-
-    public MainApplication() {
-        // Default constructor for Spring Boot
-    }
-
-    // Spring will use this constructor for dependency injection
-    public MainApplication(SceneSwitcher sceneSwitcher,
-                           CreditCardApplicationDAO creditCardApplicationDAO) {
-        this.sceneSwitcher = sceneSwitcher;
-        this.creditCardApplicationDAO = creditCardApplicationDAO;
-    }
 
     /**
-     * Initializes the Spring context before launching the JavaFX application.
-     * <p>
-     * This method is part of the JavaFX lifecycle and should not be overridden.
-     * It is kept non-final to maintain compatibility with Spring Boot's proxy mechanism.
+     * Initializes the Spring context before the JavaFX application starts.
+     * This method is part of the JavaFX lifecycle. Subclasses should call
+     * super.init() to ensure the context is created.
      */
     @Override
     public void init() {
         String[] args = getParameters().getRaw().toArray(new String[0]);
         this.applicationContext = SpringApplication.run(MainApplication.class, args);
-        // Retrieve SceneSwitcher and CreditCardApplicationDAO from the context if not injected
-        if (this.sceneSwitcher == null) {
-            this.sceneSwitcher = applicationContext.getBean(SceneSwitcher.class);
-        }
-        if (this.creditCardApplicationDAO == null) {
-            this.creditCardApplicationDAO = applicationContext.getBean(CreditCardApplicationDAO.class);
-        }
     }
 
     /**
-     * The main entry point for all JavaFX applications.
-     * The start method is called after the init method has returned,
-     * and after the system is ready for the application to begin running.
-     * <p>
-     * This method is part of the JavaFX lifecycle and should not be overridden.
-     * It is kept non-final to maintain compatibility with Spring Boot's proxy mechanism.
+     * The main entry point for the JavaFX application.
+     * This method is called after init() and is where the primary stage is configured.
+     * Subclasses should call super.start() if they override this method.
      *
-     * @param primaryStage the primary stage for this application, onto which
-     *                     the application scene can be set.
-     *                     Applications may create other stages, if needed, but they will not be
-     *                     the primary stage.
-     * @throws Exception if something goes wrong
+     * @param primaryStage the primary stage for this application.
+     * @throws Exception if an error occurs during startup.
      */
     @Override
     public void start(Stage primaryStage) throws Exception {
+        SceneSwitcher sceneSwitcher = applicationContext.getBean(SceneSwitcher.class);
         primaryStage.setTitle("Bank System - Credit Card Module");
-        // Initial scene switch to the credit officer view
-        sceneSwitcher.switchScene(primaryStage, "credit-officer-view.fxml",
-                "Panel del Oficial de Crédito");
+        sceneSwitcher.switchScene(primaryStage, "/login-view.fxml", "Login");
         primaryStage.show();
     }
 
     /**
-     * This method is called when the application should stop, and provides a
-     * convenient place to prepare for application exit and destroy any
-     * resources that were allocated.
-     * <p>
-     * This method is part of the JavaFX lifecycle and should not be overridden.
-     * It is kept non-final to maintain compatibility with Spring Boot's proxy mechanism.
+     * Called when the application is stopped.
+     * This method is part of the JavaFX lifecycle and is used to close the Spring context.
+     * Subclasses should call super.stop() to ensure resources are released.
      */
     @Override
     public void stop() {
