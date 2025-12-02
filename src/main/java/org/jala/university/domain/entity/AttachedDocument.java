@@ -1,86 +1,287 @@
 package org.jala.university.domain.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.jala.university.domain.enums.DocumentFormat;
 import org.jala.university.domain.enums.DocumentType;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 /**
- * Represents an attached document entity in the domain layer.
- * This entity stores metadata about documents associated with credit card applications.
+ * Entidad que representa un documento adjunto a una solicitud de tarjeta de crédito.
+ * <p>
+ * Los documentos pueden ser archivos PDF, imágenes u otros formatos que respalden
+ * la información proporcionada por el solicitante (identificación, comprobantes de
+ * ingresos, etc.).
+ * </p>
+ *
+ * @author Equipo de Desarrollo - Jala University
+ * @version 1.0
+ * @since 2024-01
  */
 @Entity
-@Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "documents")
-@EqualsAndHashCode(callSuper = true) // Added to include superclass fields in equals/hashCode
-public final class AttachedDocument extends BaseEntity { // Extend the new BaseEntity
+@Table(name = "attached_documents")
+@EqualsAndHashCode(callSuper = true)
+public class AttachedDocument extends BaseEntity {
 
     /**
-     * The unique identifier of the solicitud (credit card application) this document is attached to.
+     * La solicitud de tarjeta de crédito a la que este documento está adjunto.
+     * Esta es una relación Many-to-One con la entidad CreditCardApplication.
      */
-    @Column(name = "solicitud_id")
-    private UUID solicitudId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "solicitud_id", nullable = false)
+    private CreditCardApplication solicitud;
 
     /**
-     * The unique identifier of the client who owns this document.
+     * El identificador único del cliente propietario de este documento.
      */
     @Column(nullable = false)
     private UUID clienteId;
 
     /**
-     * The type of the document (e.g., IDENTIFICACION, COMPROBANTE_INGRESOS).
+     * El tipo de documento (por ejemplo, IDENTIFICACION, COMPROBANTE_INGRESOS).
+     * Se almacena como String en la base de datos.
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DocumentType documentType;
 
     /**
-     * The format of the document (e.g., PDF, JPG, PNG).
+     * El formato del documento (por ejemplo, PDF, JPG, PNG).
+     * Se almacena como String en la base de datos.
      */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DocumentFormat documentFormat;
 
     /**
-     * The original file name of the document.
+     * Nombre original del archivo cuando fue subido.
      */
-    @Column(nullable = false)
+    @Column(name = "file_name", nullable = false)
     private String fileName;
 
     /**
-     * The URL or path where the document is stored.
+     * Ruta de almacenamiento del documento en el sistema de archivos.
      */
-    @Column(nullable = false)
-    private String urlStorage;
+    @Column(name = "storage_path", nullable = false)
+    private String storagePath;
 
     /**
-     * The size of the document in bytes.
+     * Tamaño del archivo en bytes.
      */
-    @Column(nullable = false)
-    private Long documentSize;
+    @Column(name = "file_size")
+    private Long fileSize;
 
     /**
-     * The timestamp when the document was uploaded.
+     * Tipo de contenido MIME del documento.
      */
-    @Column(nullable = false)
+    @Column(name = "content_type")
+    private String contentType;
+
+    /**
+     * Fecha y hora en que el documento fue subido.
+     */
+    @Column(name = "uploaded_at")
     private LocalDateTime uploadedAt;
 
     /**
-     * Transient field to hold the file content temporarily before storing it on the file system.
-     * This field is not persisted to the database.
+     * Campo transitorio para contener el contenido del archivo temporalmente antes de
+     * almacenarlo en el sistema de archivos. Este campo no se persiste en la base de datos.
      */
     @Transient
     private byte[] fileContent;
 
-    // No need to override getId() if BaseEntity provides it
+    /**
+     * Obtiene la solicitud de tarjeta de crédito a la que este documento está adjunto.
+     *
+     * @return La entidad {@link CreditCardApplication} asociada.
+     */
+    public CreditCardApplication getSolicitud() {
+        return solicitud;
+    }
+
+    /**
+     * Establece la solicitud de tarjeta de crédito a la que este documento está adjunto.
+     *
+     * @param solicitud La entidad {@link CreditCardApplication} a asociar.
+     */
+    public void setSolicitud(CreditCardApplication solicitud) {
+        this.solicitud = solicitud;
+    }
+
+    /**
+     * Obtiene el identificador único del cliente propietario de este documento.
+     *
+     * @return El {@link UUID} del cliente.
+     */
+    public UUID getClienteId() {
+        return clienteId;
+    }
+
+    /**
+     * Establece el identificador único del cliente propietario de este documento.
+     *
+     * @param clienteId El {@link UUID} del cliente.
+     */
+    public void setClienteId(UUID clienteId) {
+        this.clienteId = clienteId;
+    }
+
+    /**
+     * Obtiene el tipo de documento (por ejemplo, IDENTIFICACION, COMPROBANTE_INGRESOS).
+     *
+     * @return El {@link DocumentType} del documento.
+     */
+    public DocumentType getDocumentType() {
+        return documentType;
+    }
+
+    /**
+     * Establece el tipo de documento (por ejemplo, IDENTIFICACION, COMPROBANTE_INGRESOS).
+     *
+     * @param documentType El {@link DocumentType} del documento.
+     */
+    public void setDocumentType(DocumentType documentType) {
+        this.documentType = documentType;
+    }
+
+    /**
+     * Obtiene el formato del documento.
+     *
+     * @return el formato del documento.
+     */
+    public DocumentFormat getDocumentFormat() {
+        return documentFormat;
+    }
+
+    /**
+     * Establece el formato del documento.
+     *
+     * @param documentFormat el formato del documento.
+     */
+    public void setDocumentFormat(DocumentFormat documentFormat) {
+        this.documentFormat = documentFormat;
+    }
+
+    /**
+     * Obtiene el nombre original del archivo.
+     *
+     * @return el nombre original del archivo
+     */
+    public String getFileName() {
+        return fileName;
+    }
+
+    /**
+     * Establece el nombre original del archivo.
+     *
+     * @param fileName el nombre original del archivo
+     */
+    public void setFileName(String fileName) {
+        this.fileName = fileName;
+    }
+
+    /**
+     * Obtiene la ruta de almacenamiento del documento.
+     *
+     * @return la ruta de almacenamiento
+     */
+    public String getStoragePath() {
+        return storagePath;
+    }
+
+    /**
+     * Establece la ruta de almacenamiento del documento.
+     *
+     * @param storagePath la ruta de almacenamiento
+     */
+    public void setStoragePath(String storagePath) {
+        this.storagePath = storagePath;
+    }
+
+    /**
+     * Obtiene el tamaño del archivo en bytes.
+     *
+     * @return el tamaño del archivo en bytes
+     */
+    public Long getFileSize() {
+        return fileSize;
+    }
+
+    /**
+     * Establece el tamaño del archivo en bytes.
+     *
+     * @param fileSize el tamaño del archivo en bytes
+     */
+    public void setFileSize(Long fileSize) {
+        this.fileSize = fileSize;
+    }
+
+    /**
+     * Obtiene el tipo de contenido MIME del documento.
+     *
+     * @return el tipo de contenido MIME
+     */
+    public String getContentType() {
+        return contentType;
+    }
+
+    /**
+     * Establece el tipo de contenido MIME del documento.
+     *
+     * @param contentType el tipo de contenido MIME
+     */
+    public void setContentType(String contentType) {
+        this.contentType = contentType;
+    }
+
+    /**
+     * Obtiene la fecha y hora de subida del documento.
+     *
+     * @return la fecha y hora de subida
+     */
+    public LocalDateTime getUploadedAt() {
+        return uploadedAt;
+    }
+
+    /**
+     * Establece la fecha y hora de subida del documento.
+     *
+     * @param uploadedAt la fecha y hora de subida
+     */
+    public void setUploadedAt(LocalDateTime uploadedAt) {
+        this.uploadedAt = uploadedAt;
+    }
+
+    /**
+     * Obtiene el contenido del archivo.
+     *
+     * @return el contenido del archivo en un array de bytes.
+     */
+    public byte[] getFileContent() {
+        return fileContent;
+    }
+
+    /**
+     * Establece el contenido del archivo.
+     *
+     * @param fileContent el contenido del archivo en un array de bytes.
+     */
+    public void setFileContent(byte[] fileContent) {
+        this.fileContent = fileContent;
+    }
 }

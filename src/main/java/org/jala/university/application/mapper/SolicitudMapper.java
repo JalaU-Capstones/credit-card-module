@@ -1,16 +1,14 @@
 package org.jala.university.application.mapper;
 
-import org.jala.university.application.dto.AttachedDocumentDto;
-import org.jala.university.application.dto.SolicitudDto;
-import org.jala.university.domain.entity.AttachedDocument;
-import org.jala.university.domain.entity.CreditCardApplication;
-
 import java.util.stream.Collectors;
+import org.jala.university.application.dto.SolicitudDto;
+import org.jala.university.domain.entity.CreditCardApplication;
 
 /**
  * Mapper between domain entities and DTOs.
  */
 public final class SolicitudMapper {
+    private final AttachedDocumentMapper attachedDocumentMapper = new AttachedDocumentMapper();
 
     /**
      * Converts a CreditCardApplication entity to a SolicitudDto.
@@ -23,7 +21,7 @@ public final class SolicitudMapper {
         dto.setId(application.getId() != null ? application.getId().toString() : null);
         dto.setClienteId(application.getUserId() != null ? application.getUserId().toString() : null);
         dto.setNombreCliente(application.getFullName());
-        dto.setEstado(application.getStatus());
+        dto.setEstado(application.getStatus() != null ? application.getStatus().name() : null);
 
         // Map personal data
         // Assuming full name can be split into first and last names
@@ -70,7 +68,7 @@ public final class SolicitudMapper {
         // Map documents
         dto.setDocumentos(
                 application.getAttachedDocuments().stream()
-                        .map(this::attachedDocumentToDto)
+                        .map(attachedDocumentMapper::toDto)
                         .collect(Collectors.toList())
         );
 
@@ -79,32 +77,11 @@ public final class SolicitudMapper {
         dto.setLimiteCreditoMaximo(0.0);
         dto.setLimiteCredito(application.getCreditLimit() != null
             ? application.getCreditLimit() : 0.0);
-        dto.setFechaEnvio(application.getCreatedAt());
+        dto.setFechaEnvio(application.getCreatedAt()); // Use getCreatedAt from BaseEntity
 
         // Evaluation is not directly in CreditCardApplication, setting to null
         dto.setEvaluacion(null);
 
         return dto;
-    }
-
-    /**
-     * Converts an AttachedDocument entity to an AttachedDocumentDto.
-     * @param doc The AttachedDocument entity.
-     * @return The AttachedDocumentDto.
-     */
-    private AttachedDocumentDto attachedDocumentToDto(AttachedDocument doc) {
-        return new AttachedDocumentDto(
-                doc.getId(),
-                doc.getSolicitudId(),
-                doc.getClienteId(), // Added clienteId
-                doc.getDocumentType(),
-                doc.getDocumentFormat(),
-                doc.getFileName(),
-                doc.getUrlStorage(),
-                doc.getDocumentSize(),
-                doc.getCreatedAt(),
-                doc.getUpdatedAt(),
-                doc.getUploadedAt()
-        );
     }
 }

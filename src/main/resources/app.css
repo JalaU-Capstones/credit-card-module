@@ -544,3 +544,93 @@
     -fx-opacity: 0.6;
     -fx-background-color: #f7fafc;
 }
+
+/* Dashboard-specific styles */
+.top-bar {
+    -fx-padding: 14 20 14 20;
+    -fx-background-color: linear-gradient(to right, #ffffff, #f8fafc);
+    -fx-alignment: center-left;
+    -fx-border-color: transparent transparent #e6e9ee transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.welcome-label {
+    -fx-font-size: 20px;
+    -fx-text-fill: #1f2937; /* dark gray */
+    -fx-font-weight: bold;
+}
+
+.dashboard-container {
+    -fx-alignment: top-center;
+    -fx-max-width: 980px;
+    -fx-pref-width: 900px;
+    -fx-padding: 20 30 40 30;
+}
+
+.button-container {
+    -fx-alignment: center;
+}
+
+/* Action button base */
+.action-button {
+    -fx-background-color: #0f62fe; /* blue */
+    -fx-text-fill: white;
+    -fx-font-weight: 600;
+    -fx-padding: 12 18 12 18;
+    -fx-background-radius: 10;
+    -fx-min-height: 44px;
+    -fx-min-width: 140px;
+    -fx-max-width: 320px;
+    -fx-effect: dropshadow(gaussian, rgba(15,98,254,0.12), 8, 0, 0, 2);
+    -fx-cursor: hand;
+    -fx-transition: -fx-background-color 200ms ease, -fx-scale-x 160ms ease, -fx-scale-y 160ms ease;
+}
+
+.action-button.large {
+    -fx-font-size: 14px;
+}
+
+.action-button.small {
+    -fx-font-size: 12px;
+    -fx-min-width: 86px;
+    -fx-min-height: 36px;
+}
+
+.action-button:hover {
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+    -fx-effect: dropshadow(gaussian, rgba(15,98,254,0.18), 12, 0, 0, 4);
+}
+
+.logout-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #1f2937;
+    -fx-font-weight: 600;
+}
+
+.logout-button:hover {
+    -fx-background-color: rgba(15,98,254,0.06);
+    -fx-text-fill: #0f62fe;
+}
+
+/* Subtle pulse animation for notifications */
+@keyframes pulse {
+    from { -fx-opacity: 1.0; }
+    50% { -fx-opacity: 0.85; }
+    to { -fx-opacity: 1.0; }
+}
+
+.notifications-badge {
+    -fx-background-color: #ff6b6b;
+    -fx-text-fill: white;
+    -fx-background-radius: 8;
+    -fx-padding: 2 6 2 6;
+    -fx-font-size: 11px;
+}
+
+/* Responsive helpers */
+@media screen and (max-width: 640px) {
+    .action-button { -fx-min-width: 120px; }
+    .dashboard-container { -fx-pref-width: 95%; -fx-padding: 12; }
+}

@@ -6,7 +6,7 @@ package org.jala.university.domain.enums;
 public enum EstadoSolicitud {
     APROBADA("Aprobada"),
     EN_REVISION("En Revisión"),
-    ENVIADA("Enviada"), // Added ENVIADA
+    ENVIADA("Enviada"),
     PENDIENTE("Pendiente"),
     RECHAZADA("Rechazada");
 
