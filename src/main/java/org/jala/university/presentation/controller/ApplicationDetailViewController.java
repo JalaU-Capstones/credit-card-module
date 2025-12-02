@@ -4,6 +4,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import org.jala.university.domain.entity.CreditCardApplication;
+import org.jala.university.domain.enums.EstadoSolicitud; // Importar EstadoSolicitud
 import org.jala.university.presentation.util.SceneSwitcher;
 import org.springframework.stereotype.Controller;
 
@@ -51,14 +52,20 @@ public final class ApplicationDetailViewController {
                 != null ? application.getCardTypeRequested().toString() : "N/A");
         commentsLabel.setText("No comments available");
 
-        switch (application.getStatus().toLowerCase()) {
-            case "approved":
+        // Corregido: Usar el enum directamente en el switch o su representación en String
+        EstadoSolicitud currentStatus = application.getStatus();
+        statusLabel.setText(currentStatus.getDescripcion()); // Asumiendo que EstadoSolicitud tiene getDescripcion()
+
+        switch (currentStatus) {
+            case APROBADA:
                 statusLabel.setStyle("-fx-text-fill: green;");
                 break;
-            case "rejected":
+            case RECHAZADA:
                 statusLabel.setStyle("-fx-text-fill: red;");
                 break;
-            case "en_revision": // Assuming "under review" maps to "en_revision"
+            case EN_REVISION:
+            case ENVIADA:
+            case PENDIENTE:
                 statusLabel.setStyle("-fx-text-fill: orange;");
                 break;
             default:
@@ -78,6 +85,5 @@ public final class ApplicationDetailViewController {
     private void handleVolver(ActionEvent event) throws IOException {
         sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
                 "/user_applications.fxml", "Mis Solicitudes");
-        // Removed programmatic app.css application as it's handled in FXML
     }
 }

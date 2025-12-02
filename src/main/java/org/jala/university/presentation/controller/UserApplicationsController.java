@@ -1,133 +1,154 @@
 package org.jala.university.presentation.controller;
 
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
-import javafx.scene.control.TableView;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.MouseEvent;
 import org.jala.university.application.service.ApplicationService;
-import org.jala.university.application.SessionManager;
+import org.jala.university.application.service.SessionService;
 import org.jala.university.domain.entity.CreditCardApplication;
-import org.jala.university.infrastructure.util.LoggerUtil;
+import org.jala.university.domain.enums.EstadoSolicitud;
 import org.jala.university.presentation.util.SceneSwitcher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 
-import java.io.IOException;
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.UUID;
-
 /**
- * Controller for the 'User Applications' view.
- * This class is final to prevent extension.
+ * Controller for the user's applications view.
+ * This class is designed for extension and is not final.
  */
 @Controller
-public final class UserApplicationsController {
+public class UserApplicationsController {
 
-    @FXML
-    private TableView<CreditCardApplication> applicationsTable;
-    @FXML
-    private TableColumn<CreditCardApplication, UUID> idColumn;
-    @FXML
-    private TableColumn<CreditCardApplication, LocalDate> dateColumn;
-    @FXML
-    private TableColumn<CreditCardApplication, String> cardTypeColumn;
-    @FXML
-    private TableColumn<CreditCardApplication, String> statusColumn;
-    @FXML
-    private DatePicker dateFilter;
-    @FXML
-    private ComboBox<String> statusFilter;
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserApplicationsController.class);
+
+    @FXML private TableView<CreditCardApplication> applicationsTable;
+    @FXML private TableColumn<CreditCardApplication, String> idColumn; // Usamos idColumn del FXML
+    @FXML private TableColumn<CreditCardApplication, LocalDate> dateColumn;
+    @FXML private TableColumn<CreditCardApplication, String> cardTypeColumn;
+    @FXML private TableColumn<CreditCardApplication, String> statusColumn;
+    @FXML private DatePicker dateFilter;
+    @FXML private ComboBox<String> statusFilter;
 
     private final ApplicationService applicationService;
-    private final SessionManager sessionManager;
+    private final SessionService sessionService;
     private final SceneSwitcher sceneSwitcher;
 
-    private final ObservableList<CreditCardApplication> applications =
-            FXCollections.observableArrayList();
+    private final ObservableList<CreditCardApplication> applications = FXCollections.observableArrayList();
 
     /**
-     * Constructor for UserApplicationsController.
-     * Spring will inject dependencies.
+     * Constructs a UserApplicationsController with the necessary dependencies.
+     * This method can be overridden by subclasses if customization is required.
      *
-     * @param applicationService The service for application-related operations.
-     * @param sessionManager     The manager for user session.
+     * @param applicationService The service for managing applications.
+     * @param sessionService     The service for managing user session information.
      * @param sceneSwitcher      The utility for switching scenes.
      */
-    public UserApplicationsController(ApplicationService applicationService,
-                                      SessionManager sessionManager,
-                                      SceneSwitcher sceneSwitcher) {
+    public UserApplicationsController(
+            final ApplicationService applicationService,
+            final SessionService sessionService,
+            final SceneSwitcher sceneSwitcher) {
         this.applicationService = applicationService;
-        this.sessionManager = sessionManager;
+        this.sessionService = sessionService;
         this.sceneSwitcher = sceneSwitcher;
     }
 
     /**
-     * Initializes the controller.
-     * This method is called automatically by JavaFX.
+     * Initializes the controller after its root element has been processed.
+     * This method can be overridden by subclasses if customization is required.
      */
     @FXML
     public void initialize() {
-        idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        if (sessionService.getCurrentUserId() == null) {
+            try {
+                sceneSwitcher.switchScene(applicationsTable, "/login-view.fxml", "Login");
+            } catch (IOException e) {
+                LOGGER.error("Failed to switch to login view", e);
+            }
+            return;
+        }
+
+        // Corregido: Usar idColumn que sí existe en el FXML para la propiedad "requestNumber"
+        idColumn.setCellValueFactory(new PropertyValueFactory<>("requestNumber"));
         dateColumn.setCellValueFactory(new PropertyValueFactory<>("createdAt"));
         cardTypeColumn.setCellValueFactory(new PropertyValueFactory<>("cardTypeRequested"));
         statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
         applicationsTable.setItems(applications);
-
-        // Add double-click listener to the table
         applicationsTable.setOnMouseClicked(this::handleTableClick);
+
+        statusFilter.setItems(FXCollections.observableArrayList(
+                java.util.Arrays.stream(EstadoSolicitud.values())
+                        .map(EstadoSolicitud::name)
+                        .collect(Collectors.toList())
+        ));
+
+        loadApplications();
     }
 
     /**
-     * Loads the applications for the current user.
+     * Loads the applications for the current user into the table.
+     * This method can be overridden by subclasses if customization is required.
      */
     public void loadApplications() {
-        if (sessionManager.isUserAuthenticated()) {
+        UUID currentUserId = sessionService.getCurrentUserId();
+        if (currentUserId != null) {
             try {
                 final List<CreditCardApplication> userApplications =
-                        applicationService.getApplicationsByUserId(
-                                sessionManager.getCurrentUser().getId());
+                        applicationService.getApplicationsByUserId(currentUserId);
                 applications.setAll(userApplications);
-                LoggerUtil.logInfo("Loaded applications for user: "
-                        + sessionManager.getCurrentUser().getId());
-            } catch (final SQLException e) {
-                LoggerUtil.logSevere("Failed to load applications", e);
+                LOGGER.info("Loaded {} applications for user: {}", userApplications.size(), currentUserId);
+            } catch (final Exception e) {
+                LOGGER.error("Failed to load applications", e);
             }
         }
     }
 
     /**
-     * Handles the filter action.
+     * Handles the action of filtering the applications.
+     * This method can be overridden by subclasses if customization is required.
      */
     @FXML
     private void handleFilter() {
-        if (sessionManager.isUserAuthenticated()) {
+        UUID currentUserId = sessionService.getCurrentUserId();
+        if (currentUserId != null) {
             try {
                 List<CreditCardApplication> allApplications =
-                        applicationService.getApplicationsByUserId(
-                                sessionManager.getCurrentUser().getId());
+                        applicationService.getApplicationsByUserId(currentUserId);
 
-                String selectedStatus = statusFilter.getSelectionModel().getSelectedItem();
+                String selectedStatusString = statusFilter.getSelectionModel().getSelectedItem();
+                EstadoSolicitud selectedStatus = null;
+                if (selectedStatusString != null && !selectedStatusString.isEmpty()) {
+                    selectedStatus = EstadoSolicitud.valueOf(selectedStatusString);
+                }
                 LocalDate selectedDate = dateFilter.getValue();
 
-                List<CreditCardApplication> filteredApplications =
-                        applicationService.filterApplications(
-                                allApplications, selectedStatus, selectedDate);
+                final EstadoSolicitud finalSelectedStatus = selectedStatus;
+                List<CreditCardApplication> filteredApplications = allApplications.stream()
+                        .filter(app -> (finalSelectedStatus == null || app.getStatus() == finalSelectedStatus))
+                        .filter(app -> (selectedDate == null || app.getCreatedAt().toLocalDate().equals(selectedDate)))
+                        .collect(Collectors.toList());
+
                 applications.setAll(filteredApplications);
-            } catch (SQLException e) {
-                LoggerUtil.logSevere("Failed to filter applications", e);
+            } catch (Exception e) {
+                LOGGER.error("Failed to filter applications", e);
             }
         }
     }
 
     /**
-     * Handles the clear filter action.
+     * Handles the action of clearing the filters.
+     * This method can be overridden by subclasses if customization is required.
      */
     @FXML
     private void handleClearFilter() {
@@ -137,40 +158,40 @@ public final class UserApplicationsController {
     }
 
     /**
-     * Handles the action of returning to the main menu view.
-     * This method is triggered when the "Volver" button is clicked.
+     * Handles the action of returning to the main menu.
+     * This method can be overridden by subclasses if customization is required.
      *
      * @param event The ActionEvent that triggered this method.
      * @throws IOException if the FXML file for the main view cannot be loaded.
      */
     @FXML
-    private void handleVolver(ActionEvent event) throws IOException {
-        sceneSwitcher.switchScene((javafx.scene.Node) event.getSource(),
-                "/main-view.fxml", "Menú Principal");
-        // Removed programmatic app.css application as it's handled in FXML
+    private void handleVolver(final ActionEvent event) throws IOException {
+        sceneSwitcher.switchScene(event, "/main-view.fxml", "Main View");
     }
 
     /**
-     * Handles mouse click events on the applications table.
-     * On a double-click, it navigates to the application detail view.
+     * Handles mouse clicks on the table.
+     * If a double-click occurs on an application, it navigates to the application detail view.
      *
      * @param event The MouseEvent that triggered this method.
      */
-    private void handleTableClick(MouseEvent event) {
-        if (event.getClickCount() == 2) { // Double-click
+    private void handleTableClick(final MouseEvent event) {
+        if (event.getClickCount() == 2) {
             CreditCardApplication selectedApplication = applicationsTable.getSelectionModel().getSelectedItem();
             if (selectedApplication != null) {
+                LOGGER.info("Double-clicked on application: {}", selectedApplication.getRequestNumber());
                 try {
                     sceneSwitcher.switchScene(
                             (javafx.scene.Node) event.getSource(),
-                            "/application_detail_view.fxml", // Updated FXML path
-                            "Detalles de Solicitud",
-                            (ApplicationDetailViewController controller) ->
-                                    controller.setApplication(selectedApplication)
+                            "/application_detail_view.fxml",
+                            "Detalle de Solicitud",
+                            (ApplicationDetailViewController controller)
+                                    -> controller.setApplication(selectedApplication)
                     );
-                    // Removed programmatic app.css application as it's handled in FXML
                 } catch (IOException e) {
-                    LoggerUtil.logSevere("Failed to load application detail view", e);
+                    LOGGER.error("Failed to open application detail view for application {}: {}",
+                            selectedApplication.getRequestNumber(), e.getMessage(), e);
+                    // Optionally show an alert to the user
                 }
             }
         }

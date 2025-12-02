@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.jala.university.presentation.controller.AdminCardsViewController"
+            styleClass="main-container"
+            stylesheets="@app.css">
+
+    <!-- Top bar -->
+    <top>
+        <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="20">
+            <padding>
+                <Insets top="15" right="20" bottom="15" left="20"/>
+            </padding>
+
+            <Label text="Gestión de Tarjetas" styleClass="title"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Button fx:id="backButton"
+                    text="Volver"
+                    styleClass="secondary-button"
+                    onAction="#handleBack"/>
+        </HBox>
+    </top>
+
+    <!-- Center: Table with all cards -->
+    <center>
+        <VBox spacing="15">
+            <padding>
+                <Insets top="20" right="20" bottom="20" left="20"/>
+            </padding>
+
+            <Label text="Todas las Tarjetas del Sistema" styleClass="section-title"/>
+
+            <TableView fx:id="cardsTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="cardNumberColumn" text="Número de Tarjeta" prefWidth="150"/>
+                    <TableColumn fx:id="cardholderColumn" text="Titular" prefWidth="200"/>
+                    <TableColumn fx:id="typeColumn" text="Tipo" prefWidth="100"/>
+                    <TableColumn fx:id="statusColumn" text="Estado" prefWidth="100"/>
+                    <TableColumn fx:id="createdAtColumn" text="Fecha Creación" prefWidth="150"/>
+                    <TableColumn fx:id="expirationColumn" text="Fecha Expiración" prefWidth="150"/>
+                    <TableColumn fx:id="actionsColumn" text="Acciones" prefWidth="100"/> <!-- Added actionsColumn -->
+                </columns>
+            </TableView>
+
+            <HBox spacing="10" alignment="CENTER_RIGHT">
+                <Button fx:id="refreshButton"
+                        text="Actualizar"
+                        styleClass="action-button"
+                        onAction="#handleRefresh"/>
+            </HBox>
+        </VBox>
+    </center>
+</BorderPane>

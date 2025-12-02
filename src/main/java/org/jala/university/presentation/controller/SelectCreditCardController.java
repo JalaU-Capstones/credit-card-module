@@ -1,77 +1,82 @@
 package org.jala.university.presentation.controller;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import javafx.event.ActionEvent; // Import ActionEvent
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import org.jala.university.application.service.CreditCardService;
-import org.jala.university.domain.entity.CreditCard;
-import org.jala.university.presentation.AlertService; // Import AlertService
-import org.jala.university.presentation.viewmodel.CreditCardViewModel;
+import org.jala.university.application.service.CardService;
+import org.jala.university.application.service.SessionService; // Import SessionService
+import org.jala.university.domain.entity.Card;
+import org.jala.university.presentation.AlertService;
+import org.jala.university.presentation.viewmodel.CardViewModel;
+import org.jala.university.presentation.util.SceneSwitcher; // Import SceneSwitcher
+import org.springframework.stereotype.Controller;
 
-/**
- * Controller for the credit card selection view.
- */
+@Controller
 public final class SelectCreditCardController {
 
-    private static final int LAST_FOUR_DIGITS = 4; // Constant for magic number 4
+    private static final int LAST_FOUR_DIGITS = 4;
 
     @FXML
-    private ComboBox<CreditCardViewModel> cardComboBox;
+    private ComboBox<CardViewModel> cardComboBox;
     @FXML
-    private Label messageLabel; // Keep messageLabel for general messages, but use AlertService for warnings
+    private Label messageLabel;
 
-    private final CreditCardService creditCardService;
-    private final AlertService alertService; // Inject AlertService
-    private List<CreditCard> activeCards;
+    private final CardService cardService;
+    private final AlertService alertService;
+    private final SessionService sessionService; // Injected SessionService
+    private final SceneSwitcher sceneSwitcher; // Injected SceneSwitcher
+    private List<Card> activeCards;
 
-    public SelectCreditCardController(final CreditCardService creditCardService,
-                                      final AlertService alertService) { // Add AlertService to constructor
-        this.creditCardService = creditCardService;
+    public SelectCreditCardController(final CardService cardService,
+                                      final AlertService alertService,
+                                      final SessionService sessionService, // Added SessionService
+                                      final SceneSwitcher sceneSwitcher) { // Added SceneSwitcher
+        this.cardService = cardService;
         this.alertService = alertService;
+        this.sessionService = sessionService; // Assigned
+        this.sceneSwitcher = sceneSwitcher; // Assigned
     }
 
-    /**
-     * Initializes the controller.
-     */
     @FXML
     public void initialize() {
-        // This method is typically called by JavaFX.
-        // For testing, we'll use loadActiveCards directly.
+        UUID currentUserId = sessionService.getCurrentUserId();
+        if (currentUserId != null) {
+            loadActiveCards(currentUserId);
+        } else {
+            alertService.showError("Error de Sesión", "No se pudo identificar al usuario.");
+            // Optionally redirect to login
+        }
     }
 
-    // Method to be called by the test to load cards
     public void loadActiveCards(final UUID userId) {
-        activeCards = creditCardService.getActiveCardsByUser(userId);
+        activeCards = cardService.getActiveCardsByUser(userId);
 
         if (activeCards.isEmpty()) {
-            // Use AlertService for warning as per test expectation
-            alertService.showWarning("Sin Tarjetas Activas", "No tiene tarjetas de crédito activas.");
+            alertService.showWarning("Sin Tarjetas Activas", "No tiene tarjetas activas.");
             cardComboBox.setVisible(false);
-            if (messageLabel != null) { // Ensure messageLabel exists before accessing
-                messageLabel.setText("No tienes tarjetas de crédito activas para realizar compras");
+            if (messageLabel != null) {
+                messageLabel.setText("No tienes tarjetas activas para realizar compras");
                 messageLabel.setVisible(true);
             }
         } else {
-            final List<CreditCardViewModel> viewModels = activeCards.stream()
-                    .map(CreditCardViewModel::new)
+            final List<CardViewModel> viewModels = activeCards.stream()
+                    .map(CardViewModel::new)
                     .collect(Collectors.toList());
             cardComboBox.getItems().setAll(viewModels);
             cardComboBox.setVisible(true);
-            if (messageLabel != null) { // Ensure messageLabel exists before accessing
+            if (messageLabel != null) {
                 messageLabel.setVisible(false);
             }
         }
     }
 
-    /**
-     * Gets the selected credit card.
-     * @return The selected credit card.
-     */
-    public CreditCard getSelectedCard() {
-        final CreditCardViewModel selectedViewModel = cardComboBox.getSelectionModel()
+    public Card getSelectedCard() {
+        final CardViewModel selectedViewModel = cardComboBox.getSelectionModel()
                 .getSelectedItem();
         if (selectedViewModel != null) {
             return activeCards.stream()
@@ -82,7 +87,28 @@ public final class SelectCreditCardController {
         return null;
     }
 
-    // Method to mask card number, assumed by test
+    /**
+     * Handles the action to continue with the purchase after selecting a card.
+     *
+     * @param event The ActionEvent that triggered this method.
+     * @throws IOException if the FXML file for the purchase form cannot be loaded.
+     */
+    @FXML
+    private void handleContinue(ActionEvent event) throws IOException {
+        Card selectedCard = getSelectedCard();
+        if (selectedCard == null) {
+            alertService.showWarning("Selección Requerida", "Por favor, seleccione una tarjeta para continuar.");
+            return;
+        }
+
+        sceneSwitcher.switchScene(
+                (javafx.scene.Node) event.getSource(),
+                "/purchase_form.fxml",
+                "Formulario de Compra",
+                (PurchaseFormController controller) -> controller.initData(selectedCard)
+        );
+    }
+
     public String maskCardNumber(String cardNumber) {
         if (cardNumber == null || cardNumber.length() < LAST_FOUR_DIGITS) {
             return cardNumber;
@@ -90,16 +116,11 @@ public final class SelectCreditCardController {
         return "**** **** **** " + cardNumber.substring(cardNumber.length() - LAST_FOUR_DIGITS);
     }
 
-    // Method to get card view models, assumed by test
     public List<String> getCardViewModels() {
         return cardComboBox.getItems().stream()
-                .map(CreditCardViewModel::toString) // Assuming toString provides the masked number
+                .map(CardViewModel::toString)
                 .collect(Collectors.toList());
     }
 
-    private UUID getCurrentUserId() {
-        // This method is likely for actual application flow, not directly for tests
-        // For tests, the userId is passed to loadActiveCards
-        return UUID.fromString("a1b2c3d4-e5f6-7890-1234-567890abcdef");
-    }
+    // Removed getCurrentUserId as SessionService is now injected
 }

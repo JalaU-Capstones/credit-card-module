@@ -3,15 +3,24 @@ package org.jala.university.presentation.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import org.jala.university.application.service.CreditCardService;
+import javafx.event.ActionEvent;
+import org.jala.university.application.service.CardService;
+import org.jala.university.domain.entity.Card;
 import org.jala.university.domain.entity.Transaction;
-import org.jala.university.domain.valueobject.PurchaseSummary;
-import org.jala.university.presentation.AlertService; // Import AlertService
+import org.jala.university.presentation.AlertService;
+import org.jala.university.presentation.util.SceneSwitcher;
+import org.springframework.stereotype.Controller;
+
+import java.io.IOException;
 
 /**
  * Controller for the purchase confirmation view.
+ * This controller displays the details of a processed transaction and allows the user to confirm or cancel.
  */
+@Controller
 public final class PurchaseConfirmationController {
+    private static final int LAST_FOUR_DIGITS = 4;
+
     @FXML
     private Label cardNumberLabel;
     @FXML
@@ -29,72 +38,111 @@ public final class PurchaseConfirmationController {
     @FXML
     private Button cancelButton;
 
-    private final CreditCardService creditCardService;
-    private final AlertService alertService; // Inject AlertService
+    private final CardService cardService;
+    private final AlertService alertService;
+    private final SceneSwitcher sceneSwitcher; // Injected SceneSwitcher
     private Transaction transaction;
-    private PurchaseSummary summary;
+    private Card cardBeforeTransaction; // To store the card state before the transaction
 
-    public PurchaseConfirmationController(final CreditCardService creditCardService,
-                                          final AlertService alertService) { // Add AlertService to constructor
-        this.creditCardService = creditCardService;
+    /**
+     * Constructs a PurchaseConfirmationController.
+     *
+     * @param cardService   The service for card-related operations.
+     * @param alertService  The service for displaying alerts.
+     * @param sceneSwitcher The utility for switching scenes.
+     */
+    public PurchaseConfirmationController(final CardService cardService,
+                                          final AlertService alertService,
+                                          final SceneSwitcher sceneSwitcher) {
+        this.cardService = cardService;
         this.alertService = alertService;
+        this.sceneSwitcher = sceneSwitcher;
     }
 
-    // Method to set the purchase summary, used by tests
-    public void setPurchaseSummary(final PurchaseSummary summary) {
-        this.summary = summary;
-    }
-
-    // Method to set the transaction, used by tests
-    public void setTransaction(final Transaction transaction) {
-        this.transaction = transaction;
-    }
-
-    // Method to get the transaction, used by tests for verification
-    public Transaction getTransaction() {
-        return transaction;
-    }
-
+    /**
+     * Initializes the controller.
+     */
     @FXML
     public void initialize() {
-        if (summary != null) {
-            populateSummaryView();
+        // Initialization logic if needed
+    }
+
+    /**
+     * Initializes the controller with the processed transaction data and the card's state before the transaction.
+     *
+     * @param transaction         The processed transaction to display.
+     * @param cardBeforeTransaction The card object representing its state before this transaction.
+     */
+    public void initData(final Transaction transaction, final Card cardBeforeTransaction) {
+        this.transaction = transaction;
+        this.cardBeforeTransaction = cardBeforeTransaction;
+        populateTransactionView();
+    }
+
+    /**
+     * Populates the view with transaction and card details.
+     */
+    private void populateTransactionView() {
+        if (transaction != null && transaction.getCardNumber() != null) {
+            String maskedCardNumber = "**** **** **** "
+                + transaction.getCardNumber().substring(
+                    transaction.getCardNumber().length() - LAST_FOUR_DIGITS);
+            cardNumberLabel.setText(maskedCardNumber);
+
+            amountLabel.setText(String.format("Bs. %.2f", transaction.getAmount()));
+            commercialNameLabel.setText(transaction.getCommercialName());
+            conceptLabel.setText(transaction.getConcept());
+
+            if (cardBeforeTransaction != null) {
+                currentCreditLabel.setText(String.format("Bs. %.2f", cardBeforeTransaction.getAvailableCredit()));
+            } else {
+                currentCreditLabel.setText("N/A");
+            }
+
+            if (transaction.getResultingBalance() != null) {
+                newCreditLabel.setText(String.format("Bs. %.2f", transaction.getResultingBalance()));
+            } else {
+                newCreditLabel.setText("N/A");
+            }
+        } else {
+            cardNumberLabel.setText("N/A");
+            amountLabel.setText("N/A");
+            commercialNameLabel.setText("N/A");
+            conceptLabel.setText("N/A");
+            currentCreditLabel.setText("N/A");
+            newCreditLabel.setText("N/A");
         }
     }
 
-    private void populateSummaryView() {
-        cardNumberLabel.setText(summary.getMaskedCardNumber());
-        amountLabel.setText(String.format("%.2f", summary.getAmount()));
-        commercialNameLabel.setText(summary.getCommercialName());
-        conceptLabel.setText(summary.getConcept());
-        currentCreditLabel.setText(String.format("%.2f", summary.getCurrentCredit()));
-        newCreditLabel.setText(String.format("%.2f", summary.getNewCredit()));
-    }
-
+    /**
+     * Handles the action when the confirm button is clicked.
+     * Displays a success message and navigates to the main view.
+     *
+     * @param event The ActionEvent that triggered this method.
+     */
     @FXML
-    public void handleConfirmPurchase() { // Renamed from handleConfirmClick
-        System.out.println("Transaction in handleConfirmPurchase: " + transaction); // Debugging line
+    public void handleConfirmClick(ActionEvent event) {
+        alertService.showSuccess("Compra Confirmada", "La transacción se ha realizado con éxito.");
         try {
-            creditCardService.processPurchase(transaction);
-            alertService.showSuccess("Compra Aprobada", "La transacción se ha realizado con éxito.");
-            disableButtons();
-        } catch (final Exception e) {
-            alertService.showError("Error en la Compra", "Error al procesar la compra: " + e.getMessage());
+            sceneSwitcher.switchScene(event, "/main-view.fxml", "Main View");
+        } catch (IOException e) {
+            alertService.showError("Error de Navegación", "No se pudo cargar la vista principal.");
         }
     }
 
+    /**
+     * Handles the action when the cancel button is clicked.
+     * Navigates back to the select credit card view.
+     *
+     * @param event The ActionEvent that triggered this method.
+     */
     @FXML
-    public void handleCancel() { // Renamed from handleCancelClick
-        System.out.println("Purchase canceled. Navigating back...");
-        disableButtons();
-    }
-
-    private void disableButtons() {
-        if (confirmButton != null) {
-            confirmButton.setDisable(true);
-        }
-        if (cancelButton != null) {
-            cancelButton.setDisable(true);
+    public void handleCancelClick(ActionEvent event) {
+        alertService.showInformation("Compra Cancelada", "La transacción ha sido cancelada.");
+        try {
+            sceneSwitcher.switchScene(event, "/select_credit_card.fxml", "Seleccionar Tarjeta");
+        } catch (IOException e) {
+            alertService.showError("Error de Navegación", "No se pudo cargar la vista de selección de tarjeta.");
         }
     }
 }

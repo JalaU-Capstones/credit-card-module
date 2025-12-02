@@ -1,58 +1,95 @@
 package org.jala.university.domain.entity;
 
+import jakarta.persistence.*;
 import org.jala.university.domain.enums.TransactionState;
 import org.jala.university.domain.enums.TransactionType;
 import org.jala.university.domain.exceptions.InvalidTransactionRecordException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-//Step 2: Green minimal code to pass test
+
 /**
  * Represents a single financial transaction record associated with a card.
  * This class is an immutable entity designed to be created using the Builder pattern.
  * It extends BaseEntity to conform to the project's architectural standards for persistence.
+ *
+ * Indicates that this class is a JPA entity and will be mapped to a database table.
+ * Specifies the name of the table in the database.
  */
+@Entity
+@Table(name = "transaction_records")
 public final class TransactionRecord extends BaseEntity {
 
     /**
-     * The unique identifier for this transaction record.
+     * Constant for the precision of the amount column in the database.
      */
-    private final UUID recordId;
+    private static final int AMOUNT_PRECISION = 15;
+
+    /**
+     * Constant for the scale of the amount column in the database.
+     */
+    private static final int AMOUNT_SCALE = 2;
 
     /**
      * The card number associated with this transaction.
      */
-    private final String cardNumber;
+    @Column(name = "card_number", nullable = false)
+    private String cardNumber;
+
+    /**
+     * The ID of the user who initiated or is associated with this transaction.
+     */
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
 
     /**
      * The exact date and time when the transaction occurred.
      */
-    private final LocalDateTime date;
+    @Column(name = "transaction_date", nullable = false)
+    private LocalDateTime date;
 
     /**
      * The monetary amount of the transaction.
+     * For MySQL, we use columnDefinition to force the DECIMAL type that supports scale.
+     * This avoids the "scale has no meaning for SQL floating point types" error.
      */
-    private final Double amount;
+    @Column(name = "amount", nullable = false,
+            columnDefinition = "DECIMAL(" + AMOUNT_PRECISION + "," + AMOUNT_SCALE + ")")
+    private BigDecimal amount;
 
     /**
      * The name of the source or destination of the transaction (e.g., merchant name, ATM location).
      */
-    private final String sourceName;
+    @Column(name = "source_name", nullable = false)
+    private String sourceName;
 
     /**
      * The type of transaction (e.g., PURCHASE, WITHDRAWAL).
      */
-    private final TransactionType type;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transaction_type", nullable = false)
+    private TransactionType type;
 
     /**
      * The current state of the transaction (e.g., APPROVED, PENDING, REJECTED).
      */
-    private final TransactionState state;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transaction_state", nullable = false)
+    private TransactionState state;
 
     /**
      * The resulting balance on the card after this transaction was completed.
      */
-    private final Double resultingBalance;
+    @Column(name = "resulting_balance", columnDefinition = "DECIMAL(" + AMOUNT_PRECISION + "," + AMOUNT_SCALE + ")")
+    private BigDecimal resultingBalance;
+
+    /**
+     * Default constructor required by JPA.
+     */
+    public TransactionRecord() {
+        super();
+    }
 
     /**
      * Private constructor to enforce the use of the Builder.
@@ -60,8 +97,10 @@ public final class TransactionRecord extends BaseEntity {
      * @param builder The builder instance containing the data for this record.
      */
     private TransactionRecord(Builder builder) {
-        this.recordId = builder.recordId;
+        super();
+        super.setId(builder.id);
         this.cardNumber = builder.cardNumber;
+        this.userId = builder.userId; // Set the new userId
         this.date = builder.date;
         this.amount = builder.amount;
         this.sourceName = builder.sourceName;
@@ -78,15 +117,22 @@ public final class TransactionRecord extends BaseEntity {
      */
     @Override
     public UUID getId() {
-        return this.recordId;
+        return super.getId();
     }
 
     // --- Getters ---
     /**
-     * @return The the card number of the transaction.
+     * @return The card number of the transaction.
      */
     public String getCardNumber() {
         return cardNumber;
+    }
+
+    /**
+     * @return The ID of the user associated with the transaction.
+     */
+    public UUID getUserId() {
+        return userId;
     }
 
     /**
@@ -99,7 +145,7 @@ public final class TransactionRecord extends BaseEntity {
     /**
      * @return The monetary amount of the transaction.
      */
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
@@ -127,7 +173,7 @@ public final class TransactionRecord extends BaseEntity {
     /**
      * @return The resulting balance on the card after this transaction.
      */
-    public Double getResultingBalance() {
+    public BigDecimal getResultingBalance() {
         return resultingBalance;
     }
 
@@ -136,22 +182,23 @@ public final class TransactionRecord extends BaseEntity {
      * This class is final to prevent extension, complying with Checkstyle's DesignForExtension rule.
      */
     public static final class Builder {
-        private UUID recordId;
+        private UUID id;
         private String cardNumber;
+        private UUID userId; // New field for the builder
         private LocalDateTime date;
-        private Double amount;
+        private BigDecimal amount;
         private String sourceName;
         private TransactionType type;
         private TransactionState state;
-        private Double resultingBalance;
+        private BigDecimal resultingBalance;
 
         /**
          * Sets the record ID for the transaction.
-         * @param recordId The unique identifier.
+         * @param id The unique identifier.
          * @return The builder instance for chaining.
          */
-        public Builder withRecordId(UUID recordId) {
-            this.recordId = recordId;
+        public Builder withRecordId(UUID id) {
+            this.id = id;
             return this;
         }
 
@@ -162,6 +209,16 @@ public final class TransactionRecord extends BaseEntity {
          */
         public Builder withCardNumber(String cardNumber) {
             this.cardNumber = cardNumber;
+            return this;
+        }
+
+        /**
+         * Sets the user ID for the transaction.
+         * @param userId The ID of the user associated with the transaction.
+         * @return The builder instance for chaining.
+         */
+        public Builder withUserId(UUID userId) {
+            this.userId = userId;
             return this;
         }
 
@@ -180,7 +237,7 @@ public final class TransactionRecord extends BaseEntity {
          * @param amount The monetary amount.
          * @return The builder instance for chaining.
          */
-        public Builder withAmount(Double amount) {
+        public Builder withAmount(BigDecimal amount) {
             this.amount = amount;
             return this;
         }
@@ -220,7 +277,7 @@ public final class TransactionRecord extends BaseEntity {
          * @param resultingBalance The new balance.
          * @return The builder instance for chaining.
          */
-        public Builder withResultingBalance(Double resultingBalance) {
+        public Builder withResultingBalance(BigDecimal resultingBalance) {
             this.resultingBalance = resultingBalance;
             return this;
         }
@@ -232,11 +289,14 @@ public final class TransactionRecord extends BaseEntity {
          * @throws InvalidTransactionRecordException if any of the essential fields are null or invalid.
          */
         public TransactionRecord build() {
-            if (recordId == null) {
+            if (id == null) {
                 throw new InvalidTransactionRecordException("Record ID cannot be null.");
             }
             if (cardNumber == null || cardNumber.trim().isEmpty()) {
                 throw new InvalidTransactionRecordException("Card number cannot be null or empty.");
+            }
+            if (userId == null) { // Validate new userId field
+                throw new InvalidTransactionRecordException("User ID cannot be null.");
             }
             if (date == null) {
                 throw new InvalidTransactionRecordException("Date cannot be null.");

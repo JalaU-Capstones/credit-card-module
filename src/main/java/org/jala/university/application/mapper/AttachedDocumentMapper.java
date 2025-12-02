@@ -5,58 +5,67 @@ import org.jala.university.domain.entity.AttachedDocument;
 import org.springframework.stereotype.Component;
 
 /**
- * Mapper for converting between {@link AttachedDocument} entities and {@link AttachedDocumentDto} DTOs.
+ * Mapper para convertir entre entidades AttachedDocument y DTOs.
+ * Proporciona métodos para mapear en ambas direcciones.
  */
 @Component
 public class AttachedDocumentMapper {
 
     /**
-     * Maps an {@link AttachedDocument} entity to an {@link AttachedDocumentDto} DTO.
+     * Convierte una entidad AttachedDocument a su DTO correspondiente.
      *
-     * @param document The {@link AttachedDocument} entity to map.
-     * @return A new {@link AttachedDocumentDto} instance.
+     * @param document la entidad documento a convertir
+     * @return el DTO del documento
      */
-    public AttachedDocumentDto mapTo(final AttachedDocument document) {
+    public AttachedDocumentDto toDto(AttachedDocument document) {
         if (document == null) {
             return null;
         }
-        return new AttachedDocumentDto(
-                document.getId(),
-                document.getSolicitudId(),
-                document.getClienteId(), // Added clienteId
-                document.getDocumentType(),
-                document.getDocumentFormat(),
-                document.getFileName(),
-                document.getUrlStorage(),
-                document.getDocumentSize(),
-                document.getCreatedAt(),
-                document.getUpdatedAt(),
-                document.getUploadedAt()
-        );
+
+        AttachedDocumentDto dto = new AttachedDocumentDto();
+        dto.setId(document.getId());
+        // Corrected: Get solicitudId from the associated CreditCardApplication entity
+        dto.setSolicitudId(document.getSolicitud() != null ? document.getSolicitud().getId() : null);
+        dto.setClienteId(document.getClienteId());
+        dto.setDocumentType(document.getDocumentType());
+        dto.setDocumentFormat(document.getDocumentFormat());
+        dto.setFileName(document.getFileName());
+        dto.setStoragePath(document.getStoragePath());
+        dto.setFileSize(document.getFileSize());
+        dto.setContentType(document.getContentType());
+        dto.setUploadedAt(document.getUploadedAt());
+        dto.setCreated(document.getCreatedAt());
+        dto.setUpdated(document.getUpdatedAt());
+
+        return dto;
     }
 
     /**
-     * Maps an {@link AttachedDocumentDto} DTO to an {@link AttachedDocument} entity.
+     * Convierte un DTO AttachedDocumentDto a su entidad correspondiente.
      *
-     * @param documentDto The {@link AttachedDocumentDto} DTO to map.
-     * @return A new {@link AttachedDocument} instance.
+     * @param dto el DTO a convertir
+     * @return la entidad documento
      */
-    public AttachedDocument mapFrom(final AttachedDocumentDto documentDto) {
-        if (documentDto == null) {
+    public AttachedDocument toEntity(AttachedDocumentDto dto) {
+        if (dto == null) {
             return null;
         }
+
         AttachedDocument entity = new AttachedDocument();
-        entity.setId(documentDto.documentId());
-        entity.setSolicitudId(documentDto.solicitudId());
-        entity.setClienteId(documentDto.clienteId());
-        entity.setDocumentType(documentDto.documentType());
-        entity.setDocumentFormat(documentDto.documentFormat());
-        entity.setFileName(documentDto.fileName());
-        entity.setUrlStorage(documentDto.urlStorage());
-        entity.setDocumentSize(documentDto.documentSize());
-        entity.setCreatedAt(documentDto.created());
-        entity.setUpdatedAt(documentDto.updated());
-        entity.setUploadedAt(documentDto.uploadedAt());
+        entity.setId(dto.getId());
+        // Removed: AttachedDocument entity does not have a setSolicitudId(UUID) method.
+        // The 'solicitud' relationship should be set by providing a CreditCardApplication object.
+        entity.setClienteId(dto.getClienteId());
+        entity.setDocumentType(dto.getDocumentType());
+        entity.setDocumentFormat(dto.getDocumentFormat());
+        entity.setFileName(dto.getFileName());
+        entity.setStoragePath(dto.getStoragePath());
+        entity.setFileSize(dto.getFileSize());
+        entity.setContentType(dto.getContentType());
+        entity.setUploadedAt(dto.getUploadedAt());
+        entity.setCreatedAt(dto.getCreated());
+        entity.setUpdatedAt(dto.getUpdated());
+
         return entity;
     }
 }

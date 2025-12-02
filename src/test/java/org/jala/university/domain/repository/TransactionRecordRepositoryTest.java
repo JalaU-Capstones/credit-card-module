@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +30,6 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 public class TransactionRecordRepositoryTest {
-//Step 2: Refactor
     @Mock
     private EntityManager entityManager;
 
@@ -41,34 +41,44 @@ public class TransactionRecordRepositoryTest {
 
     private TransactionRecord recordInJuly;
     private TransactionRecord recordInJune;
+    private UUID testUserId; // Added testUserId
 
     @BeforeEach
     void setUp() {
+        testUserId = UUID.randomUUID(); // Initialize testUserId
+
         recordInJuly = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
+                .withUserId(testUserId) // Pass userId
                 .withDate(LocalDateTime.of(2025, 7, 15, 10, 0))
-                .withAmount(100.0)
+                .withAmount(new BigDecimal("100.0"))
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Test Store")
-                .withResultingBalance(900.0)
+                .withResultingBalance(new BigDecimal("900.0"))
                 .build();
 
         recordInJune = new TransactionRecord.Builder()
                 .withRecordId(UUID.randomUUID())
                 .withCardNumber("1234-5678")
+                .withUserId(testUserId) // Pass userId
                 .withDate(LocalDateTime.of(2025, 6, 30, 23, 59))
-                .withAmount(50.0)
+                .withAmount(new BigDecimal("50.0"))
                 .withType(TransactionType.COMPRA)
                 .withState(TransactionState.APROBADA)
                 .withSourceName("Old Store")
-                .withResultingBalance(950.0)
+                .withResultingBalance(new BigDecimal("950.0"))
                 .build();
     }
 
+    /**
+     * Test to verify that the findByCardNumberAndDateBetweenOrderByDateDesc method
+     * returns only the records that match the card number and date range.
+     * It is adapted to use the real existing method in the repository.
+     */
     @Test
-    void findByCardNumberAndDateBetween_shouldReturnOnlyMatchingRecords() {
+    void findByCardNumberAndDateBetweenOrderByDateDesc_shouldReturnOnlyMatchingRecords() {
         // Arrange
         String cardNumber = "1234-5678";
         LocalDateTime startDate = LocalDateTime.of(2025, 7, 1, 0, 0);
@@ -83,7 +93,7 @@ public class TransactionRecordRepositoryTest {
         when(query.getResultList()).thenReturn(expectedRecords);
 
         // Act
-        List<TransactionRecord> actualRecords = repository.findByCardNumberAndDateBetween(cardNumber, startDate, endDate);
+        List<TransactionRecord> actualRecords = repository.findByCardNumberAndDateBetweenOrderByDateDesc(cardNumber, startDate, endDate);
 
         // Assert
         assertNotNull(actualRecords);

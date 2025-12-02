@@ -10,10 +10,13 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
 spring.jpa.properties.hibernate.format_sql=true
 
 # Configuración de HikariCP (pool de conexiones)
-spring.datasource.hikari.maximum-pool-size=5
-spring.datasource.hikari.minimum-idle=2
+spring.datasource.hikari.maximum-pool-size=10
+spring.datasource.hikari.minimum-idle=5
 spring.datasource.hikari.connection-timeout=20000
 
 # Spring Boot settings
 spring.main.banner-mode=off
+
+# Logging configuration
+logging.level.org.jala.university=DEBUG
 
