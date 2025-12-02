@@ -3,14 +3,18 @@ test:
   stage: test
   needs: ["lint"]
   script:
-    - mvn test -s $CI_PROJECT_DIR/.m2/settings.xml
+    - mvn clean test jacoco:report -s $CI_PROJECT_DIR/.m2/settings.xml
+    - |
+      awk -F"," '{ instructions += $4 + $5; covered += $5 } END { printf "Coverage: %.2f%%\n", 100*covered/instructions }' target/site/jacoco/jacoco.csv
+
+  coverage: '/Coverage: \d+\.\d+%/'
 
   artifacts:
     when: always
     paths:
       - target/surefire-reports/
-      - target/jacoco.exec
-      - target/classes/
+      - target/site/jacoco/
     reports:
       junit:
         - target/surefire-reports/TEST-*.xml
+    expire_in: 1 day

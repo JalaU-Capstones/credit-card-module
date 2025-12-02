@@ -1,7 +1,7 @@
 build:
   extends: .default
   stage: build
-  needs: ["coverage"]
+  needs: ["test"]
   script:
     - mvn compile -s $CI_PROJECT_DIR/.m2/settings.xml -U
   artifacts:
